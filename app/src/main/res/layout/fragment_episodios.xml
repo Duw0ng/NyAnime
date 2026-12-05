@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pestaña Capítulos al estilo Mihon: todos los episodios en una sola lista, con barra de
+     buscar / filtrar / ordenar, selección múltiple (mantener apretado) y botón Continuar. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/color_background_primary"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp">
+
+        <!-- Barra normal: cantidad + acciones -->
+        <LinearLayout
+            android:id="@+id/EpBarraNormal"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:id="@+id/EpTitulo"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Cargando episodios…"
+                android:textColor="@color/color_text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/EpBuscar"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Buscar episodio"
+                android:src="@drawable/ic_ep_buscar" />
+
+            <ImageButton
+                android:id="@+id/EpFiltro"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Filtrar"
+                android:src="@drawable/ic_ep_filtro" />
+
+            <ImageButton
+                android:id="@+id/EpOrdenar"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Cambiar orden"
+                android:src="@drawable/ic_ep_ordenar" />
+        </LinearLayout>
+
+        <!-- Barra de selección (al mantener apretado un episodio) -->
+        <LinearLayout
+            android:id="@+id/EpBarraSeleccion"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/color_background_secondary"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="4dp"
+            android:visibility="gone">
+
+            <ImageButton
+                android:id="@+id/EpCerrarSeleccion"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Cancelar selección"
+                android:src="@drawable/ic_ep_cerrar" />
+
+            <TextView
+                android:id="@+id/EpCantidadSeleccion"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:paddingStart="8dp"
+                android:text="1"
+                android:textColor="@color/color_text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/EpSelTodos"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Seleccionar todos"
+                android:src="@drawable/ic_ep_todos" />
+
+            <ImageButton
+                android:id="@+id/EpSelAnteriores"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Marcar anteriores como vistos"
+                android:src="@drawable/ic_ep_anteriores" />
+
+            <ImageButton
+                android:id="@+id/EpSelVisto"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Marcar como visto"
+                android:src="@drawable/ic_ep_visto" />
+
+            <ImageButton
+                android:id="@+id/EpSelNoVisto"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Marcar como no visto"
+                android:src="@drawable/ic_ep_no_visto" />
+
+            <ImageButton
+                android:id="@+id/EpSelDescargar"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Descargar seleccionados"
+                android:src="@drawable/ic_ep_descargar" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Buscar por número (se muestra con la lupa) -->
+    <EditText
+        android:id="@+id/EpCampoBuscar"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_buscador"
+        android:hint="Número de episodio…"
+        android:imeOptions="actionDone"
+        android:importantForAutofill="no"
+        android:inputType="number"
+        android:paddingHorizontal="18dp"
+        android:textColor="@color/color_text_primary"
+        android:textColorHint="@color/color_text_secondary"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recyclerView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="96dp"
+            android:scrollbars="vertical" />
+
+        <TextView
+            android:id="@+id/EpVacio"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:alpha="0.6"
+            android:gravity="center"
+            android:padding="24dp"
+            android:text="No hay episodios que mostrar"
+            android:textColor="@color/color_text_primary"
+            android:visibility="gone" />
+
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/EpContinuar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="16dp"
+            android:text="Empezar"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:visibility="gone"
+            app:backgroundTint="@color/color_primary"
+            app:icon="@drawable/ic_ep_play"
+            app:iconTint="@color/white" />
+    </FrameLayout>
+</LinearLayout>

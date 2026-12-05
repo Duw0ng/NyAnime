@@ -1,0 +1,32 @@
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// API pública de NyAnime para extensiones.
+// La app la incluye completa; cada extensión la usa como compileOnly (la app se la presta en tiempo de ejecución).
+// Si cambiás algo que rompa extensiones viejas, subí ApiFuentes.VERSION.
+android {
+    namespace 'com.duwongsoftware.nyanime.api'
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 24
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+        // Métodos por defecto reales en las interfaces: así, si la API suma funciones opcionales,
+        // las extensiones compiladas antes siguen funcionando (antes daba AbstractMethodError)
+        freeCompilerArgs += ['-Xjvm-default=all']
+    }
+}
+
+dependencies {
+    // Las extensiones pueden usar Jsoup: viene de la app, no hace falta empaquetarlo
+    api 'org.jsoup:jsoup:1.15.3'
+}

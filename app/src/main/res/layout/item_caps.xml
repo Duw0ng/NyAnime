@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="60dp"
+    android:background="@drawable/tipo_anime_menu"
+    >
+
+    <TextView
+        android:id="@+id/CAP_Anime"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:textColor="@color/white"
+        android:textAlignment="center"
+        android:gravity="center"
+        android:textSize="17sp"
+        android:text="Capitulo 1"/>
+
+
+</androidx.constraintlayout.widget.ConstraintLayout>

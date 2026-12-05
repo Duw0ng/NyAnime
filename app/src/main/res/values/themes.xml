@@ -1,0 +1,25 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Theme.JKAJKAnimeApp" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- Primary brand color. -->
+        <item name="colorSecondary">#35a9e2</item>
+        <item name="colorSecondaryVariant">#3181A8</item>
+        <item name="colorOnSecondary">@color/black</item>
+        <!-- Secondary brand color. -->
+        <item name="colorPrimary">#ff9d00</item>
+        <item name="colorPrimaryVariant">#C37F13</item>
+        <item name="colorOnPrimary">@color/white</item>
+
+        <!-- Status bar color. -->
+        <item name="android:statusBarColor">@color/color_background_secondary</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/color_background_secondary</item>
+
+        <!-- Customize your theme here. -->
+
+    </style>
+
+    <style name="progressBar">
+        <item name="colorAccent">@color/color_primary</item> <!-- Whatever color you want-->
+    </style>
+</resources>

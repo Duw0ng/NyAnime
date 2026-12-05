@@ -1,0 +1,25 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        google()
+        mavenCentral()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "NyAnime"
+include ':app'
+// API para extensiones y plantilla de extensión (se compila como APK aparte)
+include ':fuente-api'
+// Extensiones: cada una se compila como un APK aparte (configuración común en extensiones-comun.gradle)
+include ':extension-plantilla'
+include ':extension-jkanime'
+include ':extension-animeflv'
+include ':extension-animeav1'
+include ':extension-henaojara'
+include ':extension-tioanime'

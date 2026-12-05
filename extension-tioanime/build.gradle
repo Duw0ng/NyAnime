@@ -1,0 +1,9 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// Extensión de NyAnime: TioAnime
+// Subí "version" cada vez que cambies algo, así el celular la toma como actualización.
+ext.extension = [paquete: 'com.duwongsoftware.nyanime.ext.tioanime', version: 1]
+apply from: rootProject.file('extensiones-comun.gradle')

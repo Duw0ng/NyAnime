@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="color_primary">#7f00cf</color>
+    <color name="color_primary_dark">#480175</color>
+    <color name="color_primary_very_dark">#290042</color>
+
+    <color name="color_background_primary">@color/AzulRayo</color>
+    <color name="color_text_primary">#fff</color>
+    <color name="color_text_shadow">#fff</color>
+
+    <color name="color_background_secondary">#16171E</color>
+    <color name="color_text_secondary">#bbb</color>
+
+    <color name="color_background_terciary">#01040E</color>
+
+    <color name="color_home_tabs">#fff</color>
+
+    <color name="color_explore_search">#fff</color>
+
+    <color name="color_text_terciary">#004ABB</color>
+
+    <color name="color_explore_advanced_1">#263238</color>
+    <color name="color_explore_advanced_2">#2b4653</color>
+    <color name="color_explore_advanced_3">#3F4B51</color>
+
+    <color name="AzulClaro">#35a9e2</color>
+    <color name="AzulOscuro">#3181A8</color>
+    <color name="AzulRayo">#01040E</color>
+    <color name="Transparente">#00000000</color>
+
+</resources>

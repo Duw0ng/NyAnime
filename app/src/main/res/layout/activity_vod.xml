@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:id="@+id/layout"
+    android:background="#000"
+    >
+    <WebView
+        android:id="@+id/webview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        />
+
+    <WebView
+        android:id="@+id/Secundarios"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        />
+
+    <ProgressBar
+        android:id="@+id/progressBarVideo"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="0dp"
+        app:layout_constraintWidth_max="500dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_marginHorizontal="15dp"
+        android:max="100"
+        android:progress="0"
+        android:progressBackgroundTint="@color/color_text_primary"
+        android:shadowColor="@color/color_text_shadow"
+        android:shadowDx="2.7"
+        android:shadowDy="1"
+        android:shadowRadius="0.15"
+        android:theme="@style/progressBar"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/CargandoVideo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:shadowColor="@color/color_text_shadow"
+
+        android:shadowDx="1.7"
+        android:shadowDy="1"
+        android:shadowRadius="0.2"
+        android:text="Cargando..."
+        android:textAlignment="center"
+        android:textColor="@color/AzulClaro"
+        android:textStyle="bold"
+        app:layout_constraintTop_toBottomOf="@+id/progressBarVideo" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

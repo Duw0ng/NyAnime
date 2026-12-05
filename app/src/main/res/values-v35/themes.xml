@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 15: mantiene el diseño actual (sin edge-to-edge forzado) -->
+    <style name="Theme.JKAJKAnimeApp" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorSecondary">#35a9e2</item>
+        <item name="colorSecondaryVariant">#3181A8</item>
+        <item name="colorOnSecondary">@color/black</item>
+        <item name="colorPrimary">#ff9d00</item>
+        <item name="colorPrimaryVariant">#C37F13</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="android:statusBarColor">@color/color_background_secondary</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/color_background_secondary</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>

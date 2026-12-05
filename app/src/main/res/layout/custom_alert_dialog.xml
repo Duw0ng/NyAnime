@@ -1,0 +1,164 @@
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="30dp"
+    android:layout_marginTop="30dp"
+    android:layout_marginEnd="30dp"
+    android:layout_marginBottom="30dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="10dp"
+        android:layout_marginBottom="10dp"
+        android:orientation="vertical">
+
+        <ScrollView
+            android:layout_width="match_parent"
+
+            android:layout_height="500dp">
+
+            <LinearLayout
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                tools:ignore="HardcodedText">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Ordenar por:"
+                    android:textAlignment="center"
+                    android:textColor="@color/color_text_primary"/>
+
+                <RadioGroup
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <RadioButton
+                        android:id="@+id/NombreOrdenar"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Checkbox"
+                        android:text="Nombre"
+                        />
+
+                    <RadioButton
+                        android:id="@+id/FechaOrdenar"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Checkbox"
+                        android:text="Fecha" />
+
+                </RadioGroup>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Tipo"
+                    android:textAlignment="center"
+                    android:textColor="@color/color_text_primary"/>
+                <RadioGroup
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <RadioButton
+                        android:id="@+id/TodoTipo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Checkbox"
+                        android:text="Todo" />
+
+                    <RadioButton
+                        android:id="@+id/AnimesTipo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Checkbox"
+                        android:text="Animes" />
+                    <RadioButton
+                        android:id="@+id/PeliculasTipo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Checkbox"
+                        android:text="Peliculas" />
+                    <RadioButton
+                        android:id="@+id/EspecialesTipo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Checkbox"
+                        android:text="Especiales" />
+
+                    <RadioButton
+                        android:id="@+id/OvasTipo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Checkbox"
+                        android:text="Ovas" />
+
+                    <RadioButton
+                        android:id="@+id/OnasTipo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Checkbox"
+                        android:text="Onas" />
+
+                </RadioGroup>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Solo:"
+                    android:textAlignment="center"
+                    android:textColor="@color/color_text_primary"/>
+
+                <RadioGroup
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <RadioButton
+                        android:id="@+id/AmbosEmisionConcluidos"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Checkbox"
+                        android:text="Ambos" />
+
+                    <RadioButton
+                        android:id="@+id/Emision"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Checkbox"
+                        android:text="En emision" />
+
+                    <RadioButton
+                        android:id="@+id/Concluidos"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Checkbox"
+                        android:text="Concluidos" />
+
+
+                </RadioGroup>
+
+
+
+            </LinearLayout>
+
+        </ScrollView>
+
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/BuscarButton"
+            android:textColor="#eee"
+            android:background="@drawable/tipo_anime_menu"
+            android:layout_width="100dp"
+            android:layout_marginBottom="10dp"
+            android:layout_height="35dp"
+            android:layout_gravity="end"
+            android:text="Buscar" />
+    </LinearLayout>
+
+
+</RelativeLayout>

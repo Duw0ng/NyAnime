@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Diseño moderno: la "manija" gris arriba del panel de filtros -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="50dp" />
+    <solid android:color="#66888888" />
+</shape>

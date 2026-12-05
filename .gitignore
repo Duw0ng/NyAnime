@@ -1,0 +1,26 @@
+# Android Studio / Gradle
+*.iml
+.gradle/
+.idea/
+.kotlin/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+.DS_Store
+
+# Compilados y firmas (no se suben)
+*.apk
+*.aab
+*.jks
+*.keystore
+app/release/
+app/debug/
+
+# Respaldos locales
+*.bak
+*.backup
+respaldos_claude/
+backup_claude/
+app/respaldos_claude/

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pestaña "Descargas" de Favoritos: episodios bajados con DescargaWorker -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/color_background_primary">
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/RecyclerDescargas"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingHorizontal="14dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp" />
+
+    <TextView
+        android:id="@+id/SinDescargas"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:paddingHorizontal="32dp"
+        android:text="Todavía no descargaste episodios.\nEntrá a un anime, tocá un capítulo y elegí «Descargar»."
+        android:textColor="@color/color_text_secondary"
+        android:textSize="15sp"
+        android:visibility="gone" />
+</FrameLayout>

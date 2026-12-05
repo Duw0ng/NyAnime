@@ -1,0 +1,42 @@
+// Configuración común de todas las extensiones de NyAnime.
+// Cada extension-xxx/build.gradle define "extension" y aplica este archivo:
+//
+//   plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
+//   ext.extension = [paquete: 'com.duwongsoftware.nyanime.ext.miweb', version: 1]
+//   apply from: rootProject.file('extensiones-comun.gradle')
+//
+// El nombre visible, la clase de la fuente y la versión de la API van en el AndroidManifest.xml de cada una.
+
+android {
+    namespace extension.paquete
+    compileSdk 35
+
+    defaultConfig {
+        applicationId extension.paquete
+        minSdk 24
+        targetSdk 35
+        versionCode extension.version
+        versionName "1.${extension.version}"
+    }
+    buildTypes {
+        release {
+            minifyEnabled false   // sin R8: NyAnime busca las clases por su nombre
+            signingConfig signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+        // Métodos por defecto reales en las interfaces: así, si la API suma funciones opcionales,
+        // las extensiones compiladas antes siguen funcionando (antes daba AbstractMethodError)
+        freeCompilerArgs += ['-Xjvm-default=all']
+    }
+}
+
+dependencies {
+    // compileOnly: la API, Jsoup y Kotlin los presta NyAnime cuando carga la extensión
+    compileOnly project(':fuente-api')
+}

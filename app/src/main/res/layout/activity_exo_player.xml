@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000"
+    tools:context=".Actividades.ExoPlayerActivity">
+
+    <androidx.media3.ui.PlayerView
+        android:id="@+id/playerView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:resize_mode="fill"
+        android:background="@color/color_background_secondary"
+        app:controller_layout_id="@layout/custom_ui_exoplayer"
+        app:use_controller="true"
+        />
+
+    <ProgressBar
+        tools:visibility="gone"
+        android:shadowDy="1"
+        android:shadowDx="2.7"
+        android:shadowRadius="0.15"
+        android:shadowColor="@color/color_text_shadow"
+        android:progressBackgroundTint="@color/color_text_primary"
+        android:id="@+id/progressBarVideo"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="105dp"
+        android:layout_gravity="top"
+        android:max="100"
+        android:progress="0"
+        android:theme="@style/progressBar"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        tools:visibility="gone"
+        android:textStyle="bold"
+        android:shadowDy="1"
+        android:shadowDx="1.7"
+        android:shadowRadius="0.2"
+        android:shadowColor="@color/color_text_shadow"
+
+        android:id="@+id/CargandoVideo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="Cargando..."
+        android:textColor="@color/AzulClaro"
+        android:textAlignment="center"
+        app:layout_constraintTop_toBottomOf="@+id/progressBarVideo" />
+
+
+
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Diseño moderno de la pestaña Capítulos. Mismos IDs.
+     Los botones de página van ARRIBA de la lista: antes estaban abajo y con 12 capítulos
+     quedaban fuera de la pantalla, así que parecía que no había más páginas. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/color_background_primary"
+    android:orientation="vertical"
+    android:paddingTop="10dp">
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="8dp">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/Anterior"
+            android:layout_width="wrap_content"
+            android:layout_height="42dp"
+            android:layout_alignParentStart="true"
+            android:background="@drawable/bg_pill_suave"
+            android:paddingHorizontal="18dp"
+            android:text="‹ Anterior"
+            android:textAllCaps="false"
+            android:textColor="@color/color_text_primary" />
+
+        <TextView
+            android:id="@+id/PaginaActual"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:alpha="0.7"
+            android:text="Pagina Actual: 1"
+            android:textColor="@color/color_text_primary"
+            android:textSize="13sp" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/Siguiente"
+            android:layout_width="wrap_content"
+            android:layout_height="42dp"
+            android:layout_alignParentEnd="true"
+            android:background="@drawable/bg_pill_primary"
+            android:paddingHorizontal="18dp"
+            android:text="Siguiente ›"
+            android:textAllCaps="false"
+            android:textColor="@color/white" />
+    </RelativeLayout>
+
+    <!-- La lista ocupa el resto y se desplaza sola -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="24dp" />
+</LinearLayout>

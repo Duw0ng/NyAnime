@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Diseño moderno de "Recién agregados" (el original sigue en item_animes_home.xml). Mismos IDs. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="6dp"
+    android:layout_marginBottom="16dp"
+    android:background="?attr/selectableItemBackground"
+    android:orientation="vertical">
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="250dp"
+        app:cardBackgroundColor="@color/color_background_secondary"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="0dp">
+
+        <com.makeramen.roundedimageview.RoundedImageView
+            android:id="@+id/img"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            app:riv_corner_radius="18dp" />
+
+        <TextView
+            android:id="@+id/Tipo_Anime_Menu"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="8dp"
+            android:background="@drawable/bg_pill_oscuro"
+            android:paddingHorizontal="9dp"
+            android:paddingVertical="2dp"
+            android:text="Serie"
+            android:textColor="@color/white"
+            android:textSize="11sp" />
+    </com.google.android.material.card.MaterialCardView>
+
+    <TextView
+        android:id="@+id/Titulo_Anime_Menu"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginHorizontal="2dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:text="Sousou no Frieren"
+        android:textColor="@color/color_text_primary"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/Estado_Anime_Menu"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginHorizontal="2dp"
+        android:alpha="0.6"
+        android:text="En emisión"
+        android:textColor="@color/color_text_primary"
+        android:textSize="12sp" />
+</LinearLayout>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Diseño moderno: fondo de los chips de filtros (elegido = color de la app) -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/color_primary" android:state_checked="true" />
+    <item android:color="@color/color_background_secondary" />
+</selector>

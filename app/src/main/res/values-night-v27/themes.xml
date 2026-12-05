@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.JKAJKAnimeApp" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- Primary brand color. -->
+        <item name="colorSecondary">#35a9e2</item>
+        <item name="colorSecondaryVariant">#3181A8</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <!-- Secondary brand color. -->
+        <item name="colorPrimary">@color/VioletaKiddle</item>
+        <item name="colorPrimaryVariant">@color/VioletaKiddleDark</item>
+        <item name="colorOnSecondary">@color/black</item>
+        <!-- Status bar color. -->
+        <item name="android:statusBarColor">@color/AzulRayo</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/AzulRayo</item>
+        <item name="android:windowLightNavigationBar">false</item>
+
+
+        <item name="colorTertiary">#16171E</item>
+        <!-- Customize your theme here. -->
+
+    </style>
+</resources>

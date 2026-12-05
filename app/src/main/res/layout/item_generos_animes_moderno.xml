@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Diseño moderno de cada dato de Información (item_generos_animes.xml original intacto). Mismo ID. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:padding="4dp">
+
+    <TextView
+        android:id="@+id/Extra_Info_Anime"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_chip_info"
+        android:minHeight="44dp"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp"
+        android:text="Tipo: Serie"
+        android:textColor="@color/color_text_primary"
+        android:textSize="13sp" />
+</FrameLayout>

@@ -1,0 +1,1139 @@
+@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+
+package com.duwongsoftware.NyAnime.Actividades
+
+import com.duwongsoftware.NyAnime.Clases.Persistencia.Historial.HistorialEntity
+import com.duwongsoftware.NyAnime.inicio.RoomInicio
+import com.duwongsoftware.NyAnime.Utiles.AsistenteReproductor
+import com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes
+import com.duwongsoftware.NyAnime.Utiles.Extractores.ResolverEpisodio
+import com.duwongsoftware.NyAnime.Utiles.Fuentes.EpisodiosActuales
+import android.annotation.SuppressLint
+import android.app.PictureInPictureParams
+import android.content.*
+import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
+import android.net.Uri
+import android.os.*
+import android.util.Log
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.*
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.AppCompatButton
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.duwongsoftware.NyAnime.Adaptadores.Recyclers.RecyclerView_Capitulos_Anime
+import com.duwongsoftware.NyAnime.Clases.Anime_Episodes
+import com.duwongsoftware.NyAnime.R
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.Player.*
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.common.PlaybackException
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.htmlunit.BrowserVersion
+import org.htmlunit.WebClient
+import org.htmlunit.html.HtmlPage
+import org.jsoup.Jsoup
+import java.io.IOException
+import java.util.*
+
+
+class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
+    companion object{
+        var url =""
+        var link =""
+        var NombreAnime =""
+        var EpisodioAnime=""
+        var CapsMax =""
+        var referrer = ""
+        /**
+         * Encabezados del servidor de donde salió el video (los pone VideoExtractor).
+         * Si es null se usan los de la extensión de la web del episodio, como antes.
+         */
+        var encabezados: Map<String, String>? = null
+        /** true si es HLS aunque el link no diga "m3u8" (Streamwish da listas .txt). */
+        var esHls = false
+        /** De qué servidor salió (para no volver a probarlo si falla). */
+        var claveServidor = ""
+        // Mismo User-Agent que usa el WebView de VideoExtractor para obtener el link
+        const val USER_AGENT_REPRODUCTOR = com.duwongsoftware.NyAnime.Utiles.Red.USER_AGENT
+
+    }
+
+    var pagina = 0
+    var timer: Timer? = null
+
+    // Datos del servidor actual: se copian del companion al abrir para que no queden de un episodio anterior
+    private var encabezadosVideo: Map<String, String>? = null
+    private var hlsForzado = false
+    private var claveActual = ""
+    private val servidoresFallidos = mutableSetOf<String>()
+
+    private var mPlayer: ExoPlayer? = null
+    private lateinit var playerView: PlayerView
+
+    private lateinit var handler: Handler
+    //private lateinit var timerSalas: Timer
+    private lateinit var userInput: EditText
+
+    var NuevoLink =""
+
+    private val LONG_PRESS_TIME_THRESHOLD = 500L // Umbral de tiempo para considerar un "mantenimiento pulsado" (en milisegundos)
+    private var isLongPress = false
+    private val MantenerPantalla = Handler()
+    @SuppressLint("MissingInflatedId")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        encabezadosVideo = encabezados; encabezados = null
+        hlsForzado = esHls; esHls = false
+        claveActual = claveServidor; claveServidor = ""
+        setContentView(R.layout.activity_exo_player)
+        Log.i("URLVIDEO", link)
+        supportActionBar?.hide()
+
+        onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
+        val Boton_Selector_Caps = findViewById<AppCompatButton>(R.id.Botom_Selector_Caps)
+        // Mantener la pantalla siempre activa mientras esta actividad esté en primer plano
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        playerView = findViewById(R.id.playerView)
+        var checkThread = false
+
+        val CastTV = findViewById<AppCompatButton>(R.id.Botom_CastTV)
+        CastTV.setOnClickListener { WebVideoCaster(NombreAnime +" "+ EpisodioAnime) }
+
+        val Selector_caps = findViewById<ConstraintLayout>(R.id.Selector_general)
+        val Layout_Selector_Caps = findViewById<ConstraintLayout>(R.id.Layout_Selector_Caps)
+        val RecyclerView_Selector_Caps = findViewById<RecyclerView>(R.id.recyclerView_Selector_Player)
+
+        if (CapsMax.isBlank()){
+            Selector_caps.isVisible = false
+            Layout_Selector_Caps.isVisible = false
+            RecyclerView_Selector_Caps.isVisible = false
+        }else{
+            Selector_caps.isVisible = false
+            // Si la ficha ya trajo la lista de episodios de este anime (links reales de la extensión), se usa esa
+            var ListaCaps = if (EpisodiosActuales.contiene(link)) EpisodiosActuales.lista else listOf<Anime_Episodes>()
+            if (ListaCaps.isEmpty()) for(Caps in 1..CapsMax.toInt()){
+                val anime = Anime_Episodes()
+                anime.Cap = "Capitulo "+Caps
+                anime.url = link.substring(0,link.length-2)
+                anime.Titulo_Anime = NombreAnime
+                anime.Link = link.substring(0,link.length-2) + Caps+"/"
+                ListaCaps = ListaCaps.plus(anime)
+                Log.i("LinkCapsExoPlayer",link.substring(0,link.length-2) + Caps)
+            }
+            // Selector estilo Mihon: todos los episodios en una lista, empezando en el que se está viendo
+            val BotonSiguiente = findViewById<AppCompatButton>(R.id.Siguiente)
+            val BotonAnterior = findViewById<AppCompatButton>(R.id.Anterior)
+            val PaginaActual = findViewById<TextView>(R.id.PaginaActual)
+            BotonSiguiente.isVisible = false
+            BotonAnterior.isVisible = false
+            PaginaActual.isVisible = false
+            (RecyclerView_Selector_Caps.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+                params.matchConstraintPercentHeight = 1f
+                RecyclerView_Selector_Caps.layoutParams = params
+            }
+
+            Boton_Selector_Caps.setOnClickListener {
+                Layout_Selector_Caps.isVisible = false
+                Selector_caps.isVisible = true
+                if (mPlayer != null){
+                    mPlayer?.pause()
+                }
+                val maximo = CapsMax.toIntOrNull() ?: ListaCaps.size
+                val adaptador = RecyclerView_Capitulos_Anime(this, ListaCaps, maximo)
+                RecyclerView_Selector_Caps.layoutManager = LinearLayoutManager(this)
+                RecyclerView_Selector_Caps.adapter = adaptador
+                val actual = adaptador.posicionDe(link)
+                if (actual >= 0) (RecyclerView_Selector_Caps.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(actual, 0)
+            }
+            val Cerrar_Selector = findViewById<AppCompatButton>(R.id.Cerrar_Selector)
+            Cerrar_Selector.setOnClickListener {
+                Selector_caps.isVisible = false
+                Layout_Selector_Caps.isVisible = true
+                if (mPlayer != null){
+                    mPlayer?.play()
+                }
+            }
+        }
+
+        //Creacion de capitulos//
+
+
+
+        //val Titulo = findViewById<TextView>(R.id.TituloAnime)
+        //val Episodio = findViewById<TextView>(R.id.EpisodioAnime)
+        //val infoepisodio = findViewById<LinearLayout>(R.id.InfoEpisodio)
+        //Titulo.text = NombreAnime
+        //Episodio.text = EpisodioAnime
+        var SiguienteCapLink =""
+        var CapituloActual =""
+        val ButtonNext = findViewById<ImageButton>(R.id.next_button)
+
+        //Salas//
+        val CrearSala = findViewById<Button>(R.id.CrearSala)
+        val SalaActual = findViewById<TextView>(R.id.SalaActual)
+        val UnirseSala = findViewById<Button>(R.id.UnirseSala)
+
+        val preferences = getSharedPreferences("Configuracion General",Context.MODE_PRIVATE)
+        // Log.i("Preferencias Salas",preferences.getBoolean("Salas",true).toString())
+        if (preferences.getBoolean("Salas",false)){
+            CrearSala.isVisible = true
+            UnirseSala.isVisible = true
+        }else{
+            CrearSala.isVisible = false
+            UnirseSala.isVisible = false
+        }
+        ButtonNext.isVisible = preferences.getBoolean("SiguienteCap",true)
+
+        // Saltar opening/ending con los tiempos exactos del episodio + siguiente episodio automático
+        val numeroEpisodio = Regex("\\d+").find(EpisodioAnime)?.value?.toIntOrNull()
+            ?: Regex("(\\d+)\\D*$").find(link)?.groupValues?.get(1)?.toIntOrNull()
+        AsistenteReproductor(this, { mPlayer }, NombreAnime, link, numeroEpisodio, { playerView.isControllerFullyVisible }) {
+            if (ButtonNext.isVisible && ButtonNext.hasOnClickListeners()) { ButtonNext.performClick(); true } else false
+        }.iniciar()
+        //Salas//
+
+
+        val CargamdoVideo = findViewById<TextView>(R.id.CargandoVideo)
+        val ProgressBarVideo = findViewById<ProgressBar>(R.id.progressBarVideo)
+        CargamdoVideo.isVisible = false
+        ProgressBarVideo.isVisible = false
+
+
+        // Antes esto corría en un Thread aparte y cambiaba la vista (ButtonNext) desde ahí, lo que puede
+        // cerrar la app; además, si el hilo tardaba, el reproductor no arrancaba. Es un cálculo corto:
+        // se hace acá mismo, en el hilo principal.
+        run {
+
+            val siguienteConocido = EpisodiosActuales.siguiente(link)
+            if (EpisodiosActuales.contiene(link)) {
+                // Lista real de la extensión: el siguiente es el que sigue en la lista
+                if (siguienteConocido == null) {
+                    ButtonNext.isVisible = false
+                } else {
+                    ButtonNext.isVisible = true
+                    SiguienteCapLink = siguienteConocido.Link
+                    CapituloActual = Regex("\\d+").findAll(siguienteConocido.Cap).lastOrNull()?.value.orEmpty()
+                }
+            } else if (EpisodioAnime.isNotEmpty() && EpisodioAnime.length > 9 && CapsMax.toIntOrNull() != null){
+                if (EpisodioAnime.subSequence(9, EpisodioAnime.length).toString().toInt() == CapsMax.toInt()){
+                    ButtonNext.isVisible = false
+
+                }else{
+                    // Log.i("CAPS MAX","CAPSMAX:${CapsMax}")
+                    val CapActual = link.subSequence(link.length-4, link.length).toString().substringAfter("/").replace("/","")
+                    val CapSiguiente = EpisodioAnime.subSequence(9, EpisodioAnime.length).toString().toInt() +1
+                    val siguiente= link.replace("/$CapActual/","/$CapSiguiente/").replace("/$CapActual","/$CapSiguiente/")
+                    // Log.i("CAPS Actual","CAPS Actual:${CapActual}")
+                    // Log.i("CapSiguiente","CapSiguiente:${CapSiguiente}")
+                    // Log.i("CapSiguiente","CapSiguiente:${siguiente}")
+                    ButtonNext.isVisible = true
+                    SiguienteCapLink = siguiente
+                    CapituloActual = CapSiguiente.toString()
+                }
+            }else{
+                ButtonNext.isVisible = false
+            }
+
+
+            checkThread = true
+        }
+        val mainHandler = Handler(Looper.getMainLooper())
+        mainHandler.post(object : Runnable{
+            override fun run() {
+                if (checkThread){
+                    // Log.i("Video",url)
+
+                    // content:// y file:// = episodio descargado (pestaña Descargas), se reproduce sin internet
+                    if (url.startsWith("http") or esArchivoLocal()){
+                        val preferences: SharedPreferences = getPreferences(Context.MODE_PRIVATE)
+                        val recuperar =preferences.getLong(link,0)
+
+                        fullScreen()
+                        fun AvisoError(){
+                            val Minutos = recuperar/1000/60
+                            val Segundos = recuperar/1000%60
+                            val builder = AlertDialog.Builder(this@ExoPlayerActivity)
+                            builder.setTitle("¿Quieres Seguir Viendo?")
+                            builder.setMessage("Ultimo Minuto Visto =$Minutos:$Segundos")
+                            builder.setCancelable(false)
+                            builder.setPositiveButton("Si"){dialogInterface, which ->
+
+                                initPlayer(url)
+                                fun RecuperarMinuto(){
+                                    mPlayer?.seekTo(recuperar)
+                                    Toast.makeText(baseContext, "Episodio Cargado,Guardando Progreso Visto...", Toast.LENGTH_SHORT).show()
+                                }
+                                RecuperarMinuto()
+                            }
+                            builder.setNegativeButton("No"){ _, _ ->
+                                builder.setCancelable(true)
+                                initPlayer(url)
+                            }
+                            val alertDialog: AlertDialog = builder.create()
+                            alertDialog.show()
+                        }
+                        if (recuperar > 0){
+                            AvisoError()
+                        }
+                        else{
+                            initPlayer(url)
+                        }
+
+
+
+
+
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            applicationContext.startForegroundService(intent)
+                        }
+
+                        if (ButtonNext.isVisible){
+                            ButtonNext.setOnClickListener{
+                                // Queda en el historial para que "Continuar viendo" siga desde este episodio
+                                val animeActual = NombreAnime
+                                val capMaxActual = Companion.CapsMax
+                                RoomInicio.appScope.launch {
+                                    RoomInicio.database_historial.HistorialDao().addTask(HistorialEntity(
+                                        name = "$animeActual Capitulo $CapituloActual", url = SiguienteCapLink,
+                                        NombreAnime = animeActual, CapAnime = "Capitulo $CapituloActual", CapMax = capMaxActual))
+                                }
+                                VideoExtractor.Descargar = "No"
+                                finishAndRemoveTask()
+                                VideoExtractor.CapActual = "Capitulo $CapituloActual"
+                                VideoExtractor.CapsMax = Companion.CapsMax
+                                VideoExtractor.url = SiguienteCapLink
+                                startActivity(Intent(this@ExoPlayerActivity, VideoExtractor::class.java))
+
+                            }
+                        }
+
+
+
+                        val leftLayout = findViewById<LinearLayout>(R.id.leftLayout)
+                        val rightLayout = findViewById<LinearLayout>(R.id.rightLayout)
+                        var lastLeftTapTime: Long = 0
+                        var lastRightTapTime: Long = 0
+
+                        leftLayout.setOnTouchListener { _, event ->
+                            if (event.action == MotionEvent.ACTION_DOWN) {
+                                val currentTime = System.currentTimeMillis()
+                                val tapTime = currentTime - lastLeftTapTime
+                                if (tapTime < 300) {
+                                    val newPosition = (mPlayer?.currentPosition ?: 0L) - 10000 // Retroceder 10 segundos (10000 milisegundos)
+                                    mPlayer?.seekTo(newPosition)
+                                }else
+                                {
+                                    playerView.hideController()
+                                }
+                                lastLeftTapTime = currentTime
+                            }
+                            true
+                        }
+
+                        rightLayout.setOnTouchListener { _, event ->
+                            if (event.action == MotionEvent.ACTION_DOWN) {
+
+                            }
+                            true
+                        }
+
+                        rightLayout.setOnTouchListener { _, event ->
+                            when (event.action) {
+                                MotionEvent.ACTION_DOWN -> {
+
+                                    val currentTime = System.currentTimeMillis()
+                                    val tapTime = currentTime - lastRightTapTime
+                                    if (tapTime < 300) {
+                                        val newPosition = (mPlayer?.currentPosition ?: 0L) + 10000 // Adelantar 10 segundos (10000 milisegundos)
+                                        mPlayer?.seekTo(newPosition)
+                                    }else
+                                    {
+                                        MantenerPantalla.postDelayed({
+                                            isLongPress = true
+                                            val playbackParameters = PlaybackParameters(2f) // Aumentar la velocidad de reproducción a x2
+                                            mPlayer?.playbackParameters = playbackParameters
+                                        }, LONG_PRESS_TIME_THRESHOLD)
+                                    }
+                                    lastRightTapTime = currentTime
+
+                                }
+                                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                    MantenerPantalla.removeCallbacksAndMessages(null)
+                                    val playbackParameters = PlaybackParameters(1f) // Aumentar la velocidad de reproducción a x2
+                                    mPlayer?.playbackParameters = playbackParameters
+                                    if (!isLongPress) {
+                                        playerView.hideController()
+                                    }
+                                    isLongPress = false
+                                }
+                            }
+                            true
+                        }
+                        // if (NombreAnime.isEmpty()){
+                        //    infoepisodio.isVisible =false
+                        // }
+                        // else{
+                        //   infoepisodio.isVisible = playerView.isControllerFullyVisible
+                        //   playerView.setOnClickListener{
+                        //       if (infoepisodio.isVisible){
+                        //           playerView.hideController()
+                        //           infoepisodio.isVisible =false
+                        //       }else{
+                        //           playerView.showController()
+                        //           infoepisodio.isVisible =true
+                        //       }
+                        //  }
+                        // }
+
+                        /*SalaActual.isVisible = false
+                        timerSalas = Timer()
+                        handler = Handler(Looper.getMainLooper())
+
+                        CrearSala.setOnClickListener {
+                            CrearSala.isVisible = false
+                            UnirseSala.isVisible = false
+                            GlobalScope.launch(Dispatchers.IO) {
+                                val ObtenerSala = Jsoup.connect("https://amenable-heliotrope-soybean.glitch.me/")
+                                    .timeout(0)
+                                    .userAgent("Mozilla")
+                                    .ignoreHttpErrors(true)
+                                    .get()
+                                val SalaCreada = ObtenerSala.text().replace("Se ha creado una sala de prueba: ","")
+                                val EnviarLinkSala = Jsoup.connect("https://amenable-heliotrope-soybean.glitch.me/sala/$SalaCreada/link/$url")
+                                    .timeout(0)
+                                    .userAgent("Mozilla")
+                                    .ignoreHttpErrors(true)
+                                    .get()
+                                withContext(Dispatchers.Main) {
+                                    SalaActual.text = "Sala Actual: $SalaCreada"
+                                    // Log.i("LinkSala",EnviarLinkSala.text())
+                                    SalaActual.isVisible = true
+
+
+                                    timerSalas.schedule(object : TimerTask() {
+                                        override fun run() {
+
+                                            try {
+                                                val salaId = SalaCreada // Obtén el ID de la sala
+
+                                                val document = Jsoup.connect("https://amenable-heliotrope-soybean.glitch.me/reproducido/sala/$salaId")
+                                                    .timeout(0)
+                                                    .userAgent("Mozilla")
+                                                    .ignoreHttpErrors(true)
+                                                    .get()
+
+                                                // Obtener el tiempo de reproducción actual
+                                                val reproduccionElement = document.text()
+                                                val tiempoReproduccion = reproduccionElement.replace("Tiempo Reproducido: ", "").toLong()
+                                                handler.post {
+                                                    // Realizar las operaciones necesarias con el tiempo de reproducción actual
+                                                    // Log.d("ServerConnection", "Tiempo de reproducción actual: $tiempoReproduccion")
+
+                                                    val tiempoReproduccionApp = if (mPlayer !=null){
+                                                        mPlayer!!.currentPosition
+                                                    } else {
+                                                        0
+                                                    }
+                                                    val estado_reproductor= if(mPlayer!!.isPlaying){
+                                                        "Activo"
+                                                    }else{
+                                                        "Pausa"
+                                                    }
+                                                    // Log.i("Tiempo",tiempoReproduccionApp.toString())
+                                                    GlobalScope.launch(Dispatchers.IO) {
+                                                        val url = "https://amenable-heliotrope-soybean.glitch.me/sala/$salaId/reproduccion/$tiempoReproduccionApp"
+                                                        val response = Jsoup.connect(url)
+                                                            .timeout(0)
+                                                            .userAgent("Mozilla")
+                                                            .ignoreHttpErrors(true)
+                                                            .get()
+                                                        val urlestado ="https://amenable-heliotrope-soybean.glitch.me/sala/$salaId/estado/$estado_reproductor"
+                                                        val nuevo_estado = Jsoup.connect(urlestado)
+                                                            .timeout(0)
+                                                            .userAgent("Mozilla")
+                                                            .ignoreHttpErrors(true)
+                                                            .get()
+                                                        withContext(Dispatchers.Main) {
+                                                            // Procesar el resultado de la operación de red en el hilo principal
+                                                            // Log.i("Servidor", response.text())
+                                                            // Log.i("Servidor_estado", nuevo_estado.text())
+
+                                                        }
+                                                        // El tiempo de reproducción del servidor tiene una diferencia mayor a 1 o 2 segundos con respecto al tiempo de reproducción de la app
+                                                        // Realiza otras operaciones aquí, como pausar la reproducción o mostrar una advertencia al usuario
+                                                    }
+
+
+                                                }
+                                            }catch (e: IOException) {
+                                                e.printStackTrace()
+                                            }
+                                        }
+                                    }, 0, 500)
+
+
+
+                                }
+
+                            }
+
+                        }
+
+                        UnirseSala.setOnClickListener {
+                            CrearSala.isVisible = false
+                            UnirseSala.isVisible = false
+                            GlobalScope.launch(Dispatchers.IO) {
+                                withContext(Dispatchers.Main) {
+
+                                    userInput = EditText(this@ExoPlayerActivity)
+
+                                    val dialogBackgroundColor = resources.getColor(R.color.color_background_secondary)
+
+                                    val alertDialogBuilder = AlertDialog.Builder(this@ExoPlayerActivity)
+                                    alertDialogBuilder.setTitle("¿Te quieres unir a una sala?")
+                                    alertDialogBuilder.setMessage("Ingresa el codigo de sala:")
+                                    alertDialogBuilder.setView(userInput)
+
+                                    alertDialogBuilder.setPositiveButton("Aceptar") { dialog, which ->
+                                        if (userInput.text.toString().isBlank()){
+                                            Toast.makeText(this@ExoPlayerActivity,"Introduce un codigo de sala valido",Toast.LENGTH_SHORT).show()
+                                        }else{
+                                            val name = userInput.text.toString()
+
+                                            SalaActual.text = "Sala Actual: $name"
+                                            SalaActual.isVisible = true
+
+
+                                            timerSalas.schedule(object : TimerTask() {
+                                                override fun run() {
+
+                                                    try {
+                                                        val salaId = name // Obtén el ID de la sala
+
+                                                        val document = Jsoup.connect("https://amenable-heliotrope-soybean.glitch.me/reproducido/sala/$salaId")
+                                                            .timeout(0)
+                                                            .userAgent("Mozilla")
+                                                            .ignoreHttpErrors(true)
+                                                            .get()
+
+                                                        val obtener_estado= Jsoup.connect("https://amenable-heliotrope-soybean.glitch.me/estado/sala/$salaId").timeout(0)
+                                                            .userAgent("Mozilla")
+                                                            .ignoreHttpErrors(true)
+                                                            .get()
+
+                                                        val Estado_actual = obtener_estado.text()
+                                                        if (Estado_actual!="La sala no existe."){
+                                                            Estado_actual.replace("Estado: ", "").toString()
+
+                                                        }
+
+                                                        // Obtener el tiempo de reproducción actual
+                                                        val reproduccionElement = document.text()
+                                                        val tiempoReproduccion = if (reproduccionElement !="La sala no existe." ){
+                                                            reproduccionElement.replace("Tiempo Reproducido: ", "").toString()
+                                                        }else{
+                                                            "La Sala no existe"
+                                                        }
+
+                                                        handler.post {
+                                                            if (tiempoReproduccion =="La Sala no existe"){
+                                                                timerSalas.cancel()
+                                                                dialog.cancel()
+                                                                CrearSala.isVisible = true
+                                                                UnirseSala.isVisible = true
+                                                                Toast.makeText(this@ExoPlayerActivity,"La sala no existe",Toast.LENGTH_SHORT).show()
+                                                            }else{
+                                                                // Realizar las operaciones necesarias con el tiempo de reproducción actual
+                                                                // Log.d("ServerConnection", "Tiempo de reproducción actual: $tiempoReproduccion")
+                                                                if (mPlayer !=null){
+                                                                    if (Estado_actual != "Activo"){
+                                                                        mPlayer!!.pause()
+                                                                    }else{
+                                                                        mPlayer!!.play()
+                                                                    }
+
+                                                                    val tiempoReproduccionApp = if (mPlayer !=null){
+                                                                        mPlayer!!.currentPosition
+                                                                    } else {
+                                                                        0
+                                                                    }
+
+                                                                    val diffInMillis = tiempoReproduccionApp - tiempoReproduccion.toLong()
+                                                                    if (diffInMillis > 3000) {
+                                                                        // Si el reproductor está adelantado más de 3 segundos, retroceder al tiempo del servidor + 1 segundo
+                                                                        mPlayer!!.seekTo(tiempoReproduccion.toLong() + 1000)
+                                                                        mPlayer!!.play()
+                                                                    } else if (diffInMillis < -3000) {
+                                                                        // Si el reproductor está atrasado más de 3 segundos, avanzar al tiempo del servidor + 1 segundo
+                                                                        mPlayer!!.seekTo(tiempoReproduccion.toLong() + 1000)
+                                                                        mPlayer!!.play()
+
+                                                                    }
+                                                                    // Log.i("Tiempo",tiempoReproduccionApp.toString())
+                                                                }
+
+                                                            }
+
+
+
+
+                                                        }
+                                                    }catch (e: IOException) {
+                                                        e.printStackTrace()
+                                                    }
+                                                }
+                                            }, 0, 500)
+                                        }
+
+                                    }
+
+                                    alertDialogBuilder.setNegativeButton("Cancelar") { dialog, which ->
+                                        dialog.cancel()
+                                        CrearSala.isVisible = true
+                                        UnirseSala.isVisible = true
+                                    }
+
+                                    val alertDialog = alertDialogBuilder.create()
+                                    alertDialog.window?.setBackgroundDrawable(ColorDrawable(dialogBackgroundColor))
+
+                                    alertDialog.show()
+
+
+                                }
+
+                            }
+                        }*/
+
+
+
+
+
+
+                    }
+                    else{
+                        Toast.makeText(this@ExoPlayerActivity,"Carga Fallida, Reintentando", Toast.LENGTH_LONG).show()
+                        finish()
+                    }
+
+                }
+                else
+
+                    mainHandler.postDelayed(this,1000)
+            }
+
+
+
+
+        })
+    }
+
+
+    private fun initPlayer(videoURL : String) {
+
+        // Create a player instance.
+        // decoderFallback: si el decodificador por hardware no puede con el video (ej. AV1 de 10 bits,
+        // el formato de AnimeAV1), prueba con el siguiente, incluido el de software de Android (10+).
+        val renderers = DefaultRenderersFactory(this).setEnableDecoderFallback(true)
+        mPlayer = ExoPlayer.Builder(this, renderers).build()
+        registrarDecodificadoresAv1()
+
+        mPlayer!!.addListener(object : EventListener, Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                when(playbackState){
+                    STATE_READY -> {
+                        // Se guarda la duración para que "Continuar viendo" muestre cuánto falta
+                        val duracion = mPlayer?.duration ?: 0L
+                        if (duracion > 0) getPreferences(Context.MODE_PRIVATE).edit().putLong(link + "_dur", duracion).apply()
+                    }
+                    STATE_IDLE ->{
+                        val error = mPlayer?.playerError
+                        if (error != null) Log.e("ExoPlayer", "Error ${error.errorCodeName} reproduciendo $url", error)
+                        if (error != null && esErrorDeDecodificador(error)) {
+                            // Reintentar no sirve: el link anda, es el celular el que no puede con el formato
+                            playerView.isVisible = false
+                            findViewById<ProgressBar>(R.id.progressBarVideo).isVisible = false
+                            findViewById<TextView>(R.id.CargandoVideo).apply {
+                                isVisible = true
+                                text = "Tu celular no puede reproducir el formato de este video " +
+                                        "(${error.errorCodeName}). Probá con otro servidor."
+                            }
+                            return
+                        }
+                        if (esArchivoLocal()) {
+                            // Un archivo descargado no se puede "volver a buscar" en jkanime
+                            Toast.makeText(this@ExoPlayerActivity, "No se pudo reproducir el archivo descargado", Toast.LENGTH_LONG).show()
+                            return
+                        }
+                        Log.i("ERROR PLAYER","ERROR")
+                        Log.i("Nuevo Link Player",NuevoLink)
+                        Toast.makeText(this@ExoPlayerActivity,"Error en la reproducción, reintentando...",Toast.LENGTH_SHORT).show()
+                        fun guardarminuto() {
+                            val preferences = getPreferences(Context.MODE_PRIVATE)
+                            val editor: SharedPreferences.Editor = preferences.edit()
+                            // Log.i("MINUTOGUARDADO", mPlayer!!.currentPosition.toString())
+                            editor.putLong(link, mPlayer!!.currentPosition) // value to store
+                            editor.apply()
+                        }
+                        guardarminuto()
+                        playerView.isVisible = false
+
+                        val CargamdoVideo = findViewById<TextView>(R.id.CargandoVideo)
+                        val ProgressBarVideo = findViewById<ProgressBar>(R.id.progressBarVideo)
+                        CargamdoVideo.isVisible = true
+                        ProgressBarVideo.isVisible = true
+
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            val nuevaUrlDinamica =cargarPaginaWebConJavaScript(link)
+                            launch(Dispatchers.Main) {
+                                if (nuevaUrlDinamica != null) {
+                                    mPlayer?.setMediaSource(buildMediaSource(nuevaUrlDinamica))
+
+                                    mPlayer?.prepare()
+                                    CargamdoVideo.isVisible = false
+                                    ProgressBarVideo.isVisible = false
+                                    playerView.isVisible = true
+                                    url = nuevaUrlDinamica
+
+                                    val preferences: SharedPreferences = getPreferences(Context.MODE_PRIVATE)
+                                    val recuperar =preferences.getLong(link,0)
+                                    fun RecuperarMinuto(){
+                                        mPlayer?.seekTo(recuperar)
+                                        Toast.makeText(baseContext, "Episodio Cargado,Guardando Progreso Visto...", Toast.LENGTH_SHORT).show()
+                                    }
+                                    RecuperarMinuto()
+                                } else {
+                                    CargamdoVideo.text = "No se pudo cargar el episodio. Probá con otro servidor."
+                                    ProgressBarVideo.isVisible = false
+                                    Toast.makeText(this@ExoPlayerActivity, "No se pudo cargar el episodio", Toast.LENGTH_LONG).show()
+                                }}}
+
+
+                    }
+
+                }
+            }
+
+        })
+        // Bind the player to the view.
+        playerView.player = mPlayer
+
+        //setting exoplayer when it is ready.
+        mPlayer?.playWhenReady = true
+
+        // Set the media source to be played.
+        mPlayer?.setMediaSource(buildMediaSource(videoURL))
+
+        // Prepare the player.
+        mPlayer?.prepare()
+
+    }
+
+
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus){
+
+        }else{
+            if (mPlayer == null){
+
+            }
+            else{
+                mPlayer?.pause()
+                if (mPlayer!!.currentPosition ==mPlayer!!.contentDuration-2000) {
+                    fun guardarminuto() {
+                        val preferences = getPreferences(Context.MODE_PRIVATE)
+                        val editor: SharedPreferences.Editor = preferences.edit()
+                        // Log.i("MINUTOGUARDADO", mPlayer!!.currentPosition.toString())
+                        editor.putLong(link, 0) // value to store
+                        editor.apply()
+                    }
+                    guardarminuto()
+                }else {
+                    fun guardarminuto() {
+                        val preferences = getPreferences(Context.MODE_PRIVATE)
+                        val editor: SharedPreferences.Editor = preferences.edit()
+                        // Log.i("MINUTOGUARDADO", mPlayer!!.currentPosition.toString())
+                        editor.putLong(link, mPlayer!!.currentPosition) // value to store
+                        editor.apply()
+                    }
+                    guardarminuto()
+                }
+            }
+        }
+    }
+
+    private fun esArchivoLocal() = url.startsWith("content://") || url.startsWith("file://")
+
+    private fun releasePlayer() {
+        if (mPlayer == null) {
+            return
+        }
+        //release player when done
+        mPlayer?.release()
+        mPlayer = null
+    }
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean,newconfig:Configuration) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            super.onPictureInPictureModeChanged(isInPictureInPictureMode,newconfig)
+        }
+        playerView.useController = !isInPictureInPictureMode
+    }
+
+    /** Errores donde el link anda pero el celular no puede decodificar el video. */
+    private fun esErrorDeDecodificador(e: PlaybackException): Boolean = e.errorCode in setOf(
+        PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+        PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
+        PlaybackException.ERROR_CODE_DECODING_FAILED,
+        PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+        PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
+    )
+
+    /** Deja en el Logcat qué decodificadores AV1 tiene el celular (para saber si puede con AnimeAV1). */
+    private fun registrarDecodificadoresAv1() {
+        try {
+            val av1 = android.media.MediaCodecList(android.media.MediaCodecList.ALL_CODECS).codecInfos
+                .filter { !it.isEncoder && it.supportedTypes.any { t -> t.equals("video/av01", true) } }
+                .map { it.name }
+            Log.i("ExoPlayer", "Decodificadores AV1 del celular: ${if (av1.isEmpty()) "ninguno" else av1.joinToString()}")
+        } catch (e: Throwable) {
+            Log.w("ExoPlayer", "No se pudieron listar los decodificadores", e)
+        }
+    }
+
+    //creating mediaSource
+    private fun buildMediaSource(videoURL :String): MediaSource {
+        // Log.i("VIDEOURL",videoURL)
+        // Create a data source factory.
+        // HLS: ".m3u8" o reproductores que lo ponen en la ruta sin extensión
+        // (ej. AnimeFLV/zilla-networks: https://player.zilla-networks.com/m3u8/<id>)
+        if (videoURL.contains("m3u8", ignoreCase = true) || hlsForzado){
+            val dataSourceFactory: DataSource.Factory = DefaultHttpDataSource.Factory().setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/105.0.0.0 Safari/537.36")
+
+            // Create a progressive media source pointing to a stream uri.
+            val mediaSource: MediaSource = HlsMediaSource.Factory(buildHttpDataSourceFactory())
+
+                .createMediaSource(MediaItem.fromUri(videoURL))
+
+            return mediaSource
+        }else{
+            // DefaultDataSource lee http(s) igual que antes y además content:// y file:// (descargas).
+            // Para http usa los encabezados del servidor (MP4Upload, Mixdrop... piden su Referer)
+            val dataSourceFactory: DataSource.Factory = DefaultDataSource.Factory(this, buildHttpDataSourceFactory())
+
+            // Create a progressive media source pointing to a stream uri.
+            val mediaSource: MediaSource = ProgressiveMediaSource.Factory(dataSourceFactory)
+                .createMediaSource(MediaItem.fromUri(videoURL))
+
+            return mediaSource
+        }
+    }
+
+    private fun buildHttpDataSourceFactory(): HttpDataSource.Factory {
+        // El servidor de video (playmudos) rechaza con 403 los pedidos que no parecen
+        // venir del mismo navegador que pidió el link. Por eso ExoPlayer se presenta
+        // EXACTAMENTE igual que el WebView de VideoExtractor (antes Util.getUserAgent le
+        // agregaba "ExoPlayerLib/2.18.1" y el servidor lo trataba como otro cliente).
+        // Los encabezados los da la extensión de la web del episodio (Referer, Origin, User-Agent...)
+        val settings = HashMap<String, String>()
+        val deLaFuente = encabezadosVideo ?: run {
+            val fuente = Fuentes.paraUrl(link)
+            try { fuente?.encabezadosVideo(link).orEmpty() } catch (e: Throwable) { emptyMap() }
+        }
+        var agente = USER_AGENT_REPRODUCTOR
+        for ((clave, valor) in deLaFuente) {
+            if (clave.equals("User-Agent", true)) agente = valor else settings[clave] = valor
+        }
+
+        return DefaultHttpDataSource.Factory()
+            .setUserAgent(agente)
+            .setDefaultRequestProperties(settings)
+            .setAllowCrossProtocolRedirects(true)
+    }
+
+    fun fullScreen(){
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            WindowInsetsControllerCompat(window, View(this)).let { controller ->
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }else{
+            window.setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            supportActionBar?.hide()
+            window.decorView.apply {
+                // Hide both the navigation bar and the status bar.
+                // SYSTEM_UI_FLAG_FULLSCREEN is only available on Android 4.1 and higher, but as
+                // a general rule, you should design your app to hide the status bar whenever you
+                // hide the navigation bar.
+                systemUiVisibility = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN
+            }
+        }
+    }
+
+
+    fun checkPIPPermission(){
+        isInPictureInPictureMode
+        if(!isInPictureInPictureMode){
+            onBackPressed()
+        }
+    }
+    @Suppress("DEPRECATION")
+    fun enterPIPMode(){
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val params = PictureInPictureParams.Builder()
+            this.enterPictureInPictureMode(params.build())
+        } else {
+            this.enterPictureInPictureMode()
+        }
+        Handler().postDelayed({checkPIPPermission()}, 30)
+    }
+    //Called when the user touches the Home or Recents button to leave the app.
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (mPlayer != null) {
+            enterPIPMode()
+            mPlayer?.pause()
+            if (mPlayer!!.currentPosition >=mPlayer!!.contentDuration-120000) {
+                fun guardarminuto() {
+                    val preferences = getPreferences(Context.MODE_PRIVATE)
+                    val editor: SharedPreferences.Editor = preferences.edit()
+                    // Log.i("MINUTOGUARDADO", mPlayer!!.currentPosition.toString())
+                    editor.putLong(link, 0) // value to store
+                    editor.apply()
+                }
+                guardarminuto()
+            }else{
+                fun guardarminuto(){
+                    val preferences = getPreferences(Context.MODE_PRIVATE)
+                    val editor: SharedPreferences.Editor = preferences.edit()
+                    // Log.i("MINUTOGUARDADO",mPlayer!!.currentPosition.toString())
+                    editor.putLong(link, mPlayer!!.currentPosition) // value to store
+                    editor.apply()
+                }
+                guardarminuto()
+            }
+        }
+
+
+
+    }
+
+    override fun setTurnScreenOn(turnScreenOn: Boolean) {
+        super.setTurnScreenOn(turnScreenOn)
+        if (turnScreenOn){
+
+        }else{
+            mPlayer?.pause()
+        }
+    }
+
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (mPlayer == null){
+            NombreAnime =""
+            EpisodioAnime =""
+            //timerSalas.cancel()
+
+        }else{
+            //timerSalas.cancel()
+
+            if (mPlayer!!.currentPosition >=mPlayer!!.contentDuration-120000) {
+                fun guardarminuto() {
+                    val preferences = getPreferences(Context.MODE_PRIVATE)
+                    val editor: SharedPreferences.Editor = preferences.edit()
+                    // Log.i("MINUTOGUARDADO", mPlayer!!.currentPosition.toString())
+                    editor.putLong(link, 0) // value to store
+                    editor.apply()
+                }
+                NombreAnime =""
+                EpisodioAnime =""
+                guardarminuto()
+            }
+            // Antes el reproductor no se liberaba si la pantalla se cerraba de otra forma (PiP, sistema)
+            releasePlayer()
+        }
+    }
+
+    private val onBackPressedCallback: OnBackPressedCallback = object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+        if (pressedTime + 2000 > System.currentTimeMillis()) {
+            if (mPlayer == null){
+                finish()
+                finishAndRemoveTask()
+            }else{
+                if (mPlayer!!.currentPosition >=mPlayer!!.contentDuration-120000){
+                    fun guardarminuto(){
+                        val preferences = getPreferences(Context.MODE_PRIVATE)
+                        val editor: SharedPreferences.Editor = preferences.edit()
+                        // Log.i("MINUTOGUARDADO",mPlayer!!.currentPosition.toString())
+                        editor.putLong(link, 0) // value to store
+                        editor.apply()
+                    }
+                    NombreAnime =""
+                    EpisodioAnime =""
+                    guardarminuto()
+                    releasePlayer()
+                    finish()
+                    finishAndRemoveTask()
+                    //timerSalas.cancel()
+
+                }else{
+                    fun guardarminuto(){
+                        val preferences = getPreferences(Context.MODE_PRIVATE)
+                        val editor: SharedPreferences.Editor = preferences.edit()
+                        // Log.i("MINUTOGUARDADO",mPlayer!!.currentPosition.toString())
+                        editor.putLong(link, mPlayer!!.currentPosition) // value to store
+                        editor.apply()
+                    }
+                    NombreAnime =""
+                    EpisodioAnime =""
+                    guardarminuto()
+                    releasePlayer()
+                    finish()
+                    finishAndRemoveTask()
+                    //timerSalas.cancel()
+
+                }
+            }
+        }
+        else {
+            Toast.makeText(baseContext, "Presione otra vez para salir", Toast.LENGTH_SHORT).show()
+        }
+        pressedTime = System.currentTimeMillis()
+    }
+}
+    fun dividirEnSublistas(listaCompleta: List<Anime_Episodes>, tamanoSublista: Int): List<List<Anime_Episodes>> {
+        val sublistas = mutableListOf<List<Anime_Episodes>>()
+        var inicio = 0
+        var fin = tamanoSublista
+
+        while (inicio < listaCompleta.size) {
+            if (fin > listaCompleta.size) {
+                fin = listaCompleta.size
+            }
+            val sublista = listaCompleta.subList(inicio, fin)
+            sublistas.add(sublista)
+            inicio += tamanoSublista
+            fin += tamanoSublista
+        }
+
+        return sublistas
+    }
+    // Cuántas veces se usó el plan B en este episodio (evita reintentar para siempre)
+    private var intentosRespaldo = 0
+
+    /**
+     * Plan B cuando ExoPlayer no puede reproducir el link principal:
+     * se le vuelve a pedir el video a la extensión de la web (fuente.video).
+     * Devuelve el link nuevo o null si no lo encuentra.
+     */
+    fun cargarPaginaWebConJavaScript(url: String?): String? {
+        val CargamdoVideo = findViewById<TextView>(R.id.CargandoVideo)
+        val ProgressBarVideo = findViewById<ProgressBar>(R.id.progressBarVideo)
+        fun estado(progreso: Int, texto: String) = runOnUiThread {
+            CargamdoVideo.isVisible = true
+            ProgressBarVideo.isVisible = true
+            ProgressBarVideo.progress = progreso
+            CargamdoVideo.text = texto
+        }
+
+        if (url.isNullOrBlank()) return null
+        if (intentosRespaldo >= 4) {
+            Log.e("URLVIDEO NUEVO METODO", "Ya se reintentó $intentosRespaldo veces, no se vuelve a intentar")
+            return null
+        }
+        intentosRespaldo++
+
+        // El link nuevo lo pide la extensión de la web del episodio
+        try {
+            estado(30, "Reintentando...")
+            val fuente = Fuentes.paraFicha(url)   // solo la extensión de la web del episodio
+            if (fuente == null) {
+                Log.e("URLVIDEO NUEVO METODO", "Ninguna extensión reconoce $url")
+                return null
+            }
+            // El servidor que estaba fallando no se vuelve a probar: se pasa al siguiente
+            if (claveActual.isNotBlank()) servidoresFallidos += claveActual
+            estado(60, "Buscando otro servidor...")
+            val video = ResolverEpisodio.resolver(fuente, url, servidoresFallidos) { nombre ->
+                estado(60, "Probando $nombre...")
+            }
+            if (video == null) {
+                Log.e("URLVIDEO NUEVO METODO", "Ningún servidor de ${fuente.nombre} dio el video de $url")
+                return null
+            }
+            encabezadosVideo = video.encabezados
+            hlsForzado = video.esHls
+            claveActual = video.clave
+            Log.i("URLVIDEO NUEVO METODO", "${video.servidor}: ${video.url}")
+            estado(95, "Abriendo ${video.servidor}...")
+            return video.url
+        } catch (e: Throwable) {
+            Log.e("URLVIDEO NUEVO METODO", "Error obteniendo el link del video", e)
+        }
+        return null
+    }
+
+    fun WebVideoCaster(Titulo: String?){
+
+        val builder = android.app.AlertDialog.Builder(this,R.style.CustomAlertDialogStyle)
+        builder.setMessage("Esto abrirá la aplicación Web Video Caster para ver el episodio en la TV.\n" +
+                "Si no la tenés instalada, esta opción no va a funcionar.")
+
+        builder.setNegativeButton("Cancelar"){ _, _ ->
+            builder.setCancelable(true)
+        }
+        builder.setPositiveButton("Ir a WebVideoCaster"){ _, _ ->
+            builder.setCancelable(true)
+            val videoURL = url
+            val shareVideo = Intent(Intent.ACTION_VIEW)
+            shareVideo.setDataAndType(Uri.parse(videoURL), "video/*")
+            shareVideo.setPackage("com.instantbits.cast.webvideo")
+            shareVideo.putExtra("title", Titulo)
+            val headers = Bundle()
+            headers.putString("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/105.0.0.0 Safari/537.36")
+            shareVideo.putExtra("android.media.intent.extra.HTTP_HEADERS", headers)
+            shareVideo.putExtra("secure_uri", true)
+            try {
+                startActivity(shareVideo)
+            } catch (ex: ActivityNotFoundException) {
+                Toast.makeText(this, "No tenés instalada la app Web Video Caster", Toast.LENGTH_LONG).show()
+            }
+        }
+        builder.setCancelable(false)
+        val alertDialog: android.app.AlertDialog = builder.create()
+        alertDialog.show()
+
+
+    }
+}

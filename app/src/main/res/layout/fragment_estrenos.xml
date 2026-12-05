@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/color_background_primary"
+    >
+
+    <ProgressBar
+        android:indeterminate="true"
+        android:shadowDy="1"
+        android:shadowDx="2.7"
+        android:shadowRadius="0.15"
+        android:shadowColor="@color/color_text_shadow"
+        android:progressBackgroundTint="@color/color_text_primary"
+        android:id="@+id/progressBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="15dp"
+        android:layout_gravity="top"
+        android:max="100"
+        android:progress="0"
+        android:theme="@style/progressBar"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+
+
+    <TextView
+        android:textStyle="bold"
+
+        android:id="@+id/Cargando"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="Cargando..."
+        android:textColor="@color/AzulClaro"
+        android:textAlignment="center"
+        app:layout_constraintTop_toBottomOf="@+id/progressBar" />
+
+    <ScrollView
+        android:id="@+id/Terminado"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/Dia1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="15dp"
+                android:layout_marginVertical="7dp"
+                android:text="DOMINGO"
+                android:textColor="@color/color_text_primary"
+                android:textSize="24sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/EstrenosListaDia1"
+                android:layout_width="match_parent"
+                android:layout_height="255dp"
+                android:orientation="vertical" />
+
+
+            <TextView
+                android:id="@+id/Dia2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="15dp"
+                android:layout_marginVertical="7dp"
+                android:text="LUNES"
+                android:textColor="@color/color_text_primary"
+                android:textSize="24sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/EstrenosListaDia2"
+                android:layout_width="match_parent"
+                android:layout_height="255dp"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/Dia3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="15dp"
+                android:layout_marginVertical="7dp"
+                android:text="MARTES"
+                android:textColor="@color/color_text_primary"
+                android:textSize="24sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/EstrenosListaDia3"
+                android:layout_width="match_parent"
+                android:layout_height="255dp"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/Dia4"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="15dp"
+                android:layout_marginVertical="7dp"
+                android:text="MIERCOLES"
+                android:textColor="@color/color_text_primary"
+                android:textSize="24sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/EstrenosListaDia4"
+                android:layout_width="match_parent"
+                android:layout_height="255dp"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/Dia5"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="15dp"
+                android:layout_marginVertical="7dp"
+                android:text="JUEVES"
+                android:textColor="@color/color_text_primary"
+                android:textSize="24sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/EstrenosListaDia5"
+                android:layout_width="match_parent"
+                android:layout_height="255dp"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/Dia6"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="15dp"
+                android:layout_marginVertical="7dp"
+                android:text="VIERNES"
+                android:textColor="@color/color_text_primary"
+                android:textSize="24sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/EstrenosListaDia6"
+                android:layout_width="match_parent"
+                android:layout_height="255dp"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/Dia7"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="15dp"
+                android:layout_marginVertical="7dp"
+                android:text="SABADO"
+                android:textColor="@color/color_text_primary"
+                android:textSize="24sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/EstrenosListaDia7"
+                android:layout_width="match_parent"
+                android:layout_height="255dp"
+                android:orientation="vertical" />
+
+        </LinearLayout>
+    </ScrollView>
+
+
+</androidx.constraintlayout.widget.ConstraintLayout>

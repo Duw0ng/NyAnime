@@ -1,0 +1,145 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'kotlin-kapt'
+
+}
+
+android {
+    namespace 'com.duwongsoftware.NyAnime'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.duwongsoftware.NyAnime"
+        minSdk 24
+        targetSdk 35
+        versionCode 17
+        versionName "V1.0.5"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        // Igual que release pero con R8 activado y firmada con la clave de debug,
+        // para probarla en el celular encima de la versión debug sin perder datos.
+        // En Android Studio: Build Variants -> app -> pruebaR8
+        pruebaR8 {
+            initWith release
+            minifyEnabled true
+            shrinkResources true
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+        }
+    }
+    lint {
+        // El análisis de lint de las versiones release se cuelga con una de las librerías
+        // (error interno de lint, no del código); no frena la compilación.
+        checkReleaseBuilds false
+    }
+    sourceSets {
+        // Los íconos de la app están por tipo de compilación (src/debug y src/release):
+        // la variante de prueba usa los de release
+        pruebaR8 { res.srcDirs = ['src/release/res'] }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+        // Métodos por defecto reales en las interfaces: así, si la API suma funciones opcionales,
+        // las extensiones compiladas antes siguen funcionando (antes daba AbstractMethodError)
+        freeCompilerArgs += ['-Xjvm-default=all']
+    }
+}
+
+dependencies {
+
+    implementation 'androidx.core:core-ktx:1.16.0'
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+    implementation 'androidx.test:monitor:1.7.2'
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+
+    //Android X
+    implementation 'androidx.viewpager2:viewpager2:1.1.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.0'
+    implementation 'androidx.navigation:navigation-fragment-ktx:2.9.0'
+    implementation 'androidx.navigation:navigation-ui-ktx:2.9.0'
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+    implementation 'androidx.cardview:cardview:1.0.0'
+    implementation 'androidx.legacy:legacy-support-v4:1.0.0'
+
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.0")
+
+    implementation 'androidx.lifecycle:lifecycle-service:2.6.1'
+
+    // Descargas en segundo plano (DescargaWorker)
+    implementation 'androidx.work:work-runtime-ktx:2.9.1'
+    def lifecycle_version = "2.6.1"
+
+    // Componentes Lifecycle
+    implementation "androidx.lifecycle:lifecycle-runtime-ktx:$lifecycle_version"
+    implementation "androidx.lifecycle:lifecycle-livedata-ktx:$lifecycle_version"
+    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:$lifecycle_version"
+
+    //Jsoup
+    implementation 'org.jsoup:jsoup:1.15.3'
+
+    // API de fuentes compartida con las extensiones
+    implementation project(':fuente-api')
+
+    //Imagenes
+    implementation  'com.makeramen:roundedimageview:2.3.0'
+    implementation 'com.squareup.picasso:picasso:2.71828'
+
+    //Pantalla Carga
+    implementation 'com.facebook.shimmer:shimmer:0.5.0'
+
+    //FastScroll RecyclerView
+    implementation 'com.quiph.ui:recyclerviewfastscroller:1.0.0'
+
+    // Reproductor: Media3 (sucesor oficial de ExoPlayer 2)
+    def media3_version = "1.5.1"
+    implementation "androidx.media3:media3-exoplayer:$media3_version"
+    implementation "androidx.media3:media3-exoplayer-hls:$media3_version"
+    implementation "androidx.media3:media3-ui:$media3_version"
+
+    //Room//
+    def room_version = "2.6.1"
+
+    implementation "androidx.room:room-runtime:$room_version"
+    implementation "androidx.room:room-ktx:$room_version"
+
+
+    annotationProcessor "androidx.room:room-compiler:$room_version"
+
+    // To use Kotlin annotation processing tool (kapt)
+    kapt "androidx.room:room-compiler:$room_version"
+
+    //HtmlUnit//
+    implementation (group: 'org.htmlunit', name: 'htmlunit3-android', version: '3.1.0')
+    {
+        exclude module: 'htmlunit-cssparser'
+    }
+
+    //Jackson//
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.13.0'
+
+    //Socket.io//
+    implementation 'io.socket:socket.io-client:1.0.0'
+
+    //M3U8 TO MP4//
+
+}
+
+
+

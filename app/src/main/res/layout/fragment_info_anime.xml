@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:background="@color/color_background_primary"
+    android:fillViewport="true"
+    tools:context=".Fragmentos.info_anime">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/color_background_primary"
+        android:orientation="vertical">
+
+        <TextView
+            android:textAlignment="center"
+            android:layout_marginTop="15dp"
+            android:layout_marginBottom="5dp"
+            android:layout_marginHorizontal="10dp"
+            android:textColor="@color/color_text_terciary"
+            android:shadowColor="@color/color_text_primary"
+            android:shadowDx="0.5"
+            android:shadowDy="1"
+            android:shadowRadius="0.5"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="SINOPSIS"/>
+        <TextView
+            android:ellipsize="end"
+            android:maxLines="7"
+            android:textColor="@color/color_text_primary"
+            android:id="@+id/Sinopsis_Anime"
+            android:layout_marginHorizontal="15dp"
+            android:layout_marginVertical="5dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quisque odio nulla, eleifend vitae dignissim et, accumsan eu leo. Mauris at ornare purus. Nunc vitae consequat augue, ac rutrum lectus. Mauris quam ante, placerat sit amet nibh eu, fringilla vestibulum sapien. Mauris et diam nisi. In tempor mi eget sem elementum fermentum. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos. Integer hendrerit commodo porta. Nullam interdum elementum semper. Nam ex lorem, lobortis vitae ligula eget, dapibus eleifend lectus elit."/>
+
+        <TextView
+            android:shadowColor="@color/color_text_primary"
+            android:shadowDx="0.5"
+            android:shadowDy="1"
+            android:shadowRadius="0.5"
+            android:textColor="@color/color_text_terciary"
+            android:textAlignment="center"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="INFORMACIÓN ADICIONAL"/>
+
+        <LinearLayout
+            android:id="@+id/RecyclerViewInfoAnimeContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/Recycler_ExtraInfoAnime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+        </LinearLayout>
+
+
+        <TextView
+            android:id="@+id/ContenidoAdicionalText"
+            android:shadowColor="@color/color_text_primary"
+            android:shadowDx="0.5"
+            android:shadowDy="1"
+            android:shadowRadius="0.5"
+            android:textColor="@color/color_text_terciary"
+            android:textAlignment="center"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="CONTENIDO ADICIONAL"/>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/Recycler_AnimeAdicional"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            />
+
+    </LinearLayout>
+
+</androidx.core.widget.NestedScrollView>

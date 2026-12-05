@@ -1,0 +1,9 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// Extensión de NyAnime: JKAnime
+// Subí "version" cada vez que cambies algo, así el celular la toma como actualización.
+ext.extension = [paquete: 'com.duwongsoftware.nyanime.ext.jkanime', version: 3]
+apply from: rootProject.file('extensiones-comun.gradle')

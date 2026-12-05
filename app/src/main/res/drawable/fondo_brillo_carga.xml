@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Halo suave detrás del logo en la pantalla de carga -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient
+        android:type="radial"
+        android:gradientRadius="130dp"
+        android:startColor="#66ff9d00"
+        android:centerColor="#22ff9d00"
+        android:endColor="#00ff9d00" />
+</shape>

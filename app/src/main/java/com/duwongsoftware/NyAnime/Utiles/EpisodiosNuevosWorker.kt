@@ -1,0 +1,127 @@
+package com.duwongsoftware.NyAnime.Utiles
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.job.JobScheduler
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.duwongsoftware.NyAnime.Actividades.Animes_Info_Activity
+import com.duwongsoftware.NyAnime.Clases.Persistencia.Notificaciones.AnimeNewEpisodeDatabase
+import com.duwongsoftware.NyAnime.Clases.Persistencia.Notificaciones.AnimeNewEpisodeEntity
+import com.duwongsoftware.NyAnime.Clases.Persistencia.Notificaciones.AnimeNotifyDelete
+import com.duwongsoftware.NyAnime.R
+import com.duwongsoftware.NyAnime.Utiles.Fuentes.Extensiones
+import com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+/**
+ * Revisa cada 30 minutos (cuando hay internet) si salió un episodio nuevo de los animes
+ * con aviso activado, y manda una notificación.
+ *
+ * Reemplaza al viejo JobService, que corría en un bucle infinito con Thread.sleep y que Android
+ * terminaba cortando. WorkManager lo vuelve a programar solo, también después de reiniciar el celular.
+ */
+class EpisodiosNuevosWorker(contexto: Context, params: WorkerParameters) : CoroutineWorker(contexto, params) {
+
+    companion object {
+        private const val TAG = "EpisodiosNuevos"
+        private const val NOMBRE = "episodios_nuevos"
+        private const val CANAL = "anime_channel"
+
+        /** Programa la revisión periódica. Si ya estaba programada, no hace nada. */
+        fun programar(context: Context) {
+            // Se cancela el JobService viejo (id 0) para que no queden los dos andando
+            try {
+                (context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler).cancel(0)
+            } catch (_: Exception) {}
+
+            val pedido = PeriodicWorkRequestBuilder<EpisodiosNuevosWorker>(30, TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            WorkManager.getInstance(context)
+                .enqueueUniquePeriodicWork(NOMBRE, ExistingPeriodicWorkPolicy.KEEP, pedido)
+        }
+
+        fun cancelar(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(NOMBRE)
+        }
+    }
+
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        val preferencias = applicationContext.getSharedPreferences("Configuracion General", Context.MODE_PRIVATE)
+        if (!preferencias.getBoolean("Notificaciones", true)) return@withContext Result.success()
+
+        val dao = AnimeNewEpisodeDatabase.getInstance(applicationContext).animeDao()
+        val animes = dao.getAllAnime()
+        Log.i(TAG, "Revisando ${animes.size} animes con aviso")
+        for (anime in animes) {
+            if (isStopped) break
+            // Si falla uno (página caída, cambio en el sitio), se sigue con los demás
+            try {
+                val nuevo = episodioNuevo(anime.animeUrl, anime.ultimoEpisodio)
+                if (nuevo != null) {
+                    notificar(anime, nuevo)
+                    dao.updateLastEpisode(anime.animeUrl, nuevo)
+                }
+            } catch (e: Throwable) {
+                Log.w(TAG, "No se pudo revisar ${anime.nombreAnime}", e)
+            }
+        }
+        Result.success()
+    }
+
+    /**
+     * Devuelve el número del último episodio si es mayor al guardado, o null.
+     * La lista de episodios la da la extensión de la web del anime (con su navegador interno si hace falta).
+     */
+    private fun episodioNuevo(animeUrl: String, ultimoGuardado: Int): Int? {
+        if (Extensiones.fuentes.isEmpty()) Extensiones.cargar(applicationContext)
+        val fuente = Fuentes.porUrl(animeUrl) ?: run {
+            Log.w(TAG, "Ninguna extensión reconoce $animeUrl"); return null
+        }
+        val ultimo = fuente.episodios(animeUrl).maxOfOrNull { it.numero } ?: return null
+        return if (ultimo > ultimoGuardado) ultimo else null
+    }
+
+    private fun notificar(anime: AnimeNewEpisodeEntity, episodio: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val canal = NotificationChannel(CANAL, "Episodios nuevos", NotificationManager.IMPORTANCE_HIGH)
+            applicationContext.getSystemService(NotificationManager::class.java)?.createNotificationChannel(canal)
+        }
+        val abrir = Intent(applicationContext, Animes_Info_Activity::class.java).apply {
+            putExtra("url", anime.animeUrl)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val pendiente = PendingIntent.getActivity(applicationContext, anime.animeUrl.hashCode(), abrir,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notificacion = NotificationCompat.Builder(applicationContext, CANAL)
+            .setSmallIcon(R.drawable.ic_stat_name)
+            .setContentTitle("${anime.nombreAnime}: nuevo episodio")
+            .setContentText("El episodio $episodio ya está disponible para ver")
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentIntent(pendiente)
+            .setAutoCancel(true)
+            .build()
+        try {
+            // Mismo id por anime: si salen dos seguidos, se actualiza en vez de apilarse
+            NotificationManagerCompat.from(applicationContext).notify(anime.animeUrl.hashCode(), notificacion)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Sin permiso de notificaciones")
+        }
+    }
+}

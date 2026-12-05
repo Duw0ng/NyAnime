@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true"
+        android:drawable="@drawable/explorar_pressed" />
+    <item android:state_selected="true"
+        android:drawable="@drawable/explorar_pressed" />
+    <!-- presionado -->
+    <item android:state_focused="true"
+        android:drawable="@drawable/explorar_pressed" /> <!-- centrado -->
+    <item android:drawable="@drawable/explorar_normal" /> <!-- Por Defecto -->
+</selector>
