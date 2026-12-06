@@ -50,6 +50,9 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
     private val playPausa: MaterialButton = vista.findViewById(R.id.TrPlayPausa)
     private val atras: MaterialButton = vista.findViewById(R.id.TrAtras)
     private val adelante: MaterialButton = vista.findViewById(R.id.TrAdelante)
+    private val botonSiguiente: MaterialButton = vista.findViewById(R.id.TrSiguiente)
+    /** Cuando la sesión cambia sola (pasó al siguiente, terminó...), se refresca el panel. */
+    private val oyente: () -> Unit = { actividad.runOnUiThread { if (hoja.isShowing && panelControl.isVisible) actualizarTextos() } }
 
     private var trabajoBusqueda: Job? = null
     private var trabajoPosicion: Job? = null
@@ -73,7 +76,9 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
         hoja.setOnDismissListener {
             trabajoBusqueda?.cancel()
             trabajoPosicion?.cancel()
+            SesionTransmision.dejarDeEscuchar(oyente)
         }
+        SesionTransmision.escuchar(oyente)
         if (SesionTransmision.activa) mostrarControl() else mostrarBusqueda()
         hoja.show()
     }
@@ -189,6 +194,14 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
         adelante.setOnClickListener { accion { SesionTransmision.mover(10_000) } }
         vista.findViewById<View>(R.id.TrVolMenos).setOnClickListener { accion { SesionTransmision.volumen(false) } }
         vista.findViewById<View>(R.id.TrVolMas).setOnClickListener { accion { SesionTransmision.volumen(true) } }
+        botonSiguiente.setOnClickListener {
+            botonSiguiente.isEnabled = false
+            actividad.lifecycleScope.launch {
+                SesionTransmision.siguiente(actividad)
+                botonSiguiente.isEnabled = true
+                actualizarTextos()
+            }
+        }
         vista.findViewById<View>(R.id.TrDetener).setOnClickListener {
             actividad.lifecycleScope.launch {
                 SesionTransmision.detener(actividad)
@@ -241,10 +254,14 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
     private fun actualizarTextos() {
         val pausa = SesionTransmision.enPausa
         playPausa.text = if (pausa) "Seguir" else "Pausa"
-        estado.text = when {
+        SesionTransmision.video?.titulo?.let { subtitulo.text = it }
+        val sig = SesionTransmision.siguienteEpisodio
+        botonSiguiente.isVisible = SesionTransmision.activa && sig != null
+        botonSiguiente.text = "Siguiente: ${sig?.Cap.orEmpty()}"
+        estado.text = SesionTransmision.aviso ?: when {
             !SesionTransmision.activa -> "Sin transmisión"
             pausa -> "En pausa"
-            else -> "Reproduciendo en la tele. Podés bloquear el celular."
+            else -> "Reproduciendo en la tele. Podés bloquear el celular: los controles quedan en la notificación."
         }
     }
 }

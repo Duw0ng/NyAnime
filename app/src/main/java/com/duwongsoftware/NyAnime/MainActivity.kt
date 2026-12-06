@@ -132,7 +132,8 @@ class MainActivity : AppCompatActivity() {
                 )
         }.attach()
 
-
+        // ¿Hay una versión nueva de la app o de las extensiones en GitHub? (una vez por día)
+        com.duwongsoftware.NyAnime.Utiles.Actualizaciones.revisarAlIniciar(this)
     }
 
     private val onBackPressedCallback: OnBackPressedCallback = object : OnBackPressedCallback(true) {

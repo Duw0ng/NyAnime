@@ -24,3 +24,6 @@ app/debug/
 respaldos_claude/
 backup_claude/
 app/respaldos_claude/
+
+# Carpeta que arma herramientas/generar_release.py
+release/

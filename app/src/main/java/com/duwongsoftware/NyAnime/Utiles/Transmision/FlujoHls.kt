@@ -50,15 +50,22 @@ class FlujoHls private constructor(
     }
 
     /** Todo el video desde el segmento [desde], como un solo InputStream que se va bajando de a partes. */
-    fun abrir(desde: Int): InputStream {
+    fun abrir(desde: Int, alTerminar: () -> Unit = {}): InputStream {
         val partes = ArrayList<() -> InputStream>()
         inicio?.let { url -> partes += { pedir(url, inicioRango) } }
         for (i in desde until segmentos.size) partes += { abrirSegmento(segmentos[i]) }
         val iterador = partes.iterator()
-        return SequenceInputStream(object : Enumeration<InputStream> {
+        val todo = SequenceInputStream(object : Enumeration<InputStream> {
             override fun hasMoreElements() = iterador.hasNext()
             override fun nextElement(): InputStream = iterador.next().invoke()
         })
+        // Avisa cuando la tele ya recibió el video completo (sirve para saber que el episodio termina)
+        return object : java.io.FilterInputStream(todo) {
+            private var avisado = false
+            private fun fin(n: Int): Int { if (n < 0 && !avisado) { avisado = true; alTerminar() }; return n }
+            override fun read(): Int = fin(super.read())
+            override fun read(b: ByteArray, off: Int, len: Int): Int = fin(super.read(b, off, len))
+        }
     }
 
     private fun abrirSegmento(s: Segmento): InputStream {

@@ -41,6 +41,8 @@ object EpisodiosVistos {
             .putStringSet(clave(urlAnime), actuales.map { it.toString() }.toSet()).apply()
         // Dato viejo: el número más alto visto (índice desde 0), o -1 si no queda ninguno
         prefsViejas(context, tituloAnime).edit().putInt(urlAnime, (actuales.maxOrNull() ?: 0) - 1).apply()
+        // AniList / MyAnimeList: se sube el progreso (en segundo plano, solo si hay cuenta conectada)
+        if (visto) com.duwongsoftware.NyAnime.Utiles.Seguimiento.Seguimiento.alVer(context, urlAnime, tituloAnime, actuales)
         return actuales
     }
 

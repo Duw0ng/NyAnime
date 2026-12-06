@@ -124,6 +124,23 @@ class ConfiguracionPrincipal : AppCompatActivity() {
             startActivity(Intent(this, ExtensionesActivity::class.java))
         }
 
+        // Seguimiento: AniList y MyAnimeList
+        findViewById<View>(R.id.BotonAniList).setOnClickListener { tocarCuenta(com.duwongsoftware.NyAnime.Utiles.Seguimiento.AniList) }
+        findViewById<View>(R.id.BotonMAL).setOnClickListener { tocarCuenta(com.duwongsoftware.NyAnime.Utiles.Seguimiento.MyAnimeList) }
+
+        // Actualizaciones desde GitHub
+        val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (e: Exception) { null }
+        findViewById<TextView>(R.id.TextoVersionApp).text = "Versión instalada: ${version ?: "?"} · app y extensiones"
+        findViewById<View>(R.id.BotonBuscarActualizaciones).setOnClickListener {
+            com.duwongsoftware.NyAnime.Utiles.Actualizaciones.revisarAhora(this)
+        }
+        val avisoActualizaciones = findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.BotonAvisoActualizaciones)
+        avisoActualizaciones.isChecked = com.duwongsoftware.NyAnime.Utiles.Actualizaciones.automatico(this)
+        avisoActualizaciones.setOnCheckedChangeListener { _, activo ->
+            com.duwongsoftware.NyAnime.Utiles.Actualizaciones.ponerAutomatico(this, activo)
+        }
+        findViewById<View>(R.id.BotonGeneralAvisoActualizaciones).setOnClickListener { avisoActualizaciones.toggle() }
+
         val BotonPrivacidad = findViewById<RelativeLayout>(R.id.BotonGeneraPoliticaPrivacidad)
         BotonPrivacidad.setOnClickListener {
             openURLInBrowser()
@@ -159,6 +176,43 @@ class ConfiguracionPrincipal : AppCompatActivity() {
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
 
+    }
+
+    override fun onResume() {
+        super.onResume()
+        mostrarCuentas()   // al volver del navegador después de conectar
+    }
+
+    private fun mostrarCuentas() {
+        fun texto(r: com.duwongsoftware.NyAnime.Utiles.Seguimiento.Rastreador) = when {
+            !r.configurado -> "Falta configurar el Client ID en ClavesSeguimiento.kt"
+            r.conectado(this) -> "Conectado" + (r.usuario(this)?.let { " como $it" } ?: "") + ". Tocá para desconectar."
+            else -> "Sin conectar. Tocá para iniciar sesión y anotar solo los episodios que ves."
+        }
+        findViewById<TextView>(R.id.TextoAniList).text = texto(com.duwongsoftware.NyAnime.Utiles.Seguimiento.AniList)
+        findViewById<TextView>(R.id.TextoMAL).text = texto(com.duwongsoftware.NyAnime.Utiles.Seguimiento.MyAnimeList)
+    }
+
+    private fun tocarCuenta(r: com.duwongsoftware.NyAnime.Utiles.Seguimiento.Rastreador) {
+        when {
+            !r.configurado -> AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
+                .setTitle(r.nombre)
+                .setMessage("Para conectar ${r.nombre}, NyAnime necesita su identificador (Client ID). " +
+                    "Se crea gratis una sola vez y se pega en ClavesSeguimiento.kt (ahí están los pasos).")
+                .setPositiveButton("Entendido", null)
+                .show()
+            r.conectado(this) -> AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
+                .setTitle("Desconectar ${r.nombre}")
+                .setMessage("Los episodios que veas ya no se van a anotar en ${r.nombre}. Lo que ya está en tu lista queda igual.")
+                .setPositiveButton("Desconectar") { _, _ -> r.desconectar(this); mostrarCuentas() }
+                .setNegativeButton("Cancelar", null)
+                .show()
+            else -> try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.urlLogin(this))))
+            } catch (e: Exception) {
+                Toast.makeText(this, "No hay un navegador para iniciar sesión", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun enlazarInterruptor(prefs: SharedPreferences, idFila: Int, idSwitch: Int, clave: String, porDefecto: Boolean) {

@@ -140,6 +140,10 @@ class ClienteWebOS(context: Context, private val ip: String) {
         throw error ?: IllegalStateException("La tele no pudo abrir el video")
     }
 
+    /** App que se está viendo en la tele (para saber si se cerró el reproductor), o null. */
+    suspend fun appEnPrimerPlano(): String? =
+        pedir("ssap://com.webos.applicationManager/getForegroundAppInfo").optString("appId").ifBlank { null }
+
     suspend fun play() { pedir("ssap://media.controls/play") }
     suspend fun pausa() { pedir("ssap://media.controls/pause") }
     suspend fun subirVolumen() { pedir("ssap://audio/volumeUp") }

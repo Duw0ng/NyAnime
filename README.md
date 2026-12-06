@@ -13,7 +13,12 @@ la app no trae ninguna web adentro; cada sitio es una extensión que se instala 
   Streamtape, Doodstream, Uqload, Mediafire y los reproductores de cada web. Si un servidor falla,
   el reproductor pasa solo al siguiente.
 - Reproductor con ExoPlayer (Media3), descargas en segundo plano (HLS → MP4), historial, favoritos,
-  recomendaciones y aviso de episodios nuevos.
+  recomendaciones y aviso de episodios nuevos. Recuerda qué servidor anduvo mejor en cada web y lo prueba primero.
+- **Transmitir a la tele** sin apps de terceros: DLNA (casi cualquier Smart TV) y LG webOS. Los HLS se
+  convierten en un solo video para que la tele los acepte, pasa solo al episodio siguiente y tiene
+  controles en la notificación y la pantalla bloqueada.
+- **Seguimiento en AniList y MyAnimeList**: los episodios que ves se anotan solos en tu lista.
+- **Aviso de versiones nuevas** de la app y de las extensiones, leyendo los releases de este repositorio.
 
 ## Estructura
 
@@ -34,6 +39,25 @@ la app no trae ninguna web adentro; cada sitio es una extensión que se instala 
 ## Compilar
 
 Abrí el proyecto en Android Studio y usá *Build → Assemble Project*.
+
+## Seguimiento (AniList / MyAnimeList)
+
+Cada servicio necesita un *Client ID* propio de la app (es público, no un secreto). Se crea una vez:
+
+- AniList: <https://anilist.co/settings/developer> → *Create New Client*, Redirect URL `nyanime://anilist`.
+- MyAnimeList: <https://myanimelist.net/apiconfig> → *Create ID*, App Type *android*, Redirect URL `nyanime://mal`.
+
+Y se pegan en `app/src/main/java/com/duwongsoftware/NyAnime/Utiles/Seguimiento/ClavesSeguimiento.kt`.
+
+## Publicar una versión
+
+1. Subí `versionCode` / `versionName` en `app/build.gradle` (y `version` en las extensiones que cambiaste).
+2. Compilá (*Build → Assemble Project*, o la variante release).
+3. `python herramientas/generar_release.py "Qué hay de nuevo"` → arma la carpeta `release/` con los APK e `index.json`.
+4. En GitHub: *Releases → Draft a new release*, etiqueta = `versionName`, y subí todo lo de `release/`.
+
+La app lee `index.json` del último release y avisa si hay algo nuevo. Los APK tienen que estar firmados
+con la misma clave que la versión instalada, si no Android no deja actualizar.
 
 ## Aviso
 

@@ -139,6 +139,8 @@ dependencies {
 
     //Servidor local para transmitir a la TV//
     implementation 'org.nanohttpd:nanohttpd:2.3.1'
+    //Controles de la transmisión en la notificación y la pantalla bloqueada//
+    implementation 'androidx.media:media:1.7.0'
 
     //M3U8 TO MP4//
 

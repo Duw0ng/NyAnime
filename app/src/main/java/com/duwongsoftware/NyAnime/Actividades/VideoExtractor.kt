@@ -390,8 +390,10 @@ class VideoExtractor : AppCompatActivity()
         lifecycleScope.launch {
             val video = withContext(Dispatchers.IO) { Extractores.extraer(servidor.url, nombre, episodio) }
             if (isFinishing) return@launch
-            if (video != null) reproducir(video)
-            else {
+            if (video != null) {
+                Fuentes.paraFicha(episodio)?.let { com.duwongsoftware.NyAnime.Utiles.Extractores.ServidorPreferido.recordar(it.id, nombre) }
+                reproducir(video)
+            } else {
                 Toast.makeText(this@VideoExtractor, "$nombre no respondió, abriendo su reproductor...", Toast.LENGTH_SHORT).show()
                 CargandoVideo.isVisible = false
                 progressBarVideo.isVisible = false

@@ -381,6 +381,18 @@ class Animes_Info_Activity : AppCompatActivity() {
                 //  se borraban los botones y quedaban solo los primeros 12 capítulos.)
 
 
+                // Seguimiento en AniList / MyAnimeList (solo si hay alguna cuenta conectada)
+                val botonSeguimiento: View? = findViewById(id.SeguimientoAnime)
+                val marcoSeguimiento: View? = findViewById(id.MarcoSeguimiento)
+                botonSeguimiento?.let { boton ->
+                    val hayCuenta = com.duwongsoftware.NyAnime.Utiles.Seguimiento.Seguimiento.conectados(this@Animes_Info_Activity).isNotEmpty()
+                    boton.isVisible = hayCuenta
+                    marcoSeguimiento?.isVisible = hayCuenta
+                    boton.setOnClickListener {
+                        com.duwongsoftware.NyAnime.Utiles.Seguimiento.DialogoSeguimiento(this@Animes_Info_Activity, url, ficha.titulo).mostrar()
+                    }
+                }
+
                 val FavoritoButton = findViewById<ToggleButton>(id.FavoritoButton)
 
                 val tgpref = preferences.getBoolean(Anime_Titulo, false)

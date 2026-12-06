@@ -1086,6 +1086,8 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
             }
             // El servidor que estaba fallando no se vuelve a probar: se pasa al siguiente
             if (claveActual.isNotBlank()) servidoresFallidos += claveActual
+            // Ese servidor ya no es el preferido: el próximo episodio prueba en el orden normal
+            com.duwongsoftware.NyAnime.Utiles.Extractores.ServidorPreferido.olvidar(fuente.id)
             estado(60, "Buscando otro servidor...")
             val video = ResolverEpisodio.resolver(fuente, url, servidoresFallidos) { nombre ->
                 estado(60, "Probando $nombre...")
@@ -1126,7 +1128,10 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
             esHls = hlsForzado || url.contains("m3u8", ignoreCase = true),
             titulo = titulo.trim(),
             imagen = null,
-            posicionMs = posicion
+            posicionMs = posicion,
+            linkEpisodio = link.takeIf { it.isNotBlank() },
+            nombreAnime = NombreAnime,
+            capitulo = EpisodioAnime
         )
         DialogoTransmitir(this, video).mostrar()
     }

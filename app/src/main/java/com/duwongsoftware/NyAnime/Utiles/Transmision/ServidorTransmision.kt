@@ -54,6 +54,10 @@ object ServidorTransmision {
 
     val activo get() = servidor?.isAlive == true
 
+    /** Cuántas veces la tele terminó de recibir un video armado desde HLS (para detectar el final). */
+    @Volatile var finDelFlujo = 0L
+        private set
+
     @Synchronized
     fun iniciar(context: Context) {
         appContext = context.applicationContext
@@ -188,7 +192,7 @@ object ServidorTransmision {
                 val flujo = flujos[partes.getOrNull(1).orEmpty()] ?: return noEncontrado()
                 val ms = session.parameters["ms"]?.firstOrNull()?.toLongOrNull() ?: 0L
                 val (indice, _) = flujo.indiceDesde(ms)
-                NanoHTTPD.newChunkedResponse(NanoHTTPD.Response.Status.OK, flujo.mime, flujo.abrir(indice)).also {
+                NanoHTTPD.newChunkedResponse(NanoHTTPD.Response.Status.OK, flujo.mime, flujo.abrir(indice) { finDelFlujo++ }).also {
                     it.addHeader("transferMode.dlna.org", "Streaming")
                     it.addHeader("contentFeatures.dlna.org", ClienteDLNA.FLAGS_DLNA_FLUJO)
                     it.addHeader("Access-Control-Allow-Origin", "*")

@@ -56,18 +56,31 @@ object ResolverEpisodio {
         saltear: Set<String> = emptySet(),
         alProbar: (String) -> Unit = {}
     ): VideoExtraido? {
+        val preferido = ServidorPreferido.de(fuente.id)
+        val servidores = servidoresExtraibles(fuente, urlEpisodio)
+        // El que anduvo la última vez va primero (si no fue el link directo de la extensión)
+        val (primeros, resto) = if (preferido != null && preferido != ServidorPreferido.EXTENSION)
+            servidores.partition { ServidorPreferido.normal(it.nombre) == preferido }
+        else emptyList<Servidor>() to servidores
+
+        fun probar(servidor: Servidor): VideoExtraido? {
+            if (servidor.url in saltear) return null
+            alProbar(nombreLindo(servidor.nombre))
+            return Extractores.extraer(servidor.url, nombreLindo(servidor.nombre), urlEpisodio)?.also {
+                Log.i(TAG, "Video encontrado en ${servidor.nombre}")
+                ServidorPreferido.recordar(fuente.id, servidor.nombre)
+            }
+        }
+
+        for (servidor in primeros) probar(servidor)?.let { return it }
         if (claveDeLaExtension(fuente) !in saltear) {
             alProbar(fuente.nombre)
-            conLaExtension(fuente, urlEpisodio)?.let { return it }
-        }
-        for (servidor in servidoresExtraibles(fuente, urlEpisodio)) {
-            if (servidor.url in saltear) continue
-            alProbar(nombreLindo(servidor.nombre))
-            Extractores.extraer(servidor.url, nombreLindo(servidor.nombre), urlEpisodio)?.let {
-                Log.i(TAG, "Video encontrado en ${servidor.nombre}")
+            conLaExtension(fuente, urlEpisodio)?.let {
+                ServidorPreferido.recordar(fuente.id, ServidorPreferido.EXTENSION)
                 return it
             }
         }
+        for (servidor in resto) probar(servidor)?.let { return it }
         return null
     }
 

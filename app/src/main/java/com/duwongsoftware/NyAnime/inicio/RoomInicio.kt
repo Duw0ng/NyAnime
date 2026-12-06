@@ -38,6 +38,7 @@ class RoomInicio : Application() {
             MigrationHistory, MigrationHistoryV2).build()
 
         com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes.iniciar(this)
+        com.duwongsoftware.NyAnime.Utiles.Extractores.ServidorPreferido.iniciar(this)
 
         // Navegador interno que la app le presta a las extensiones (para páginas armadas con JavaScript)
         com.duwongsoftware.nyanime.api.Herramientas.navegador =
