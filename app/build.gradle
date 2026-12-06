@@ -137,6 +137,9 @@ dependencies {
     //Socket.io//
     implementation 'io.socket:socket.io-client:1.0.0'
 
+    //Servidor local para transmitir a la TV//
+    implementation 'org.nanohttpd:nanohttpd:2.3.1'
+
     //M3U8 TO MP4//
 
 }

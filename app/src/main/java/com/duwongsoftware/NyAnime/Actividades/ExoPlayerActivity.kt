@@ -8,6 +8,8 @@ import com.duwongsoftware.NyAnime.Utiles.AsistenteReproductor
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes
 import com.duwongsoftware.NyAnime.Utiles.Extractores.ResolverEpisodio
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.EpisodiosActuales
+import com.duwongsoftware.NyAnime.Utiles.Transmision.DialogoTransmitir
+import com.duwongsoftware.NyAnime.Utiles.Transmision.VideoParaTV
 import android.annotation.SuppressLint
 import android.app.PictureInPictureParams
 import android.content.*
@@ -124,7 +126,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
         var checkThread = false
 
         val CastTV = findViewById<AppCompatButton>(R.id.Botom_CastTV)
-        CastTV.setOnClickListener { WebVideoCaster(NombreAnime +" "+ EpisodioAnime) }
+        CastTV.setOnClickListener { transmitirATV("$NombreAnime $EpisodioAnime") }
 
         val Selector_caps = findViewById<ConstraintLayout>(R.id.Selector_general)
         val Layout_Selector_Caps = findViewById<ConstraintLayout>(R.id.Layout_Selector_Caps)
@@ -1104,36 +1106,28 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
         return null
     }
 
-    fun WebVideoCaster(Titulo: String?){
-
-        val builder = android.app.AlertDialog.Builder(this,R.style.CustomAlertDialogStyle)
-        builder.setMessage("Esto abrirá la aplicación Web Video Caster para ver el episodio en la TV.\n" +
-                "Si no la tenés instalada, esta opción no va a funcionar.")
-
-        builder.setNegativeButton("Cancelar"){ _, _ ->
-            builder.setCancelable(true)
+    /** Manda el episodio a una tele por DLNA o LG webOS (sin apps de terceros). */
+    private fun transmitirATV(titulo: String) {
+        if (url.isBlank()) {
+            Toast.makeText(this, "Esperá a que cargue el video", Toast.LENGTH_SHORT).show()
+            return
         }
-        builder.setPositiveButton("Ir a WebVideoCaster"){ _, _ ->
-            builder.setCancelable(true)
-            val videoURL = url
-            val shareVideo = Intent(Intent.ACTION_VIEW)
-            shareVideo.setDataAndType(Uri.parse(videoURL), "video/*")
-            shareVideo.setPackage("com.instantbits.cast.webvideo")
-            shareVideo.putExtra("title", Titulo)
-            val headers = Bundle()
-            headers.putString("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/105.0.0.0 Safari/537.36")
-            shareVideo.putExtra("android.media.intent.extra.HTTP_HEADERS", headers)
-            shareVideo.putExtra("secure_uri", true)
-            try {
-                startActivity(shareVideo)
-            } catch (ex: ActivityNotFoundException) {
-                Toast.makeText(this, "No tenés instalada la app Web Video Caster", Toast.LENGTH_LONG).show()
-            }
+        val posicion = mPlayer?.currentPosition ?: 0L
+        mPlayer?.pause()
+        val encabezados = LinkedHashMap<String, String>()
+        if (!esArchivoLocal()) {
+            val deLaFuente = encabezadosVideo ?: try { Fuentes.paraUrl(url)?.encabezadosVideo(url).orEmpty() } catch (e: Throwable) { emptyMap() }
+            encabezados.putAll(deLaFuente)
+            if (encabezados.keys.none { it.equals("User-Agent", true) }) encabezados["User-Agent"] = USER_AGENT_REPRODUCTOR
         }
-        builder.setCancelable(false)
-        val alertDialog: android.app.AlertDialog = builder.create()
-        alertDialog.show()
-
-
+        val video = VideoParaTV(
+            url = url,
+            encabezados = encabezados,
+            esHls = hlsForzado || url.contains("m3u8", ignoreCase = true),
+            titulo = titulo.trim(),
+            imagen = null,
+            posicionMs = posicion
+        )
+        DialogoTransmitir(this, video).mostrar()
     }
 }
