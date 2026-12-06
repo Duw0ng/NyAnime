@@ -5,6 +5,11 @@ plugins {
 
 }
 
+// Claves que no se suben a GitHub: van en local.properties (ej. MAL_CLIENT_ID=...)
+def propiedadesLocales = new Properties()
+def archivoLocal = rootProject.file('local.properties')
+if (archivoLocal.exists()) archivoLocal.withInputStream { propiedadesLocales.load(it) }
+
 android {
     namespace 'com.duwongsoftware.NyAnime'
     compileSdk 35
@@ -17,6 +22,13 @@ android {
         versionName "V1.0.5"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        // Client ID de MyAnimeList (MAL pide no publicarlo): sale de local.properties
+        buildConfigField "String", "MAL_CLIENT_ID", "\"${propiedadesLocales.getProperty('MAL_CLIENT_ID', '')}\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     buildTypes {

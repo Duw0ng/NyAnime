@@ -8,10 +8,12 @@ package com.duwongsoftware.NyAnime.Utiles.Seguimiento
  *                Name: NyAnime · Redirect URL: nyanime://anilist        → copiar el "Client ID" (número)
  *  MyAnimeList:  https://myanimelist.net/apiconfig      → "Create ID"
  *                App Type: android · App Redirect URL: nyanime://mal   → copiar el "Client ID"
+ *                MAL pide no publicarlo: va en local.properties (que no se sube) como
+ *                MAL_CLIENT_ID=el_client_id   y llega acá por BuildConfig al compilar.
  *
  * Si quedan vacíos, la app muestra "Falta configurar" y no deja conectar esa cuenta.
  */
 object ClavesSeguimiento {
     const val ANILIST_CLIENT_ID = "59202"
-    const val MAL_CLIENT_ID = ""
+    val MAL_CLIENT_ID: String = com.duwongsoftware.NyAnime.BuildConfig.MAL_CLIENT_ID
 }

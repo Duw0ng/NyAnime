@@ -47,7 +47,8 @@ Cada servicio necesita un *Client ID* propio de la app (es público, no un secre
 - AniList: <https://anilist.co/settings/developer> → *Create New Client*, Redirect URL `nyanime://anilist`.
 - MyAnimeList: <https://myanimelist.net/apiconfig> → *Create ID*, App Type *android*, Redirect URL `nyanime://mal`.
 
-Y se pegan en `app/src/main/java/com/duwongsoftware/NyAnime/Utiles/Seguimiento/ClavesSeguimiento.kt`.
+El de AniList va en `app/src/main/java/com/duwongsoftware/NyAnime/Utiles/Seguimiento/ClavesSeguimiento.kt`.
+El de MyAnimeList (MAL pide no publicarlo) va en `local.properties`, que no se sube: `MAL_CLIENT_ID=tu_client_id`.
 
 ## Publicar una versión
 
