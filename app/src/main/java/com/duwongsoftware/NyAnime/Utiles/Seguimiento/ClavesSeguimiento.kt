@@ -12,6 +12,6 @@ package com.duwongsoftware.NyAnime.Utiles.Seguimiento
  * Si quedan vacíos, la app muestra "Falta configurar" y no deja conectar esa cuenta.
  */
 object ClavesSeguimiento {
-    const val ANILIST_CLIENT_ID = ""
+    const val ANILIST_CLIENT_ID = "59202"
     const val MAL_CLIENT_ID = ""
 }
