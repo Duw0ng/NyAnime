@@ -113,18 +113,31 @@ class ClienteWebOS(context: Context, private val ip: String) {
 
     /** Abre el video en el reproductor de la tele. */
     suspend fun reproducir(url: String, titulo: String, mime: String, imagen: String?) {
-        val r = pedir("ssap://media.viewer/open", JSONObject()
-            .put("target", url)
-            .put("title", titulo)
-            .put("description", "NyAnime")
-            .put("mimeType", mime)
-            .put("iconSrc", imagen.orEmpty())
-            .put("loop", false))
-        appMedia = r.optString("id").ifBlank { null }
-        sesionMedia = r.optString("sessionId").ifBlank { null }
-        if (r.has("returnValue") && !r.optBoolean("returnValue", true)) {
-            throw IllegalStateException(r.optString("errorText", "La tele no pudo abrir el video"))
+        // Primero con el tipo de archivo; si la tele lo rechaza, sin tipo (que lo adivine ella)
+        var error: Exception? = null
+        for (conTipo in listOf(true, false)) {
+            val p = JSONObject()
+                .put("target", url)
+                .put("title", titulo)
+                .put("description", "NyAnime")
+                .put("loop", false)
+            if (conTipo) p.put("mimeType", mime)
+            if (!imagen.isNullOrBlank()) p.put("iconSrc", imagen)
+            try {
+                val r = pedir("ssap://media.viewer/open", p)
+                if (r.has("returnValue") && !r.optBoolean("returnValue", true)) {
+                    throw IllegalStateException("la tele respondió: " + r.optString("errorText", "no pudo abrir el video") +
+                        (r.optString("errorCode").takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""))
+                }
+                appMedia = r.optString("id").ifBlank { null }
+                sesionMedia = r.optString("sessionId").ifBlank { null }
+                return
+            } catch (e: Exception) {
+                Log.w("ClienteWebOS", "media.viewer/open (conTipo=$conTipo) falló: ${e.message}")
+                if (error == null) error = e
+            }
         }
+        throw error ?: IllegalStateException("La tele no pudo abrir el video")
     }
 
     suspend fun play() { pedir("ssap://media.controls/play") }

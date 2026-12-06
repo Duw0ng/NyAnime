@@ -38,6 +38,19 @@ object ServidorTransmision {
     private val origenes = ConcurrentHashMap<String, Map<String, String>>()
     /** Archivos locales (descargas) por token. */
     private val locales = ConcurrentHashMap<String, String>()
+    /** Listas HLS convertidas en un video continuo, por token. */
+    private val flujos = ConcurrentHashMap<String, FlujoHls>()
+
+    /**
+     * Lo que se le manda a la tele.
+     * @param continuo true si es un HLS convertido a un solo video: para adelantar hay que pedirlo de nuevo con [desde].
+     */
+    data class Enlace(val url: String, val mime: String, val duracionMs: Long, val continuo: Boolean, val flujo: FlujoHls? = null) {
+        /** Link para empezar en [ms] (que debe venir de [indiceInicio]). */
+        fun desde(ms: Long): String = if (continuo && ms > 0) "$url?ms=$ms" else url
+        /** Comienzo real de la parte donde cae [ms] (la tele va a empezar ahí). */
+        fun indiceInicio(ms: Long): Long = flujo?.indiceDesde(ms)?.second ?: 0L
+    }
 
     val activo get() = servidor?.isAlive == true
 
@@ -66,6 +79,51 @@ object ServidorTransmision {
         servidor = null
         origenes.clear()
         locales.clear()
+        flujos.clear()
+    }
+
+    /**
+     * Prepara el video para la tele y comprueba que de verdad se pueda bajar.
+     * Los HLS se convierten en un solo video (.ts o .mp4) porque casi ninguna tele acepta .m3u8.
+     * Bloqueante: llamar en segundo plano. Tira una excepción con un mensaje entendible si falla.
+     */
+    fun preparar(context: Context, video: String, encabezados: Map<String, String>, esHls: Boolean): Enlace {
+        iniciar(context)
+        val base = base() ?: throw IllegalStateException("El celular no está conectado a una red Wi‑Fi")
+        val local = video.startsWith("content://") || video.startsWith("file://") || video.startsWith("/")
+        if (!local && (esHls || video.contains("m3u8", true))) {
+            val flujo = try { FlujoHls.preparar(video, encabezados) } catch (e: Exception) {
+                throw IllegalStateException("No se pudo leer el video: ${e.message}. Probá con otro servidor.")
+            }
+            val token = UUID.randomUUID().toString().take(8)
+            flujos[token] = flujo
+            val enlace = Enlace("$base/s/$token/video.${flujo.extension}", flujo.mime, flujo.duracionMs, true, flujo)
+            probar(enlace.url)
+            return enlace
+        }
+        val url = urlPara(context, video, encabezados, false)
+        probar(url)
+        return Enlace(url, "video/mp4", 0, false)
+    }
+
+    /** Se pide a sí mismo el comienzo del video, tal como lo va a pedir la tele. */
+    private fun probar(url: String) {
+        val con = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000
+            readTimeout = 40_000
+            setRequestProperty("Range", "bytes=0-2047")
+        }
+        try {
+            val codigo = con.responseCode
+            if (codigo >= 400) {
+                val detalle = con.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty().take(120)
+                throw IllegalStateException("El servidor del video no dejó bajarlo ($detalle). Probá con otro servidor.")
+            }
+            val leido = con.inputStream.use { val b = ByteArray(2048); it.read(b) }
+            if (leido <= 0) throw IllegalStateException("El video llegó vacío. Probá con otro servidor.")
+        } finally {
+            con.disconnect()
+        }
     }
 
     /**
@@ -112,8 +170,8 @@ object ServidorTransmision {
         override fun serve(session: IHTTPSession): Response = try {
             atender(session)
         } catch (e: Throwable) {
-            Log.w(TAG, "Error sirviendo ${session.uri}: ${e.message}")
-            newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "Error: ${e.message}")
+            Log.w(TAG, "Error sirviendo ${session.uri}", e)
+            newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "${e.javaClass.simpleName}: ${e.message}")
         }
     }
 
@@ -125,6 +183,16 @@ object ServidorTransmision {
                 val encabezados = origenes[token] ?: return noEncontrado()
                 val destino = decodificar(partes.getOrNull(2).orEmpty()) ?: return noEncontrado()
                 reenviar(session, token, destino, encabezados)
+            }
+            "s" -> {
+                val flujo = flujos[partes.getOrNull(1).orEmpty()] ?: return noEncontrado()
+                val ms = session.parameters["ms"]?.firstOrNull()?.toLongOrNull() ?: 0L
+                val (indice, _) = flujo.indiceDesde(ms)
+                NanoHTTPD.newChunkedResponse(NanoHTTPD.Response.Status.OK, flujo.mime, flujo.abrir(indice)).also {
+                    it.addHeader("transferMode.dlna.org", "Streaming")
+                    it.addHeader("contentFeatures.dlna.org", ClienteDLNA.FLAGS_DLNA_FLUJO)
+                    it.addHeader("Access-Control-Allow-Origin", "*")
+                }
             }
             "l" -> {
                 val token = partes.getOrNull(1).orEmpty()

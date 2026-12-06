@@ -17,6 +17,8 @@ class ClienteDLNA(private val tv: Televisor) {
         private const val RC = "urn:schemas-upnp-org:service:RenderingControl:1"
         /** Permite adelantar (OP=01) y pide transmisión continua. */
         const val FLAGS_DLNA = "DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000"
+        /** Video continuo sin saltos por bytes (HLS convertido): para adelantar se vuelve a pedir. */
+        const val FLAGS_DLNA_FLUJO = "DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000"
 
         fun escapar(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             .replace("\"", "&quot;").replace("'", "&apos;")
@@ -31,7 +33,7 @@ class ClienteDLNA(private val tv: Televisor) {
                 "<dc:title>${escapar(titulo)}</dc:title>" +
                 "<upnp:class>object.item.videoItem</upnp:class>" +
                 (if (!imagen.isNullOrBlank()) "<upnp:albumArtURI>${escapar(imagen)}</upnp:albumArtURI>" else "") +
-                "<res protocolInfo=\"http-get:*:$mime:$FLAGS_DLNA\">${escapar(url)}</res>" +
+                "<res protocolInfo=\"http-get:*:$mime:${if (mime.contains("mp2t") || mime == "video/mpeg" || mime.contains("mpeg-tts")) FLAGS_DLNA_FLUJO else FLAGS_DLNA}\">${escapar(url)}</res>" +
                 "</item></DIDL-Lite>"
 
         fun sobre(servicio: String, accion: String, argumentos: List<Pair<String, String>>): String =
@@ -73,7 +75,9 @@ class ClienteDLNA(private val tv: Televisor) {
         val texto = (if (codigo in 200..299) con.inputStream else con.errorStream)?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
         if (codigo !in 200..299) {
             Log.w(TAG, "$accion respondió $codigo: ${texto.take(300)}")
-            throw IllegalStateException("La tele rechazó $accion (error $codigo)")
+            val upnp = valor(texto, "errorCode")
+            val desc = valor(texto, "errorDescription")
+            throw IllegalStateException("La tele rechazó $accion (error ${upnp ?: codigo}${desc?.let { ": $it" } ?: ""})")
         }
         return texto
     }
@@ -81,11 +85,38 @@ class ClienteDLNA(private val tv: Televisor) {
     private fun av(accion: String, vararg extra: Pair<String, String>) =
         soap(tv.avTransport ?: error("Sin AVTransport"), AV, accion, listOf("InstanceID" to "0") + extra)
 
+    /**
+     * Manda el video. Cada tele es quisquillosa a su manera, así que si rechaza el primer intento
+     * se prueba con otro tipo de archivo y, por último, sin metadatos.
+     */
     fun reproducir(url: String, titulo: String, mime: String, imagen: String?) {
         try { av("Stop") } catch (e: Exception) { }   // algunas teles no aceptan un video nuevo sin parar el anterior
-        av("SetAVTransportURI", "CurrentURI" to url, "CurrentURIMetaData" to didl(url, titulo, mime, imagen))
-        av("Play", "Speed" to "1")
+        val alternativas = when (mime) {
+            "video/mp2t" -> listOf("video/mp2t", "video/mpeg", "video/vnd.dlna.mpeg-tts")
+            "video/mp4" -> listOf("video/mp4", "video/mpeg4")
+            else -> listOf(mime)
+        }
+        var error: Exception? = null
+        val intentos = alternativas.map { it to true } + (alternativas.first() to false)
+        for ((tipo, conMetadatos) in intentos) {
+            try {
+                val meta = if (conMetadatos) didl(url, titulo, tipo, imagen) else ""
+                av("SetAVTransportURI", "CurrentURI" to url, "CurrentURIMetaData" to meta)
+                error = null
+                break
+            } catch (e: Exception) {
+                Log.w(TAG, "SetAVTransportURI con $tipo (metadatos=$conMetadatos) falló: ${e.message}")
+                if (error == null) error = e
+            }
+        }
+        error?.let { throw it }
+        try { av("Play", "Speed" to "1") } catch (e: Exception) {
+            // Algunas teles arrancan solas y responden error al Play: si ya está reproduciendo, no pasa nada
+            if (estadoSeguro() !in setOf("PLAYING", "TRANSITIONING")) throw e
+        }
     }
+
+    private fun estadoSeguro(): String = try { Thread.sleep(800); estado() } catch (e: Exception) { "" }
 
     fun play() { av("Play", "Speed" to "1") }
     fun pausa() { av("Pause") }

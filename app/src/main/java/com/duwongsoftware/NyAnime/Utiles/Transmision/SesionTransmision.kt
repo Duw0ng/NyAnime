@@ -35,6 +35,9 @@ object SesionTransmision {
 
     private var dlna: ClienteDLNA? = null
     private var webos: ClienteWebOS? = null
+    private var enlace: ServidorTransmision.Enlace? = null
+    /** En un HLS convertido, la tele cuenta desde 0 cada vez que se pide desde otro minuto. */
+    private var desplazamientoMs = 0L
 
     val activa get() = tv != null
     /** Solo DLNA informa posición y permite adelantar a un minuto exacto. */
@@ -51,30 +54,31 @@ object SesionTransmision {
         ContextCompat.startForegroundService(app, Intent(app, TransmisionServicio::class.java).putExtra(TransmisionServicio.EXTRA_TV, televisor.nombre))
 
         withContext(Dispatchers.IO) {
-            val enlace = ServidorTransmision.urlPara(app, videoTV.url, videoTV.encabezados, videoTV.esHls)
-            Log.i(TAG, "Mandando a ${televisor.nombre} (${televisor.tipo}): $enlace")
+            val e = ServidorTransmision.preparar(app, videoTV.url, videoTV.encabezados, videoTV.esHls)
+            // Un HLS convertido puede arrancar directo en el minuto donde iba el celular
+            val inicio = if (e.continuo && videoTV.posicionMs > 5000) e.indiceInicio(videoTV.posicionMs) else 0L
+            val url = e.desde(inicio)
+            Log.i(TAG, "Mandando a ${televisor.nombre} (${televisor.tipo}): $url [${e.mime}]")
             when (televisor.tipo) {
                 TipoTV.DLNA -> {
                     val cliente = ClienteDLNA(televisor)
-                    val mime = if (videoTV.esHls) "application/vnd.apple.mpegurl" else "video/mp4"
-                    cliente.reproducir(enlace, videoTV.titulo, mime, videoTV.imagen)
+                    cliente.reproducir(url, videoTV.titulo, e.mime, videoTV.imagen)
                     dlna = cliente
-                    tv = televisor
-                    video = videoTV
-                    if (videoTV.posicionMs > 5000) seguirDesde(cliente, videoTV.posicionMs)
+                    if (!e.continuo && videoTV.posicionMs > 5000) seguirDesde(cliente, videoTV.posicionMs)
                 }
                 TipoTV.WEBOS -> {
                     val cliente = ClienteWebOS(app, televisor.ip)
                     if (!cliente.conectar(alPedirPermiso)) {
                         throw IllegalStateException("No se pudo conectar con la tele. ¿Está prendida y aceptaste el aviso?")
                     }
-                    val mime = if (videoTV.esHls) "application/x-mpegURL" else "video/mp4"
-                    cliente.reproducir(enlace, videoTV.titulo, mime, videoTV.imagen)
+                    cliente.reproducir(url, videoTV.titulo, e.mime, videoTV.imagen)
                     webos = cliente
-                    tv = televisor
-                    video = videoTV
                 }
             }
+            enlace = e
+            desplazamientoMs = inicio
+            tv = televisor
+            video = videoTV
             enPausa = false
         }
     }
@@ -97,18 +101,32 @@ object SesionTransmision {
     }
 
     /** Adelanta o atrasa (solo DLNA). */
-    suspend fun mover(deltaMs: Long) = withContext(Dispatchers.IO) {
-        val c = dlna ?: return@withContext
-        val (pos, dur) = c.posicion()
+    suspend fun mover(deltaMs: Long) {
+        val (pos, dur) = posicion() ?: return
         val destino = (pos + deltaMs).coerceAtLeast(0).let { if (dur > 0) it.coerceAtMost(dur - 1000) else it }
-        c.irA(destino)
+        irA(destino)
     }
 
-    suspend fun irA(ms: Long) = withContext(Dispatchers.IO) { dlna?.irA(ms) }
+    suspend fun irA(ms: Long) = withContext(Dispatchers.IO) {
+        val c = dlna ?: return@withContext
+        val e = enlace
+        if (e != null && e.continuo) {
+            // Video armado desde HLS: se le vuelve a mandar empezando en ese minuto
+            val inicio = e.indiceInicio(ms)
+            c.reproducir(e.desde(inicio), video?.titulo.orEmpty(), e.mime, video?.imagen)
+            desplazamientoMs = inicio
+            enPausa = false
+        } else c.irA(ms)
+    }
 
     /** (posición, duración) en ms, o null si la tele no lo informa. */
     suspend fun posicion(): Pair<Long, Long>? = withContext(Dispatchers.IO) {
-        try { dlna?.posicion() } catch (e: Exception) { null }
+        try {
+            val c = dlna ?: return@withContext null
+            val (pos, dur) = c.posicion()
+            val e = enlace
+            if (e != null && e.continuo) (pos + desplazamientoMs) to e.duracionMs else pos to dur
+        } catch (e: Exception) { null }
     }
 
     suspend fun volumen(subir: Boolean) = withContext(Dispatchers.IO) {
@@ -126,6 +144,8 @@ object SesionTransmision {
         webos?.cerrar()
         dlna = null
         webos = null
+        enlace = null
+        desplazamientoMs = 0
         tv = null
         video = null
         enPausa = false
