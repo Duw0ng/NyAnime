@@ -24,8 +24,11 @@ data class EstadoEnLista(val progreso: Int, val estado: String?)
 interface Rastreador {
     val id: String
     val nombre: String
-    /** Tiene su Client ID cargado en [ClavesSeguimiento]. */
-    val configurado: Boolean
+    /** Tiene su Client ID cargado (ver [ClavesSeguimiento]). */
+    fun configurado(context: Context): Boolean
+    /** Página donde se crea el Client ID y la Redirect URL que hay que poner ahí. */
+    val paginaClientId: String
+    val redireccion: String
 
     fun conectado(context: Context): Boolean
     fun usuario(context: Context): String?

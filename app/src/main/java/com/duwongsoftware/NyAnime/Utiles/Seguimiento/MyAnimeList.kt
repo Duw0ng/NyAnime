@@ -10,7 +10,9 @@ import java.security.SecureRandom
 object MyAnimeList : Rastreador {
     override val id = "mal"
     override val nombre = "MyAnimeList"
-    override val configurado get() = ClavesSeguimiento.MAL_CLIENT_ID.isNotBlank()
+    override fun configurado(context: Context) = ClavesSeguimiento.mal(context).isNotBlank()
+    override val paginaClientId = "https://myanimelist.net/apiconfig"
+    override val redireccion = "nyanime://mal"
 
     private const val API = "https://api.myanimelist.net/v2"
     private const val REDIRECCION = "nyanime://mal"
@@ -25,7 +27,7 @@ object MyAnimeList : Rastreador {
         val verificador = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING).take(96)
         prefs(context).edit().putString("verificador", verificador).apply()
         return "https://myanimelist.net/v1/oauth2/authorize?response_type=code" +
-            "&client_id=${ClavesSeguimiento.MAL_CLIENT_ID}&code_challenge=$verificador" +
+            "&client_id=${ClavesSeguimiento.mal(context)}&code_challenge=$verificador" +
             "&code_challenge_method=plain&redirect_uri=${Uri.encode(REDIRECCION)}&state=nyanime"
     }
 
@@ -33,7 +35,7 @@ object MyAnimeList : Rastreador {
         val codigo = uri.getQueryParameter("code") ?: throw IllegalStateException(uri.getQueryParameter("error") ?: "MyAnimeList no devolvió el acceso")
         val verificador = prefs(context).getString("verificador", null) ?: throw IllegalStateException("Volvé a intentar conectar")
         guardarTokens(context, Http.pedir("https://myanimelist.net/v1/oauth2/token", "POST", Http.formulario(
-            "client_id" to ClavesSeguimiento.MAL_CLIENT_ID,
+            "client_id" to ClavesSeguimiento.mal(context),
             "grant_type" to "authorization_code",
             "code" to codigo,
             "code_verifier" to verificador,
@@ -56,7 +58,7 @@ object MyAnimeList : Rastreador {
         val r = prefs(context).getString("renovar", null)?.takeIf { it.isNotBlank() } ?: return false
         return try {
             guardarTokens(context, Http.pedir("https://myanimelist.net/v1/oauth2/token", "POST", Http.formulario(
-                "client_id" to ClavesSeguimiento.MAL_CLIENT_ID, "grant_type" to "refresh_token", "refresh_token" to r,
+                "client_id" to ClavesSeguimiento.mal(context), "grant_type" to "refresh_token", "refresh_token" to r,
             ), "application/x-www-form-urlencoded"))
             true
         } catch (e: Exception) { false }
@@ -65,7 +67,7 @@ object MyAnimeList : Rastreador {
     private fun api(context: Context, url: String, metodo: String = "GET", cuerpo: String? = null): String {
         fun intento(): String {
             val token = prefs(context).getString("token", null)
-            val enc = if (token != null) mapOf("Authorization" to "Bearer $token") else mapOf("X-MAL-CLIENT-ID" to ClavesSeguimiento.MAL_CLIENT_ID)
+            val enc = if (token != null) mapOf("Authorization" to "Bearer $token") else mapOf("X-MAL-CLIENT-ID" to ClavesSeguimiento.mal(context))
             return Http.pedir(url, metodo, cuerpo, "application/x-www-form-urlencoded", enc)
         }
         return try { intento() } catch (e: Http.Error) {

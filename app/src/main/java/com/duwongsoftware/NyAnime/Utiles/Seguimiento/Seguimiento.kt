@@ -21,7 +21,7 @@ object Seguimiento {
 
     val rastreadores: List<Rastreador> = listOf(AniList, MyAnimeList)
 
-    fun conectados(context: Context) = rastreadores.filter { it.configurado && it.conectado(context) }
+    fun conectados(context: Context) = rastreadores.filter { it.configurado(context) && it.conectado(context) }
 
     data class Vinculo(val animeId: Long, val titulo: String, val total: Int?)
 

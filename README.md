@@ -42,13 +42,11 @@ Abrí el proyecto en Android Studio y usá *Build → Assemble Project*.
 
 ## Seguimiento (AniList / MyAnimeList)
 
-Cada servicio necesita un *Client ID* propio de la app (es público, no un secreto). Se crea una vez:
+Cada usuario carga su propio *Client ID* al primer inicio (se puede omitir) o en *Ajustes → Seguimiento*.
+Queda guardado en su celular: el APK no lleva el de nadie. AniList trae uno por defecto (AniList permite publicarlo).
 
 - AniList: <https://anilist.co/settings/developer> → *Create New Client*, Redirect URL `nyanime://anilist`.
 - MyAnimeList: <https://myanimelist.net/apiconfig> → *Create ID*, App Type *android*, Redirect URL `nyanime://mal`.
-
-El de AniList va en `app/src/main/java/com/duwongsoftware/NyAnime/Utiles/Seguimiento/ClavesSeguimiento.kt`.
-El de MyAnimeList (MAL pide no publicarlo) va en `local.properties`, que no se sube: `MAL_CLIENT_ID=tu_client_id`.
 
 ## Publicar una versión
 

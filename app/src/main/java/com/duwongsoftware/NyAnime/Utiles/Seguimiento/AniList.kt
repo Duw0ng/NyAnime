@@ -9,7 +9,9 @@ import org.json.JSONObject
 object AniList : Rastreador {
     override val id = "anilist"
     override val nombre = "AniList"
-    override val configurado get() = ClavesSeguimiento.ANILIST_CLIENT_ID.isNotBlank()
+    override fun configurado(context: Context) = ClavesSeguimiento.anilist(context).isNotBlank()
+    override val paginaClientId = "https://anilist.co/settings/developer"
+    override val redireccion = "nyanime://anilist"
 
     private const val API = "https://graphql.anilist.co"
     private fun prefs(c: Context) = c.getSharedPreferences("seguimiento_anilist", Context.MODE_PRIVATE)
@@ -19,7 +21,7 @@ object AniList : Rastreador {
     override fun usuario(context: Context) = prefs(context).getString("usuario", null)
 
     override fun urlLogin(context: Context) =
-        "https://anilist.co/api/v2/oauth/authorize?client_id=${ClavesSeguimiento.ANILIST_CLIENT_ID}&response_type=token"
+        "https://anilist.co/api/v2/oauth/authorize?client_id=${ClavesSeguimiento.anilist(context)}&response_type=token"
 
     override fun completarLogin(context: Context, uri: Uri) {
         val fragmento = uri.fragment ?: uri.query ?: throw IllegalStateException("AniList no devolvió el acceso")

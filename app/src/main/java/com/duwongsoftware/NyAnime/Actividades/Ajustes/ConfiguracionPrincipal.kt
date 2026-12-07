@@ -185,7 +185,7 @@ class ConfiguracionPrincipal : AppCompatActivity() {
 
     private fun mostrarCuentas() {
         fun texto(r: com.duwongsoftware.NyAnime.Utiles.Seguimiento.Rastreador) = when {
-            !r.configurado -> "Falta configurar el Client ID en ClavesSeguimiento.kt"
+            !r.configurado(this) -> "Falta el Client ID. Tocá para cargarlo."
             r.conectado(this) -> "Conectado" + (r.usuario(this)?.let { " como $it" } ?: "") + ". Tocá para desconectar."
             else -> "Sin conectar. Tocá para iniciar sesión y anotar solo los episodios que ves."
         }
@@ -195,23 +195,30 @@ class ConfiguracionPrincipal : AppCompatActivity() {
 
     private fun tocarCuenta(r: com.duwongsoftware.NyAnime.Utiles.Seguimiento.Rastreador) {
         when {
-            !r.configurado -> AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
-                .setTitle(r.nombre)
-                .setMessage("Para conectar ${r.nombre}, NyAnime necesita su identificador (Client ID). " +
-                    "Se crea gratis una sola vez y se pega en ClavesSeguimiento.kt (ahí están los pasos).")
-                .setPositiveButton("Entendido", null)
-                .show()
+            !r.configurado(this) -> com.duwongsoftware.NyAnime.Utiles.Seguimiento.DialogoClientId.pedir(this, r) { mostrarCuentas() }
             r.conectado(this) -> AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
                 .setTitle("Desconectar ${r.nombre}")
                 .setMessage("Los episodios que veas ya no se van a anotar en ${r.nombre}. Lo que ya está en tu lista queda igual.")
                 .setPositiveButton("Desconectar") { _, _ -> r.desconectar(this); mostrarCuentas() }
+                .setNeutralButton("Cambiar Client ID") { _, _ ->
+                    com.duwongsoftware.NyAnime.Utiles.Seguimiento.DialogoClientId.pedir(this, r) { mostrarCuentas() }
+                }
                 .setNegativeButton("Cancelar", null)
                 .show()
-            else -> try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.urlLogin(this))))
-            } catch (e: Exception) {
-                Toast.makeText(this, "No hay un navegador para iniciar sesión", Toast.LENGTH_SHORT).show()
-            }
+            else -> AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
+                .setTitle(r.nombre)
+                .setItems(arrayOf("Iniciar sesión", "Cambiar Client ID")) { _, i ->
+                    if (i == 0) {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.urlLogin(this))))
+                        } catch (e: Exception) {
+                            Toast.makeText(this, "No hay un navegador para iniciar sesión", Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        com.duwongsoftware.NyAnime.Utiles.Seguimiento.DialogoClientId.pedir(this, r) { mostrarCuentas() }
+                    }
+                }
+                .show()
         }
     }
 
