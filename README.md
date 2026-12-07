@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" alt="NyAnime" width="110" />
+<img src="docs/icono.png" alt="NyAnime" width="150" />
 
 # NyAnime
 
@@ -80,7 +80,7 @@ Sin apps de terceros:
 - **AniList y MyAnimeList**: cada episodio que marcás como visto se anota solo en tu lista. Nunca baja tu progreso y marca el anime como completado al terminarlo.
 - El anime se vincula solo si el nombre coincide; si no, se elige a mano desde la ficha.
 
-## 🧩 Extensiones
+## 🔌 Extensiones
 
 | Web | Versión | Estado |
 |---|:---:|---|
@@ -92,7 +92,7 @@ Sin apps de terceros:
 | [TioAnime](https://tioanime.com) | 1 | 🚧 En armado |
 | Plantilla | — | Base para hacer nuevas |
 
-## 🛠 Crear una extensión
+## 🔧 Crear una extensión
 
 Una extensión es un módulo chico que implementa la interfaz `Fuente` de [`fuente-api`](fuente-api/):
 
@@ -183,7 +183,7 @@ Queda guardado en su celular: el APK no lleva el de nadie. AniList trae uno por 
 
 </details>
 
-## ⚖️ Aviso
+## 📜 Aviso
 
 NyAnime **no aloja ni distribuye ningún video**. Solo muestra lo que publican webs de terceros a través de extensiones
 que instala cada usuario. El contenido y sus derechos pertenecen a sus respectivos dueños.
