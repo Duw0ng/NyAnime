@@ -5,7 +5,7 @@ la app no trae ninguna web adentro; cada sitio es una extensión que se instala 
 
 ## Qué tiene
 
-- **Extensiones** instalables: jkanime, AnimeAV1, Henaojara, AnimeFLV, Tioanime (en armado) y una plantilla para hacer nuevas.
+- **Extensiones** instalables: jkanime, AnimeAV1, Henaojara, AnimeFLV, Latanime, Tioanime (en armado) y una plantilla para hacer nuevas.
 - **Explorar** con los filtros reales de cada web (géneros, tipo, estado, año, orden…).
 - **Lista de episodios estilo Mihon**: todos juntos, buscar por número, orden ascendente/descendente,
   ocultar vistos, selección múltiple (marcar vistos / no vistos / descargar) y botón *Continuar*.
