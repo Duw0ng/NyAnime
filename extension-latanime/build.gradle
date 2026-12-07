@@ -1,0 +1,8 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// Extensión de NyAnime para latanime.org (anime en español latino y castellano)
+ext.extension = [paquete: 'com.duwongsoftware.nyanime.ext.latanime', version: 1]
+apply from: rootProject.file('extensiones-comun.gradle')
