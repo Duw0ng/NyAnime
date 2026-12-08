@@ -6,7 +6,7 @@ que es lo que lee la app para avisar de versiones nuevas (Utiles/Actualizaciones
 Uso (desde la carpeta del proyecto, después de compilar en Android Studio):
     python herramientas/generar_release.py "Novedades de esta versión"
 
-Busca los APK en las salidas de Gradle (release, si no pruebaR8, si no debug) y deja todo en
+Toma el APK más nuevo de cada módulo (release, pruebaR8 o debug, sin los "unsigned") y deja todo en
 la carpeta release/. Después: crear un release nuevo en GitHub con la etiqueta de la versión
 (ej. V1.0.6) y subir TODOS los archivos de release/.
 
@@ -20,6 +20,8 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
+# Módulos que no se publican: la plantilla y las extensiones todavía en armado
+NO_PUBLICAR = {"extension-plantilla", "extension-tioanime"}
 SALIDA = RAIZ / "release"
 
 
@@ -28,12 +30,17 @@ def leer(ruta: Path) -> str:
 
 
 def buscar_apk(modulo: Path):
+    """El APK más nuevo entre las variantes (release, pruebaR8, debug), para no subir uno viejo."""
+    candidatos = []
     for variante in ("release", "pruebaR8", "debug"):
         carpeta = modulo / "build" / "outputs" / "apk" / variante
-        apks = sorted(carpeta.glob("*.apk")) if carpeta.exists() else []
-        if apks:
-            return apks[0], variante
-    return None, None
+        if carpeta.exists():
+            candidatos += [(apk.stat().st_mtime, apk, variante) for apk in carpeta.glob("*.apk")
+                           if "unsigned" not in apk.name]
+    if not candidatos:
+        return None, None
+    _, apk, variante = max(candidatos)
+    return apk, variante
 
 
 def main():
@@ -54,7 +61,7 @@ def main():
     indice = {"app": {"versionCode": codigo, "versionName": nombre, "apk": nombre_apk, "notas": notas}, "extensiones": []}
 
     for modulo in sorted(RAIZ.glob("extension-*")):
-        if modulo.name == "extension-plantilla":
+        if modulo.name in NO_PUBLICAR:
             continue
         g = leer(modulo / "build.gradle")
         m = re.search(r"paquete:\s*'([^']+)'\s*,\s*version:\s*(\d+)", g)
