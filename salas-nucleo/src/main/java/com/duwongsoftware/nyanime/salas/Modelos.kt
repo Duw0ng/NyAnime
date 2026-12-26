@@ -1,0 +1,131 @@
+package com.duwongsoftware.nyanime.salas
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Versión del protocolo de salas (ServidorRaveV2/nyanime-salas/PROTOCOLO.md). */
+const val VERSION_PROTOCOLO = 1
+
+/** Servidor de salas en línea por defecto (Cloudflare). */
+const val SERVIDOR_EN_LINEA = "https://nyanime-salas.duwong.workers.dev"
+
+/** Letras de los códigos de sala (sin 0/O/1/I para que no se confundan). */
+const val LETRAS_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+fun codigoValido(codigo: String) = codigo.length == 6 && codigo.all { it in LETRAS_CODIGO }
+
+fun codigoAleatorio(): String {
+    val r = java.security.SecureRandom()
+    return (1..6).map { LETRAS_CODIGO[r.nextInt(LETRAS_CODIGO.length)] }.joinToString("")
+}
+
+/** Quién soy en las salas: nombre + avatar (un emoji). El id es fijo por instalación. */
+data class Perfil(val id: String, val nombre: String, val avatar: String, val cliente: String)
+
+/** Qué episodio se ve en la sala. Cada uno lo abre con su propia extensión ([fuenteId]). */
+data class Medio(
+    val fuenteId: String,
+    val fuenteNombre: String,
+    val urlAnime: String,
+    val tituloAnime: String,
+    val imagen: String,
+    val urlEpisodio: String,
+    val numero: Int,
+    val tituloEpisodio: String = ""
+) {
+    fun json(): JSONObject = JSONObject()
+        .put("fuenteId", fuenteId).put("fuenteNombre", fuenteNombre)
+        .put("urlAnime", urlAnime).put("tituloAnime", tituloAnime).put("imagen", imagen)
+        .put("urlEpisodio", urlEpisodio).put("numero", numero).put("tituloEpisodio", tituloEpisodio)
+
+    val descripcion get() = "$tituloAnime - Episodio $numero"
+
+    companion object {
+        fun de(o: JSONObject?): Medio? {
+            if (o == null) return null
+            val url = o.optString("urlEpisodio")
+            if (url.isBlank()) return null
+            return Medio(
+                o.optString("fuenteId"), o.optString("fuenteNombre"), o.optString("urlAnime"),
+                o.optString("tituloAnime"), o.optString("imagen"), url, o.optInt("numero"), o.optString("tituloEpisodio")
+            )
+        }
+    }
+}
+
+/** Estado de la reproducción de la sala. [actualizado] es la hora del servidor (ms). */
+data class Reproduccion(val pos: Long, val pausado: Boolean, val actualizado: Long, val velocidad: Double = 1.0) {
+    /** Minuto que debería tener el video ahora ([ahoraServidor] en hora del servidor). */
+    fun posicionEn(ahoraServidor: Long): Long =
+        if (pausado) pos else pos + ((ahoraServidor - actualizado) * velocidad).toLong()
+
+    fun json(): JSONObject = JSONObject().put("pos", pos).put("pausado", pausado)
+        .put("actualizado", actualizado).put("velocidad", velocidad)
+
+    companion object {
+        fun de(o: JSONObject?): Reproduccion = if (o == null) Reproduccion(0, true, 0) else
+            Reproduccion(o.optLong("pos"), o.optBoolean("pausado", true), o.optLong("actualizado"), o.optDouble("velocidad", 1.0))
+    }
+}
+
+data class Miembro(
+    val id: String,
+    val nombre: String,
+    val avatar: String,
+    val cliente: String,
+    val cargando: Boolean,
+    val anfitrion: Boolean,
+    val puedeControlar: Boolean
+) {
+    companion object {
+        fun de(o: JSONObject) = Miembro(
+            o.optString("id"), o.optString("nombre"), o.optString("avatar"), o.optString("cliente"),
+            o.optBoolean("cargando"), o.optBoolean("anfitrion"), o.optBoolean("puedeControlar")
+        )
+    }
+}
+
+data class MensajeChat(val id: String, val de: String, val nombre: String, val avatar: String, val texto: String, val hora: Long) {
+    fun json(): JSONObject = JSONObject().put("id", id).put("de", de).put("nombre", nombre)
+        .put("avatar", avatar).put("texto", texto).put("hora", hora)
+
+    companion object {
+        fun de(o: JSONObject) = MensajeChat(
+            o.optString("id"), o.optString("de"), o.optString("nombre"), o.optString("avatar"),
+            o.optString("texto"), o.optLong("hora")
+        )
+    }
+}
+
+/** Foto de la sala tal como la manda el servidor (mensaje "sala"). */
+data class EstadoSala(
+    val codigo: String,
+    val nombre: String,
+    val anfitrion: String,
+    val controlLibre: Boolean,
+    val esperarATodos: Boolean,
+    val miembros: List<Miembro>,
+    val medio: Medio?,
+    val rep: Reproduccion,
+    val cola: List<Medio>,
+    val esperando: String?
+) {
+    companion object {
+        fun de(o: JSONObject): EstadoSala = EstadoSala(
+            o.optString("codigo"), o.optString("nombre"), o.optString("anfitrion"),
+            o.optBoolean("controlLibre"), o.optBoolean("esperarATodos", true),
+            lista(o.optJSONArray("miembros")) { Miembro.de(it) },
+            Medio.de(o.optJSONObject("medio")),
+            Reproduccion.de(o.optJSONObject("rep")),
+            lista(o.optJSONArray("cola")) { Medio.de(it) },
+            o.optString("esperando").ifBlank { null }?.takeIf { !o.isNull("esperando") }
+        )
+    }
+}
+
+internal fun <T> lista(arr: JSONArray?, convertir: (JSONObject) -> T?): List<T> {
+    if (arr == null) return emptyList()
+    val r = ArrayList<T>(arr.length())
+    for (i in 0 until arr.length()) arr.optJSONObject(i)?.let(convertir)?.let { r.add(it) }
+    return r
+}

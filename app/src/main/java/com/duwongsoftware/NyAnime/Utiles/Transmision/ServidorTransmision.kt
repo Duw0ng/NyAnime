@@ -45,7 +45,9 @@ object ServidorTransmision {
      * Lo que se le manda a la tele.
      * @param continuo true si es un HLS convertido a un solo video: para adelantar hay que pedirlo de nuevo con [desde].
      */
-    data class Enlace(val url: String, val mime: String, val duracionMs: Long, val continuo: Boolean, val flujo: FlujoHls? = null) {
+    data class Enlace(val url: String, val mime: String, val duracionMs: Long, val continuo: Boolean, val flujo: FlujoHls? = null,
+                      /** Chromecast: lista HLS por el proxy. true si las partes son fMP4, false si .ts; null si no es HLS. */
+                      val hlsFmp4: Boolean? = null) {
         /** Link para empezar en [ms] (que debe venir de [indiceInicio]). */
         fun desde(ms: Long): String = if (continuo && ms > 0) "$url?ms=$ms" else url
         /** Comienzo real de la parte donde cae [ms] (la tele va a empezar ahí). */
@@ -104,6 +106,26 @@ object ServidorTransmision {
             val enlace = Enlace("$base/s/$token/video.${flujo.extension}", flujo.mime, flujo.duracionMs, true, flujo)
             probar(enlace.url)
             return enlace
+        }
+        val url = urlPara(context, video, encabezados, false)
+        probar(url)
+        return Enlace(url, "video/mp4", 0, false)
+    }
+
+    /**
+     * Igual que [preparar] pero para Chromecast: el Chromecast sí entiende HLS (y así se adelanta normalmente),
+     * así que se le pasa la lista por el proxy, con CORS (su reproductor es una página web y lo exige).
+     */
+    fun prepararCast(context: Context, video: String, encabezados: Map<String, String>, esHls: Boolean): Enlace {
+        iniciar(context)
+        val local = video.startsWith("content://") || video.startsWith("file://") || video.startsWith("/")
+        if (!local && (esHls || video.contains("m3u8", true))) {
+            val flujo = try { FlujoHls.preparar(video, encabezados) } catch (e: Exception) {
+                throw IllegalStateException("No se pudo leer el video: ${e.message}. Probá con otro servidor.")
+            }
+            val url = urlPara(context, video, encabezados, true)
+            probar(url)
+            return Enlace(url, "application/x-mpegurl", flujo.duracionMs, false, flujo, hlsFmp4 = flujo.fmp4)
         }
         val url = urlPara(context, video, encabezados, false)
         probar(url)
@@ -180,13 +202,22 @@ object ServidorTransmision {
     }
 
     private fun atender(session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+        // El reproductor del Chromecast es una página web: puede preguntar por CORS antes de pedir las partes
+        if (session.method == NanoHTTPD.Method.OPTIONS) {
+            return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, NanoHTTPD.MIME_PLAINTEXT, "").also {
+                it.addHeader("Access-Control-Allow-Origin", "*")
+                it.addHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
+                it.addHeader("Access-Control-Allow-Headers", "*")
+                it.addHeader("Access-Control-Max-Age", "86400")
+            }
+        }
         val partes = session.uri.trim('/').split('/')
         return when (partes.getOrNull(0)) {
             "p" -> {
                 val token = partes.getOrNull(1).orEmpty()
                 val encabezados = origenes[token] ?: return noEncontrado()
                 val destino = decodificar(partes.getOrNull(2).orEmpty()) ?: return noEncontrado()
-                reenviar(session, token, destino, encabezados)
+                reenviar(session, token, destino, encabezados, partes.getOrNull(3).orEmpty())
             }
             "s" -> {
                 val flujo = flujos[partes.getOrNull(1).orEmpty()] ?: return noEncontrado()
@@ -211,7 +242,7 @@ object ServidorTransmision {
         NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.NOT_FOUND, NanoHTTPD.MIME_PLAINTEXT, "No encontrado")
 
     /** Pide [destino] al servidor real con los encabezados correctos y se lo pasa a la TV. */
-    private fun reenviar(session: NanoHTTPD.IHTTPSession, token: String, destino: String, encabezados: Map<String, String>): NanoHTTPD.Response {
+    private fun reenviar(session: NanoHTTPD.IHTTPSession, token: String, destino: String, encabezados: Map<String, String>, nombre: String = ""): NanoHTTPD.Response {
         val con = (URL(destino).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
@@ -225,6 +256,7 @@ object ServidorTransmision {
             Log.w(TAG, "El servidor respondió $codigo a $destino")
             con.disconnect()
             return NanoHTTPD.newFixedLengthResponse(estado(codigo), NanoHTTPD.MIME_PLAINTEXT, "HTTP $codigo")
+                .also { it.addHeader("Access-Control-Allow-Origin", "*") }
         }
         val tipo = con.contentType.orEmpty()
         val entrada = BufferedInputStream(con.inputStream, 64 * 1024)
@@ -243,6 +275,12 @@ object ServidorTransmision {
             }
             return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, "application/vnd.apple.mpegurl", reescrita)
                 .also { it.addHeader("Access-Control-Allow-Origin", "*") }
+        }
+
+        // Parte .ts disfrazada de imagen (PNG/JPG adelante): se limpia, si no el Chromecast la rechaza
+        if (nombre == "parte.ts" && leidos > 0 && inicio[0] != 0x47.toByte() && session.headers["range"] == null) {
+            return NanoHTTPD.newChunkedResponse(NanoHTTPD.Response.Status.OK, "video/mp2t", FlujoHls.limpiarTs(entrada))
+                .also { agregarDlna(it) }
         }
 
         // Video o segmento: se pasa tal cual. Algunos servidores disfrazan los segmentos

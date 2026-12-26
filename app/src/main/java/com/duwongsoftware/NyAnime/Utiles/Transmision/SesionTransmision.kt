@@ -2,6 +2,8 @@ package com.duwongsoftware.NyAnime.Utiles.Transmision
 
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
+import com.duwongsoftware.NyAnime.Actividades.ExoPlayerActivity
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.duwongsoftware.NyAnime.Clases.Persistencia.Historial.HistorialEntity
@@ -55,12 +57,29 @@ object SesionTransmision {
 
     private var dlna: ClienteDLNA? = null
     private var webos: ClienteWebOS? = null
+    private var cast: ClienteChromecast? = null
     private var enlace: ServidorTransmision.Enlace? = null
     /** En un HLS convertido, la tele cuenta desde 0 cada vez que se pide desde otro minuto. */
     private var desplazamientoMs = 0L
     private var appContext: Context? = null
 
     private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Por qué se cortó la última transmisión (la tele se desconectó...), para avisarlo. */
+    @Volatile var ultimoError: String? = null
+        private set
+
+    /**
+     * Último minuto conocido del episodio en la tele (y su duración). Se guarda cada pocos segundos
+     * en el mismo lugar donde el reproductor guarda el minuto de cada episodio: así el celular sigue
+     * exactamente donde quedó la tele. En los LG webOS la tele no informa el minuto: se calcula con el reloj.
+     */
+    @Volatile var posicionTele = 0L
+        private set
+    @Volatile var duracionTele = 0L
+        private set
+    @Volatile private var relojDesde = 0L
+    @Volatile private var vistoMarcado: String? = null
     private var vigilante: Job? = null
     @Volatile private var pasandoAlSiguiente = false
 
@@ -72,8 +91,8 @@ object SesionTransmision {
     private fun ponerAviso(texto: String?) { aviso = texto; avisarCambio() }
 
     val activa get() = tv != null
-    /** Solo DLNA informa posición y permite adelantar a un minuto exacto. */
-    val permiteBuscar get() = dlna != null
+    /** DLNA y Chromecast informan la posición y permiten adelantar a un minuto exacto (webOS no). */
+    val permiteBuscar get() = dlna != null || cast != null
     /** El episodio que sigue al que se está viendo, si se conoce. */
     val siguienteEpisodio get() = video?.linkEpisodio?.let { EpisodiosActuales.siguiente(it) }
 
@@ -89,7 +108,8 @@ object SesionTransmision {
         ContextCompat.startForegroundService(app, Intent(app, TransmisionServicio::class.java).putExtra(TransmisionServicio.EXTRA_TV, televisor.nombre))
 
         withContext(Dispatchers.IO) {
-            val e = ServidorTransmision.preparar(app, videoTV.url, videoTV.encabezados, videoTV.esHls)
+            val e = if (televisor.tipo == TipoTV.CHROMECAST) ServidorTransmision.prepararCast(app, videoTV.url, videoTV.encabezados, videoTV.esHls)
+                else ServidorTransmision.preparar(app, videoTV.url, videoTV.encabezados, videoTV.esHls)
             // Un HLS convertido puede arrancar directo en el minuto donde iba el celular
             val inicio = if (e.continuo && videoTV.posicionMs > 5000) e.indiceInicio(videoTV.posicionMs) else 0L
             val url = e.desde(inicio)
@@ -100,6 +120,19 @@ object SesionTransmision {
                     cliente.reproducir(url, videoTV.titulo, e.mime, videoTV.imagen)
                     dlna = cliente
                     if (!e.continuo && videoTV.posicionMs > 5000) seguirDesde(cliente, videoTV.posicionMs)
+                }
+                TipoTV.CHROMECAST -> {
+                    val cliente = ClienteChromecast(televisor.ip, televisor.puerto.takeIf { it > 0 } ?: 8009)
+                    try {
+                        cliente.conectar()
+                        // El Chromecast arranca solo en el minuto donde iba el celular
+                        val desde = videoTV.posicionMs.takeIf { it > 5000 } ?: 0L
+                        cliente.reproducir(url, e.mime, videoTV.titulo, videoTV.imagen, desde, e.duracionMs, e.hlsFmp4)
+                    } catch (ex: Exception) {
+                        cliente.cerrar()
+                        throw IllegalStateException(ex.message ?: "No se pudo conectar con el Chromecast")
+                    }
+                    cast = cliente
                 }
                 TipoTV.WEBOS -> {
                     val cliente = ClienteWebOS(app, televisor.ip)
@@ -116,6 +149,11 @@ object SesionTransmision {
             video = videoTV
             enPausa = false
             aviso = null
+            ultimoError = null
+            posicionTele = videoTV.posicionMs
+            duracionTele = e.duracionMs
+            relojDesde = System.currentTimeMillis()
+            guardarProgreso(app)
         }
         avisarCambio()
         vigilar(app)
@@ -152,10 +190,29 @@ object SesionTransmision {
             var ultimaPos = 0L
             var ultimaDur = 0L
             var appVisor: String? = null
+            var fallos = 0
+            var vueltas = 0
             while (isActive && activa) {
                 delay(2500)
                 val d = dlna
                 val w = webos
+                // ¿Sigue la tele del otro lado? (se apagó, se fue de la red...)
+                val responde = try {
+                    when {
+                        d != null -> d.estado().isNotEmpty()
+                        w != null -> w.conectado
+                        cast != null -> cast!!.conectado
+                        else -> true
+                    }
+                } catch (e: Exception) { false }
+                fallos = if (responde) 0 else fallos + 1
+                if (fallos >= 3) {
+                    cortar(context, "Se perdió la conexión con ${tv?.nombre ?: "la tele"}. El episodio quedó guardado donde iba.")
+                    return@launch
+                }
+                if (!responde) continue
+                actualizarPosicion()
+                if (++vueltas % 4 == 0) guardarProgreso(context)
                 val terminado = try {
                     when {
                         d != null -> {
@@ -164,19 +221,44 @@ object SesionTransmision {
                                 vioReproducir = true
                                 posicion()?.let { (p, dur) -> ultimaPos = p; if (dur > 0) ultimaDur = dur }
                             }
-                            vioReproducir && !enPausa && estado in setOf("STOPPED", "NO_MEDIA_PRESENT") &&
-                                ((ultimaDur > 0 && ultimaPos >= ultimaDur - 120_000) || ServidorTransmision.finDelFlujo > inicioServido)
+                            val parado = vioReproducir && !enPausa && estado in setOf("STOPPED", "NO_MEDIA_PRESENT")
+                            val alFinal = (ultimaDur > 0 && ultimaPos >= ultimaDur - 120_000) || ServidorTransmision.finDelFlujo > inicioServido
+                            if (parado && !alFinal) {
+                                // Se cerró el video desde la tele: no es el final del episodio
+                                cortar(context, "La tele dejó de reproducir el video. El episodio quedó guardado donde iba.")
+                                return@launch
+                            }
+                            parado && alFinal
+                        }
+                        cast != null -> {
+                            val c = cast!!
+                            if (c.estado == "PLAYING" || c.estado == "PAUSED") vioReproducir = true
+                            if (!vioReproducir && c.estado == "IDLE" && c.motivoFin == "ERROR") {
+                                cortar(context, "El Chromecast no pudo reproducir este video (formato no compatible). Probá con otro servidor.")
+                                return@launch
+                            }
+                            if (c.appCerrada || (vioReproducir && c.estado == "IDLE" && c.motivoFin in setOf("CANCELLED", "INTERRUPTED", "ERROR"))) {
+                                cortar(context, "Se cerró el video en ${tv?.nombre ?: "el Chromecast"}. El episodio quedó guardado donde iba.")
+                                return@launch
+                            }
+                            vioReproducir && c.estado == "IDLE" && c.motivoFin == "FINISHED"
                         }
                         w != null -> {
                             val app = w.appEnPrimerPlano()
                             if (appVisor == null && app != null) appVisor = app
-                            ServidorTransmision.finDelFlujo > inicioServido && app != null && app != appVisor
+                            val cerroVisor = app != null && appVisor != null && app != appVisor
+                            if (cerroVisor && ServidorTransmision.finDelFlujo <= inicioServido) {
+                                cortar(context, "Se cerró el video en la tele. El episodio quedó guardado donde iba.")
+                                return@launch
+                            }
+                            ServidorTransmision.finDelFlujo > inicioServido && cerroVisor
                         }
                         else -> false
                     }
                 } catch (e: Exception) { false }
                 if (terminado) {
                     Log.i(TAG, "El episodio terminó en la tele")
+                    guardarProgreso(context, terminado = true)
                     if (autoSiguienteActivado(context) && siguienteEpisodio != null) {
                         alcance.launch { siguiente(context) }
                     } else {
@@ -231,11 +313,7 @@ object SesionTransmision {
     /** Como al abrirlo en el celular: queda visto y en el historial ("Continuar viendo"). */
     private fun registrarVisto(context: Context, v: VideoParaTV) {
         val link = v.linkEpisodio ?: return
-        EpisodiosVistos.numeroDe(v.capitulo)?.let { n ->
-            if (EpisodiosActuales.contiene(link)) {
-                EpisodiosVistos.marcar(context, EpisodiosActuales.urlAnime, v.nombreAnime, listOf(n), true)
-            }
-        }
+        // El "visto" se marca al pasar el 85 % en la tele (guardarProgreso), igual que en el celular
         RoomInicio.appScope.launch {
             runCatching {
                 RoomInicio.database_historial.HistorialDao().addTask(HistorialEntity(
@@ -245,11 +323,63 @@ object SesionTransmision {
         }
     }
 
+    // ------------------------------------------------------------------ minuto sincronizado con el celular
+
+    /** Las mismas preferencias que usa ExoPlayerActivity (getPreferences) para el minuto de cada episodio. */
+    private fun prefsReproductor(context: Context): SharedPreferences {
+        val clase = ExoPlayerActivity::class.java.name
+        val paquete = context.packageName
+        val nombre = if (clase.startsWith("$paquete.")) clase.substring(paquete.length + 1) else clase
+        return context.getSharedPreferences(nombre, Context.MODE_PRIVATE)
+    }
+
+    /** Guarda el minuto de la tele (0 si ya terminó, como hace el reproductor) y marca visto al 85 %. */
+    private fun guardarProgreso(context: Context, terminado: Boolean = false) {
+        val v = video ?: return
+        val link = v.linkEpisodio ?: return
+        val dur = duracionTele
+        val pos = posicionTele
+        val casiFinal = terminado || (dur > 0 && pos >= dur - 120_000)
+        prefsReproductor(context).edit().putLong(link, if (casiFinal) 0L else pos).apply()
+        if ((terminado || (dur > 0 && pos >= dur * 0.85)) && vistoMarcado != link) {
+            vistoMarcado = link
+            EpisodiosVistos.numeroDe(v.capitulo)?.let { n ->
+                if (EpisodiosActuales.contiene(link)) {
+                    EpisodiosVistos.marcar(context, EpisodiosActuales.urlAnime, v.nombreAnime, listOf(n), true)
+                }
+            }
+        }
+    }
+
+    /** Actualiza el minuto de la tele (DLNA lo pregunta; webOS lo calcula con el reloj). */
+    private suspend fun actualizarPosicion() {
+        val ahora = System.currentTimeMillis()
+        if (dlna != null || cast != null) {
+            posicion()?.let { (p, d) -> if (p > 0) posicionTele = p; if (d > 0) duracionTele = d }
+        } else if (webos != null && !enPausa) {
+            posicionTele += ahora - relojDesde
+            if (duracionTele > 0) posicionTele = posicionTele.coerceAtMost(duracionTele)
+        }
+        relojDesde = ahora
+    }
+
+    /** La tele se desconectó o cerró el video: se guarda dónde quedó y la sesión se termina. */
+    private suspend fun cortar(context: Context, motivo: String) {
+        Log.w(TAG, "Fin de la transmisión: $motivo")
+        guardarProgreso(context)
+        vigilante = null // que detener() no cancele este mismo vigilante a mitad de camino
+        detener(context, avisarALaTele = false)
+        ultimoError = motivo
+        avisarCambio()
+    }
+
     // ------------------------------------------------------------------ controles
 
     suspend fun alternarPausa() = withContext(Dispatchers.IO) {
-        if (enPausa) { dlna?.play(); webos?.play() } else { dlna?.pausa(); webos?.pausa() }
+        actualizarPosicion()
+        if (enPausa) { dlna?.play(); webos?.play(); cast?.play() } else { dlna?.pausa(); webos?.pausa(); cast?.pausa() }
         enPausa = !enPausa
+        appContext?.let { guardarProgreso(it) }
         avisarCambio()
     }
 
@@ -261,6 +391,14 @@ object SesionTransmision {
     }
 
     suspend fun irA(ms: Long) = withContext(Dispatchers.IO) {
+        cast?.let { cc ->
+            cc.irA(ms)
+            posicionTele = ms
+            enPausa = false
+            relojDesde = System.currentTimeMillis()
+            avisarCambio()
+            return@withContext
+        }
         val c = dlna ?: return@withContext
         val e = enlace
         if (e != null && e.continuo) {
@@ -269,13 +407,19 @@ object SesionTransmision {
             c.reproducir(e.desde(inicio), video?.titulo.orEmpty(), e.mime, video?.imagen)
             desplazamientoMs = inicio
             enPausa = false
+            posicionTele = inicio
             avisarCambio()
-        } else c.irA(ms)
+        } else { c.irA(ms); posicionTele = ms }
+        relojDesde = System.currentTimeMillis()
     }
 
     /** (posición, duración) en ms, o null si la tele no lo informa. */
     suspend fun posicion(): Pair<Long, Long>? = withContext(Dispatchers.IO) {
         try {
+            cast?.let { cc ->
+                cc.actualizar()
+                return@withContext cc.posicionMs to (cc.duracionMs.takeIf { it > 0 } ?: enlace?.duracionMs ?: 0L)
+            }
             val c = dlna ?: return@withContext null
             val (pos, dur) = c.posicion()
             val e = enlace
@@ -289,17 +433,25 @@ object SesionTransmision {
             c.ponerVolumen(actual + if (subir) 3 else -3)
         }
         webos?.let { if (subir) it.subirVolumen() else it.bajarVolumen() }
+        cast?.let { it.ponerVolumen(it.volumenActual + if (subir) 0.05 else -0.05) }
     }
 
     /** Corta la transmisión, apaga el servidor y la notificación. */
-    suspend fun detener(context: Context, cerrarServicio: Boolean = true) = withContext(Dispatchers.IO) {
+    suspend fun detener(context: Context, cerrarServicio: Boolean = true, avisarALaTele: Boolean = true) = withContext(Dispatchers.IO) {
         vigilante?.cancel()
         vigilante = null
-        try { dlna?.detener() } catch (e: Exception) { }
-        try { webos?.detener() } catch (e: Exception) { }
+        if (avisarALaTele && video != null) {
+            // Último minuto antes de cortar, para que el celular siga desde ahí
+            runCatching { actualizarPosicion(); guardarProgreso(context) }
+            try { dlna?.detener() } catch (e: Exception) { }
+            try { webos?.detener() } catch (e: Exception) { }
+            try { cast?.detener() } catch (e: Exception) { }
+        }
         webos?.cerrar()
+        cast?.cerrar()
         dlna = null
         webos = null
+        cast = null
         enlace = null
         desplazamientoMs = 0
         tv = null

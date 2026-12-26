@@ -27,3 +27,6 @@ app/respaldos_claude/
 
 # Carpeta que arma herramientas/generar_release.py
 /release/
+
+# Registros de los .bat
+*.log

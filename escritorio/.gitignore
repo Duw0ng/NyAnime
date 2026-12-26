@@ -1,0 +1,13 @@
+.gradle/
+build/
+*/build/
+extensiones/*/build/
+compilar.log
+abrir.log
+*.log
+dev.pedir
+dev.log
+*.png
+!app/*.png
+!app/src/**/*.png
+instalador/

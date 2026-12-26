@@ -1,0 +1,28 @@
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// Salas de NyAnime ("ver juntos"): cliente, servidor local y descubrimiento en la red.
+// Es Kotlin puro (sin APIs de Android): la versión de PC compila estas mismas fuentes.
+// El protocolo está en el repo del servidor: ServidorRaveV2/nyanime-salas/PROTOCOLO.md
+android {
+    namespace 'com.duwongsoftware.nyanime.salas'
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 24
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+dependencies {
+    api 'com.squareup.okhttp3:okhttp:4.12.0'
+    api 'org.nanohttpd:nanohttpd-websocket:2.3.1'
+}

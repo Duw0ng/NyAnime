@@ -97,6 +97,9 @@ dependencies {
     // API de fuentes compartida con las extensiones
     implementation project(':fuente-api')
 
+    // Salas ("ver juntos" con PC y otros celulares)
+    implementation project(':salas-nucleo')
+
     //Imagenes
     implementation  'com.makeramen:roundedimageview:2.3.0'
     implementation 'com.squareup.picasso:picasso:2.71828'

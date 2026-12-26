@@ -131,7 +131,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:padding="16dp"
-            android:text="Habilitar Salas"
+            android:text="Salas (ver juntos)"
             android:textColor="@color/color_text_primary"
             android:textSize="18sp" />
 

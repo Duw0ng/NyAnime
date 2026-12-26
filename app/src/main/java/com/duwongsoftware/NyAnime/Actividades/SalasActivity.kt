@@ -1,0 +1,319 @@
+package com.duwongsoftware.NyAnime.Actividades
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import com.duwongsoftware.NyAnime.Utiles.Fuentes.Extensiones
+import com.duwongsoftware.NyAnime.Utiles.Salas.EstiloSala
+import com.duwongsoftware.NyAnime.Utiles.Salas.EstiloSala.dp
+import com.duwongsoftware.NyAnime.Utiles.Salas.SalaAndroid
+import com.duwongsoftware.nyanime.salas.DescubridorSalas
+import com.duwongsoftware.nyanime.salas.SalaEnRed
+
+/**
+ * Salas ("ver juntos"): perfil, crear o unirse a una sala (en línea o en el wifi) y la sala actual.
+ * También abre los links de invitación nyanime://sala/CODIGO?servidor=...
+ */
+class SalasActivity : AppCompatActivity(), SalaAndroid.Escucha {
+    private lateinit var contenido: LinearLayout
+    private var editarPerfil = false
+    private var descubridor: DescubridorSalas? = null
+    private var enRed: List<SalaEnRed> = emptyList()
+    private var listaRed: LinearLayout? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        supportActionBar?.hide()
+        SalaAndroid.iniciar(this)
+        // Si se abrió directo desde un link, las extensiones pueden no estar cargadas todavía
+        if (com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes.todas.isEmpty())
+            kotlin.concurrent.thread(isDaemon = true) { runCatching { Extensiones.cargar(applicationContext) } }
+        contenido = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(context, 18), dp(context, 24), dp(context, 18), dp(context, 24))
+        }
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(EstiloSala.FONDO)
+            isFillViewport = true
+            addView(contenido)
+        })
+        editarPerfil = !SalaAndroid.perfilListo
+        leerLink(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        leerLink(intent)
+        armar()
+    }
+
+    private fun leerLink(intent: Intent?) {
+        val datos = intent?.data?.toString() ?: return
+        val inv = SalaAndroid.interpretar(datos) ?: return
+        if (SalaAndroid.cliente?.codigo != inv.second) SalaAndroid.invitacion = inv
+    }
+
+    override fun onResume() {
+        super.onResume()
+        SalaAndroid.escuchar(this)
+        armar()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        SalaAndroid.dejarDeEscuchar(this)
+        dejarDeBuscar()
+    }
+
+    override fun alCambiar() = armar()
+
+    // ------------------------------------------------------------------ armado
+
+    private fun tarjeta(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = EstiloSala.fondo(EstiloSala.SUPERFICIE, 16, context)
+        setPadding(dp(context, 16), dp(context, 16), dp(context, 16), dp(context, 16))
+        contenido.addView(this, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(context, 14)
+        })
+    }
+
+    private fun espacio(alto: Int = 10) = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(context, alto)) }
+
+    private fun armar() {
+        contenido.removeAllViews()
+        contenido.addView(EstiloSala.texto(this, "Salas", 28f, negrita = true))
+        contenido.addView(EstiloSala.texto(this, "Mirá anime con otras personas al mismo tiempo, con chat y reacciones. Funciona entre celular y PC.", 14f, EstiloSala.SUAVE))
+        contenido.addView(espacio(16))
+
+        if (editarPerfil || !SalaAndroid.perfilListo) { armarPerfil(); dejarDeBuscar(); return }
+
+        val perfil = SalaAndroid.perfil()
+        tarjeta().apply {
+            addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(EstiloSala.avatar(context, perfil.avatar, 44))
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(context, 12), 0, 0, 0)
+                    addView(EstiloSala.texto(context, perfil.nombre, 17f, negrita = true))
+                    addView(EstiloSala.texto(context, "Así te ven los demás", 13f, EstiloSala.SUAVE))
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(EstiloSala.texto(context, "Cambiar", 15f, EstiloSala.NARANJA, true).apply {
+                    setOnClickListener { editarPerfil = true; armar() }
+                })
+            })
+        }
+
+        SalaAndroid.invitacion?.let { inv ->
+            tarjeta().apply {
+                addView(EstiloSala.texto(context, "Te invitaron a una sala", 18f, negrita = true))
+                addView(EstiloSala.texto(context, "Código ${inv.second} · ${inv.first.removePrefix("https://").removePrefix("http://")}", 14f, EstiloSala.SUAVE))
+                addView(espacio())
+                addView(LinearLayout(context).apply {
+                    addView(EstiloSala.boton(context, "Unirme") { SalaAndroid.invitacion = null; SalaAndroid.unirse(inv.first, inv.second) })
+                    addView(View(context), LinearLayout.LayoutParams(dp(context, 10), 1))
+                    addView(EstiloSala.boton(context, "Ahora no", lleno = false) { SalaAndroid.invitacion = null; armar() })
+                })
+            }
+        }
+
+        SalaAndroid.ultimoError?.let { contenido.addView(EstiloSala.texto(this, it, 14f, EstiloSala.ROJO).apply { setPadding(0, 0, 0, dp(context, 12)) }) }
+
+        when {
+            SalaAndroid.conectando -> tarjeta().apply {
+                addView(EstiloSala.texto(context, "Conectando con la sala…", 16f))
+                addView(espacio())
+                addView(EstiloSala.boton(context, "Cancelar", lleno = false) { SalaAndroid.salir() })
+            }
+            SalaAndroid.activa && SalaAndroid.sala != null -> { armarSalaActual(); dejarDeBuscar() }
+            else -> { armarCrearOUnirse(); buscar() }
+        }
+    }
+
+    private fun armarPerfil() {
+        var avatar = if (SalaAndroid.perfilListo) SalaAndroid.perfil().avatar else SalaAndroid.AVATARES.first()
+        tarjeta().apply {
+            addView(EstiloSala.texto(context, "Tu perfil para las salas", 18f, negrita = true))
+            addView(EstiloSala.texto(context, "Solo un nombre y un avatar: no hace falta cuenta.", 14f, EstiloSala.SUAVE))
+            addView(espacio(12))
+            val nombre = EstiloSala.campo(context, "Nombre").apply {
+                if (SalaAndroid.perfilListo) setText(SalaAndroid.perfil().nombre)
+            }
+            addView(nombre)
+            addView(espacio(12))
+            val vistas = mutableListOf<TextView>()
+            val filas = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            SalaAndroid.AVATARES.chunked(6).forEach { fila ->
+                filas.addView(LinearLayout(context).apply {
+                    fila.forEach { a ->
+                        val v = EstiloSala.avatar(context, a, 44, if (a == avatar) EstiloSala.NARANJA else null).apply {
+                            (layoutParams as LinearLayout.LayoutParams).setMargins(0, 0, dp(context, 8), dp(context, 8))
+                            setOnClickListener {
+                                avatar = a
+                                vistas.forEach { o ->
+                                    o.background = (EstiloSala.avatar(context, o.text.toString(), 44, if (o.text.toString() == a) EstiloSala.NARANJA else null)).background
+                                }
+                            }
+                        }
+                        vistas.add(v)
+                        addView(v)
+                    }
+                })
+            }
+            addView(filas)
+            addView(espacio(12))
+            addView(EstiloSala.boton(context, "Guardar") {
+                if (nombre.text.isBlank()) { nombre.error = "Poné un nombre"; return@boton }
+                SalaAndroid.guardarPerfil(nombre.text.toString(), avatar)
+                editarPerfil = false
+                armar()
+            })
+        }
+    }
+
+    private fun armarCrearOUnirse() {
+        tarjeta().apply {
+            addView(EstiloSala.texto(context, "Crear una sala", 18f, negrita = true))
+            addView(espacio())
+            val nombre = EstiloSala.campo(context, "Nombre de la sala (opcional)")
+            addView(nombre)
+            addView(espacio(12))
+            addView(LinearLayout(context).apply {
+                addView(EstiloSala.boton(context, "En línea") { SalaAndroid.crearEnLinea(nombre.text.toString()) })
+                addView(View(context), LinearLayout.LayoutParams(dp(context, 10), 1))
+                addView(EstiloSala.boton(context, "En mi wifi", lleno = false) { SalaAndroid.crearLocal(nombre.text.toString()) })
+            })
+            addView(espacio(8))
+            addView(EstiloSala.texto(context, "En línea: se entra desde cualquier lugar con el código o el link. En mi wifi: solo equipos conectados al mismo wifi.", 12f, EstiloSala.SUAVE))
+        }
+        tarjeta().apply {
+            addView(EstiloSala.texto(context, "Unirse a una sala", 18f, negrita = true))
+            addView(espacio())
+            val codigo = EstiloSala.campo(context, "Código o link")
+            addView(codigo)
+            addView(espacio(12))
+            addView(EstiloSala.boton(context, "Unirme") {
+                val inv = SalaAndroid.interpretar(codigo.text.toString())
+                if (inv == null) codigo.error = "Código no válido" else SalaAndroid.unirse(inv.first, inv.second)
+            })
+        }
+        tarjeta().apply {
+            addView(EstiloSala.texto(context, "Salas en tu wifi", 18f, negrita = true))
+            listaRed = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            addView(listaRed)
+            mostrarRed()
+        }
+    }
+
+    private fun mostrarRed() {
+        val lista = listaRed ?: return
+        lista.removeAllViews()
+        if (enRed.isEmpty()) lista.addView(EstiloSala.texto(this, "Buscando salas en el wifi… (aparecen solas cuando alguien crea una)", 13f, EstiloSala.SUAVE))
+        enRed.forEach { s ->
+            lista.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                background = EstiloSala.fondo(EstiloSala.SUPERFICIE2, 10, context)
+                setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10))
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(EstiloSala.texto(context, s.nombre, 15f, negrita = true))
+                    addView(EstiloSala.texto(context, "de ${s.anfitrion} · ${s.miembros} " + (if (s.miembros == 1) "persona" else "personas") +
+                        (s.viendo.takeIf { it.isNotBlank() }?.let { " · viendo $it" } ?: ""), 12f, EstiloSala.SUAVE))
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(EstiloSala.boton(context, "Unirme") { SalaAndroid.unirse(s.servidor, s.codigo, local = true) })
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(this@SalasActivity, 8)
+            })
+        }
+    }
+
+    private fun armarSalaActual() {
+        val sala = SalaAndroid.sala ?: return
+        val link = SalaAndroid.linkInvitacion()
+        tarjeta().apply {
+            addView(EstiloSala.texto(context, sala.nombre, 22f, negrita = true))
+            addView(EstiloSala.texto(context, if (SalaAndroid.esLocal) "Sala en tu wifi" else "Sala en línea", 14f, EstiloSala.SUAVE))
+            addView(espacio(12))
+            addView(EstiloSala.texto(context, "Código", 13f, EstiloSala.SUAVE))
+            addView(EstiloSala.texto(context, sala.codigo, 34f, EstiloSala.NARANJA, true).apply { letterSpacing = 0.15f })
+            addView(espacio())
+            if (link != null) {
+                addView(EstiloSala.texto(context, link, 12f))
+                addView(espacio())
+                addView(LinearLayout(context).apply {
+                    addView(EstiloSala.boton(context, "Invitar") { EstiloSala.compartir(context, link) })
+                    addView(View(context), LinearLayout.LayoutParams(dp(context, 10), 1))
+                    addView(EstiloSala.boton(context, "Copiar código", lleno = false) { EstiloSala.copiar(context, sala.codigo) })
+                })
+            }
+            addView(espacio(14))
+            val medio = sala.medio
+            addView(EstiloSala.texto(context,
+                if (medio != null) "Viendo: ${medio.descripcion}"
+                else if (SalaAndroid.puedoControlar) "Elegí cualquier episodio y se abre para todos."
+                else "Esperando a que el anfitrión elija un episodio…", 15f))
+            addView(espacio())
+            addView(LinearLayout(context).apply {
+                if (medio != null) {
+                    addView(EstiloSala.boton(context, "Ir al episodio") { SalaAndroid.irAlMedio(this@SalasActivity) })
+                    addView(View(context), LinearLayout.LayoutParams(dp(context, 10), 1))
+                }
+                addView(EstiloSala.boton(context, "Salir", lleno = false) { SalaAndroid.salir() })
+            })
+        }
+        tarjeta().apply {
+            addView(EstiloSala.texto(context, "Personas (${sala.miembros.size})", 18f, negrita = true))
+            val yo = SalaAndroid.cliente?.miId
+            sala.miembros.forEach { m ->
+                addView(LinearLayout(context).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(context, 8), 0, 0)
+                    addView(EstiloSala.avatar(context, m.avatar, 34, if (m.anfitrion) EstiloSala.NARANJA else null))
+                    addView(EstiloSala.texto(context, "  " + m.nombre + (if (m.id == yo) " (vos)" else "") +
+                        " · " + (if (m.cliente == "android") "Android" else "PC") + (if (m.anfitrion) " · anfitrión" else ""), 14f))
+                })
+            }
+            if (SalaAndroid.soyAnfitrion) {
+                addView(espacio(12))
+                addView(LinearLayout(context).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(EstiloSala.texto(context, "Todos pueden controlar el video", 14f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    addView(android.widget.Switch(context).apply {
+                        isChecked = sala.controlLibre
+                        setOnCheckedChangeListener { _, v -> SalaAndroid.cliente?.ajustes(controlLibre = v) }
+                    })
+                })
+                addView(LinearLayout(context).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(EstiloSala.texto(context, "Esperar a todos", 14f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    addView(android.widget.Switch(context).apply {
+                        isChecked = sala.esperarATodos
+                        setOnCheckedChangeListener { _, v -> SalaAndroid.cliente?.ajustes(esperarATodos = v) }
+                    })
+                })
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ salas del wifi
+
+    private fun buscar() {
+        if (descubridor != null) return
+        SalaAndroid.tomarMulticast()
+        descubridor = DescubridorSalas { lista -> runOnUiThread { enRed = lista; mostrarRed() } }.also { it.iniciar() }
+    }
+
+    private fun dejarDeBuscar() {
+        val d = descubridor ?: return
+        d.detener()
+        descubridor = null
+        SalaAndroid.soltarMulticast()
+    }
+}

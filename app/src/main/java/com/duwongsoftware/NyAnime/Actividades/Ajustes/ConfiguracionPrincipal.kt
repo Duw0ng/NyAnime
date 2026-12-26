@@ -68,7 +68,9 @@ class ConfiguracionPrincipal : AppCompatActivity() {
         val BotonSiguienteCap = findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.BotonSiguienteCap)
 
         SwitchSalas.isChecked = preferences.getBoolean("Salas",false)
-        BotonGeneralSalas.isVisible = false
+        // Salas nuevas: la fila abre la pantalla de salas (el interruptor viejo ya no hace falta)
+        BotonGeneralSalas.isVisible = true
+        SwitchSalas.isVisible = false
         BotonSiguienteCap.isChecked = preferences.getBoolean("SiguienteCap",true)
 
         Log.i("Preferencias Salas",preferences.getBoolean("Salas",true).toString())
@@ -98,7 +100,7 @@ class ConfiguracionPrincipal : AppCompatActivity() {
                 }
         }
         BotonGeneralSalas.setOnClickListener {
-            SwitchSalas.performClick()
+            startActivity(android.content.Intent(this, com.duwongsoftware.NyAnime.Actividades.SalasActivity::class.java))
         }
 
         // Reproductor: siguiente episodio automático y saltar opening sin tocar el botón

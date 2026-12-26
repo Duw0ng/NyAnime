@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.wifi.WifiManager
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
@@ -14,7 +15,7 @@ import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.URL
 
-enum class TipoTV(val etiqueta: String) { DLNA("DLNA"), WEBOS("LG webOS") }
+enum class TipoTV(val etiqueta: String) { DLNA("DLNA"), WEBOS("LG webOS"), CHROMECAST("Chromecast") }
 
 /** Un televisor (o decodificador) encontrado en la red. */
 data class Televisor(
@@ -25,9 +26,11 @@ data class Televisor(
     /** DLNA: dirección de control de AVTransport (reproducir, pausar, adelantar). */
     val avTransport: String? = null,
     /** DLNA: dirección de control de RenderingControl (volumen). */
-    val renderingControl: String? = null
+    val renderingControl: String? = null,
+    /** Chromecast: puerto del protocolo Cast (8009, u otro en los grupos). */
+    val puerto: Int = 0
 ) {
-    val clave get() = "${tipo.name}@$ip"
+    val clave get() = "${tipo.name}@$ip" + if (puerto > 0) ":$puerto" else ""
 }
 
 /**
@@ -43,7 +46,13 @@ object BuscadorTelevisores {
     /**
      * Busca durante [duracionMs] y avisa cada televisor nuevo con [alEncontrar] (desde segundo plano).
      */
-    suspend fun buscar(context: Context, duracionMs: Long = 5000, alEncontrar: (Televisor) -> Unit): List<Televisor> =
+    suspend fun buscar(context: Context, duracionMs: Long = 5000, alEncontrar: (Televisor) -> Unit): List<Televisor> = kotlinx.coroutines.coroutineScope {
+        // Los Chromecast / Google TV se buscan a la vez por mDNS (el candado de multicast de abajo sirve para los dos)
+        val chromecast = async { runCatching { BuscadorChromecast.buscar(duracionMs, alEncontrar) }.getOrDefault(emptyList()) }
+        buscarSsdp(context, duracionMs, alEncontrar) + chromecast.await()
+    }
+
+    private suspend fun buscarSsdp(context: Context, duracionMs: Long, alEncontrar: (Televisor) -> Unit): List<Televisor> =
         withContext(Dispatchers.IO) {
             val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
             val candado = wifi.createMulticastLock("nyanime-busqueda").apply { setReferenceCounted(false) }

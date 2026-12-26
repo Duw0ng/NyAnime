@@ -10,6 +10,12 @@ import com.duwongsoftware.NyAnime.Utiles.Extractores.ResolverEpisodio
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.EpisodiosActuales
 import com.duwongsoftware.NyAnime.Utiles.Transmision.DialogoTransmitir
 import com.duwongsoftware.NyAnime.Utiles.Transmision.VideoParaTV
+import com.duwongsoftware.NyAnime.Utiles.Salas.PanelSala
+import com.duwongsoftware.NyAnime.Utiles.Salas.ReaccionesFlotantes
+import com.duwongsoftware.NyAnime.Utiles.Salas.SalaAndroid
+import com.duwongsoftware.nyanime.salas.MensajeChat
+import com.duwongsoftware.nyanime.salas.Sincronizador
+import androidx.media3.common.ForwardingPlayer
 import android.annotation.SuppressLint
 import android.app.PictureInPictureParams
 import android.content.*
@@ -103,6 +109,111 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
     private lateinit var userInput: EditText
 
     var NuevoLink =""
+
+    // ------------------------------------------------------------ salas ("ver juntos")
+    /** Mantiene este reproductor al mismo minuto que la sala (null si no hay sala). */
+    private var sincro: Sincronizador? = null
+    private val relojSala = Handler(Looper.getMainLooper())
+    private var botonSala: Button? = null
+    private var textoSala: TextView? = null
+
+    /** true si hay sala y está viendo este mismo episodio. */
+    private val enSala: Boolean get() = sincro?.enSincronia == true
+
+    private val adaptadorSala = object : Sincronizador.Reproductor {
+        override val posicion: Long get() = mPlayer?.currentPosition ?: 0L
+        override val duracion: Long get() = mPlayer?.duration?.takeIf { it > 0 } ?: 0L
+        override val reproduciendo: Boolean get() = mPlayer?.playWhenReady == true
+        override val cargando: Boolean get() = mPlayer?.playbackState.let { it == null || it == STATE_BUFFERING || it == STATE_IDLE }
+        override fun play() { mPlayer?.play() }
+        override fun pausa() { mPlayer?.pause() }
+        override fun irA(ms: Long) { mPlayer?.seekTo(ms) }
+        override fun velocidad(v: Float) { mPlayer?.setPlaybackSpeed(v) }
+    }
+
+    private val tickSala = object : Runnable {
+        override fun run() {
+            runCatching { sincro?.revisar() }
+            relojSala.postDelayed(this, 500)
+        }
+    }
+
+    private val escuchaSala = object : SalaAndroid.Escucha {
+        override fun alCambiar() { conectarSala(); actualizarBotonSala() }
+        override fun alChat(msg: MensajeChat) = actualizarBotonSala()
+        override fun alReaccion(nombre: String, emoji: String) = ReaccionesFlotantes.mostrar(this@ExoPlayerActivity, nombre, emoji)
+    }
+
+    /** Crea o quita el sincronizador según haya sala; si este celular abrió otro episodio y tiene permiso, la sala pasa a verlo. */
+    private fun conectarSala() {
+        val c = SalaAndroid.cliente
+        if (c == null) {
+            if (sincro != null) { sincro = null; mPlayer?.setPlaybackSpeed(1f) }
+            return
+        }
+        if (sincro == null) {
+            sincro = Sincronizador(c, adaptadorSala).also { if (mPlayer != null) it.episodioCargado = link }
+        }
+        val sala = SalaAndroid.sala ?: return
+        if (sala.medio?.urlEpisodio?.trimEnd('/') != link.trimEnd('/') && !propuesto && SalaAndroid.puedoControlar) {
+            propuesto = true
+            SalaAndroid.medioDe(link)?.let { SalaAndroid.ponerEpisodio(it) }
+        }
+    }
+    private var propuesto = false
+
+    private fun actualizarBotonSala() {
+        val b = botonSala ?: return
+        if (SalaAndroid.activa) {
+            val n = SalaAndroid.mensajesNuevos
+            b.text = if (n > 0) "Sala · $n 💬" else "Sala ${SalaAndroid.sala?.codigo ?: ""} · ${SalaAndroid.sala?.miembros?.size ?: 1} 👥"
+        } else b.text = "Ver juntos"
+        val sala = SalaAndroid.sala
+        textoSala?.apply {
+            val otra = sala?.medio?.takeIf { it.urlEpisodio.trimEnd('/') != link.trimEnd('/') }
+            isVisible = otra != null
+            text = otra?.let { "La sala está viendo ${it.descripcion} · tocá para ir" } ?: ""
+        }
+    }
+
+    private fun sinPermisoSala() = Toast.makeText(this, "Solo el anfitrión (o quien tenga permiso) puede controlar el video", Toast.LENGTH_SHORT).show()
+
+    /** Play/pausa del usuario: en una sala pasa por la sala para que lo vean todos. */
+    private fun alternarPausaUsuario(): Boolean {
+        val sc = sincro?.takeIf { enSala } ?: return false
+        if (!sc.usuarioAlternarPausa()) sinPermisoSala()
+        return true
+    }
+
+    /** Adelantar/atrasar del usuario. */
+    private fun irAUsuario(ms: Long) {
+        val destino = ms.coerceAtLeast(0)
+        val sc = sincro?.takeIf { enSala }
+        if (sc == null) mPlayer?.seekTo(destino) else if (!sc.usuarioIrA(destino)) sinPermisoSala()
+    }
+
+    /** Lo que ve la barra de controles: los botones de play/pausa y la barra de tiempo pasan por la sala. */
+    private fun jugadorParaVista(jugador: ExoPlayer): Player = object : ForwardingPlayer(jugador) {
+        override fun play() { if (!enSala) super.play() else if (!playWhenReady) alternarPausaUsuario() }
+        override fun pause() { if (!enSala) super.pause() else if (playWhenReady) alternarPausaUsuario() }
+        override fun setPlayWhenReady(playWhenReady: Boolean) {
+            if (!enSala) super.setPlayWhenReady(playWhenReady) else if (playWhenReady != this.playWhenReady) alternarPausaUsuario()
+        }
+        override fun seekTo(positionMs: Long) = irAUsuario(positionMs)
+        override fun seekTo(mediaItemIndex: Int, positionMs: Long) { if (!enSala) super.seekTo(mediaItemIndex, positionMs) else irAUsuario(positionMs) }
+        override fun seekForward() = irAUsuario(currentPosition + seekForwardIncrement)
+        override fun seekBack() = irAUsuario(currentPosition - seekBackIncrement)
+    }
+
+    private fun abrirSala() {
+        if (SalaAndroid.activa) {
+            PanelSala(this) {
+                EpisodiosActuales.siguiente(link)?.let { SalaAndroid.medioDe(it.Link, it.Titulo_Anime) }
+            }.mostrar()
+        } else {
+            startActivity(Intent(this, SalasActivity::class.java))
+        }
+    }
 
     private val LONG_PRESS_TIME_THRESHOLD = 500L // Umbral de tiempo para considerar un "mantenimiento pulsado" (en milisegundos)
     private var isLongPress = false
@@ -203,14 +314,19 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
         val UnirseSala = findViewById<Button>(R.id.UnirseSala)
 
         val preferences = getSharedPreferences("Configuracion General",Context.MODE_PRIVATE)
-        // Log.i("Preferencias Salas",preferences.getBoolean("Salas",true).toString())
-        if (preferences.getBoolean("Salas",false)){
-            CrearSala.isVisible = true
-            UnirseSala.isVisible = true
-        }else{
-            CrearSala.isVisible = false
-            UnirseSala.isVisible = false
-        }
+        // Salas nuevas (compartidas con NyAnime para PC): un solo botón arriba; el cartel avisa si la sala ve otra cosa
+        SalaAndroid.iniciar(this)
+        SalaAndroid.registrarReproductor(this, link)
+        CrearSala.isVisible = true
+        UnirseSala.isVisible = false
+        botonSala = CrearSala
+        textoSala = SalaActual
+        CrearSala.setOnClickListener { abrirSala() }
+        SalaActual.setOnClickListener { SalaAndroid.irAlMedio(this) }
+        SalaAndroid.escuchar(escuchaSala)
+        conectarSala()
+        actualizarBotonSala()
+        relojSala.post(tickSala)
         ButtonNext.isVisible = preferences.getBoolean("SiguienteCap",true)
 
         // Saltar opening/ending con los tiempos exactos del episodio + siguiente episodio automático
@@ -301,7 +417,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
                             val alertDialog: AlertDialog = builder.create()
                             alertDialog.show()
                         }
-                        if (recuperar > 0){
+                        if (recuperar > 0 && SalaAndroid.medio?.urlEpisodio?.trimEnd('/') != link.trimEnd('/')){
                             AvisoError()
                         }
                         else{
@@ -318,6 +434,11 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
 
                         if (ButtonNext.isVisible){
                             ButtonNext.setOnClickListener{
+                                if (SalaAndroid.activa && SalaAndroid.sala != null) {
+                                    // En una sala el siguiente lo elige la sala (y se abre para todos, este celular incluido)
+                                    SalaAndroid.medioDe(SiguienteCapLink)?.let { SalaAndroid.ponerEpisodio(it) }
+                                    return@setOnClickListener
+                                }
                                 // Queda en el historial para que "Continuar viendo" siga desde este episodio
                                 val animeActual = NombreAnime
                                 val capMaxActual = Companion.CapsMax
@@ -349,7 +470,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
                                 val tapTime = currentTime - lastLeftTapTime
                                 if (tapTime < 300) {
                                     val newPosition = (mPlayer?.currentPosition ?: 0L) - 10000 // Retroceder 10 segundos (10000 milisegundos)
-                                    mPlayer?.seekTo(newPosition)
+                                    irAUsuario(newPosition)
                                 }else
                                 {
                                     playerView.hideController()
@@ -374,10 +495,10 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
                                     val tapTime = currentTime - lastRightTapTime
                                     if (tapTime < 300) {
                                         val newPosition = (mPlayer?.currentPosition ?: 0L) + 10000 // Adelantar 10 segundos (10000 milisegundos)
-                                        mPlayer?.seekTo(newPosition)
+                                        irAUsuario(newPosition)
                                     }else
                                     {
-                                        MantenerPantalla.postDelayed({
+                                        if (!enSala) MantenerPantalla.postDelayed({
                                             isLongPress = true
                                             val playbackParameters = PlaybackParameters(2f) // Aumentar la velocidad de reproducción a x2
                                             mPlayer?.playbackParameters = playbackParameters
@@ -743,8 +864,9 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
             }
 
         })
-        // Bind the player to the view.
-        playerView.player = mPlayer
+        // Bind the player to the view (los controles pasan por la sala si hay una)
+        playerView.player = jugadorParaVista(mPlayer!!)
+        sincro?.episodioCargado = link
 
         //setting exoplayer when it is ready.
         mPlayer?.playWhenReady = true
@@ -768,7 +890,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
 
             }
             else{
-                mPlayer?.pause()
+                if (!SalaAndroid.activa) mPlayer?.pause()
                 if (mPlayer!!.currentPosition ==mPlayer!!.contentDuration-2000) {
                     fun guardarminuto() {
                         val preferences = getPreferences(Context.MODE_PRIVATE)
@@ -961,6 +1083,12 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
 
     override fun onDestroy() {
         super.onDestroy()
+        relojSala.removeCallbacksAndMessages(null)
+        SalaAndroid.dejarDeEscuchar(escuchaSala)
+        SalaAndroid.quitarReproductor(this)
+        sincro = null
+        oyenteTele?.let { com.duwongsoftware.NyAnime.Utiles.Transmision.SesionTransmision.dejarDeEscuchar(it) }
+        oyenteTele = null
         if (mPlayer == null){
             NombreAnime =""
             EpisodioAnime =""
@@ -1108,8 +1236,46 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
         return null
     }
 
+    // ------------------------------------------------------------------ volver de la tele
+
+    private var oyenteTele: (() -> Unit)? = null
+    private var estabaEnLaTele = false
+
+    /** Escucha la transmisión: cuando termina (o la tele se desconecta) el video sigue donde quedó la tele. */
+    private fun vigilarTele() {
+        if (oyenteTele != null) return
+        val oyente: () -> Unit = {
+            runOnUiThread {
+                val sesion = com.duwongsoftware.NyAnime.Utiles.Transmision.SesionTransmision
+                val enLaTele = sesion.activa && sesion.video?.linkEpisodio == link
+                if (estabaEnLaTele && !enLaTele) volverDeLaTele(sesion.activa)
+                estabaEnLaTele = enLaTele
+            }
+        }
+        oyenteTele = oyente
+        com.duwongsoftware.NyAnime.Utiles.Transmision.SesionTransmision.escuchar(oyente)
+    }
+
+    private fun volverDeLaTele(laTeleSigueConOtro: Boolean) {
+        if (isFinishing || isDestroyed) return
+        val sesion = com.duwongsoftware.NyAnime.Utiles.Transmision.SesionTransmision
+        if (laTeleSigueConOtro) {
+            Toast.makeText(this, "La tele siguió con ${sesion.video?.capitulo ?: "el episodio siguiente"}", Toast.LENGTH_LONG).show()
+            return
+        }
+        val pos = getPreferences(Context.MODE_PRIVATE).getLong(link, -1L)
+        if (pos >= 0) {
+            mPlayer?.seekTo(pos)
+            mPlayer?.pause()
+            val texto = if (pos == 0L) "El episodio terminó en la tele"
+                else "Seguís donde quedó la tele (%d:%02d)".format(pos / 60000, pos / 1000 % 60)
+            Toast.makeText(this, sesion.ultimoError ?: texto, Toast.LENGTH_LONG).show()
+        }
+    }
+
     /** Manda el episodio a una tele por DLNA o LG webOS (sin apps de terceros). */
     private fun transmitirATV(titulo: String) {
+        vigilarTele()
         if (url.isBlank()) {
             Toast.makeText(this, "Esperá a que cargue el video", Toast.LENGTH_SHORT).show()
             return

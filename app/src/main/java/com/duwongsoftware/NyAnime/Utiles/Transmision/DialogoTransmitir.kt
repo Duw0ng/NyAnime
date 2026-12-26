@@ -102,7 +102,7 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
         lista.removeAllViews()
         vistos.clear()
         buscando.isVisible = true
-        estadoBusqueda.text = "Buscando televisores en tu Wi‑Fi…"
+        estadoBusqueda.text = "Buscando televisores y Chromecast en tu Wi‑Fi…"
         if (ServidorTransmision.ipLocal() == null) {
             buscando.isVisible = false
             estadoBusqueda.text = "Conectá el celular al Wi‑Fi (el mismo de la tele)."

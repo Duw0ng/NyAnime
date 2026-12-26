@@ -14,6 +14,8 @@ dependencyResolutionManagement {
 }
 rootProject.name = "NyAnime"
 include ':app'
+// Salas ("ver juntos"): cliente, servidor local y búsqueda en el wifi. La versión de PC compila estas mismas fuentes
+include ':salas-nucleo'
 // API para extensiones y plantilla de extensión (se compila como APK aparte)
 include ':fuente-api'
 // Extensiones: cada una se compila como un APK aparte (configuración común en extensiones-comun.gradle)

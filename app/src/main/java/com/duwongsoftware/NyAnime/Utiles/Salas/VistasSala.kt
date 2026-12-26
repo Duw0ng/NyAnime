@@ -1,0 +1,362 @@
+package com.duwongsoftware.NyAnime.Utiles.Salas
+
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.app.Activity
+import android.app.Dialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.text.InputType
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.*
+import com.duwongsoftware.nyanime.salas.MensajeChat
+import com.duwongsoftware.nyanime.salas.Miembro
+
+/** Colores y medidas de las pantallas de salas (iguales a la versión de PC). */
+object EstiloSala {
+    const val FONDO = 0xFF101217.toInt()
+    const val SUPERFICIE = 0xFF1A1D24.toInt()
+    const val SUPERFICIE2 = 0xFF242833.toInt()
+    const val NARANJA = 0xFFFF9800.toInt()
+    const val TEXTO = 0xFFF1F1F4.toInt()
+    const val SUAVE = 0xFF9EA3AE.toInt()
+    const val ROJO = 0xFFE5534B.toInt()
+
+    fun dp(c: Context, v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), c.resources.displayMetrics).toInt()
+
+    fun fondo(color: Int, radio: Int, c: Context, borde: Int? = null) = GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(c, radio).toFloat()
+        if (borde != null) setStroke(dp(c, 2), borde)
+    }
+
+    fun texto(c: Context, t: String, tam: Float = 15f, color: Int = TEXTO, negrita: Boolean = false) = TextView(c).apply {
+        text = t; textSize = tam; setTextColor(color)
+        if (negrita) typeface = Typeface.DEFAULT_BOLD
+    }
+
+    fun boton(c: Context, t: String, lleno: Boolean = true, alTocar: () -> Unit) = TextView(c).apply {
+        text = t; textSize = 15f; gravity = Gravity.CENTER
+        setTextColor(if (lleno) Color.BLACK else NARANJA)
+        typeface = Typeface.DEFAULT_BOLD
+        background = if (lleno) fondo(NARANJA, 22, c) else GradientDrawable().apply {
+            cornerRadius = dp(c, 22).toFloat(); setStroke(dp(c, 1), NARANJA)
+        }
+        setPadding(dp(c, 18), dp(c, 10), dp(c, 18), dp(c, 10))
+        setOnClickListener { alTocar() }
+    }
+
+    fun campo(c: Context, pista: String) = EditText(c).apply {
+        hint = pista; setTextColor(TEXTO); setHintTextColor(SUAVE); textSize = 15f
+        background = fondo(SUPERFICIE2, 10, c)
+        setPadding(dp(c, 14), dp(c, 10), dp(c, 14), dp(c, 10))
+        isSingleLine = true
+    }
+
+    fun avatar(c: Context, emoji: String, tam: Int, borde: Int? = null) = TextView(c).apply {
+        text = emoji; gravity = Gravity.CENTER
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, tam * 0.55f)
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL; setColor(SUPERFICIE2)
+            if (borde != null) setStroke(dp(c, 2), borde)
+        }
+        layoutParams = LinearLayout.LayoutParams(dp(c, tam), dp(c, tam))
+    }
+
+    fun copiar(c: Context, texto: String) {
+        (c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("NyAnime", texto))
+        Toast.makeText(c, "Copiado", Toast.LENGTH_SHORT).show()
+    }
+
+    fun compartir(c: Context, link: String) {
+        c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "¡Vení a ver anime conmigo en NyAnime! $link")
+        }, "Invitar a la sala"))
+    }
+}
+
+/**
+ * Panel de la sala en el reproductor: chat, personas, cola y reacciones.
+ * Se abre a la derecha de la pantalla, encima del video.
+ */
+class PanelSala(private val actividad: Activity, private val siguienteEpisodio: () -> com.duwongsoftware.nyanime.salas.Medio?) : SalaAndroid.Escucha {
+    private val c: Context = actividad
+    private val dialogo = Dialog(actividad)
+    private val contenido = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+    private var pestana = 0
+    private lateinit var listaChat: LinearLayout
+    private lateinit var scrollChat: ScrollView
+
+    fun mostrar() {
+        dialogo.setContentView(ScrollView(c).apply { isFillViewport = true; addView(contenido) })
+        dialogo.window?.apply {
+            setBackgroundDrawable(ColorDrawable(EstiloSala.SUPERFICIE))
+            setGravity(Gravity.END)
+            setLayout(EstiloSala.dp(c, 360).coerceAtMost(c.resources.displayMetrics.widthPixels), ViewGroup.LayoutParams.MATCH_PARENT)
+            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+        dialogo.setOnDismissListener { SalaAndroid.dejarDeEscuchar(this) }
+        SalaAndroid.escuchar(this)
+        SalaAndroid.mensajesNuevos = 0
+        armar()
+        dialogo.show()
+    }
+
+    override fun alCambiar() {
+        if (!SalaAndroid.activa) { dialogo.dismiss(); return }
+        if (pestana != 0) armar() else armarCabecera()
+    }
+
+    override fun alChat(msg: MensajeChat) {
+        SalaAndroid.mensajesNuevos = 0
+        if (pestana == 0 && ::listaChat.isInitialized) { listaChat.addView(filaChat(msg)); bajarChat() }
+    }
+
+    private var cabecera: LinearLayout? = null
+
+    private fun armar() {
+        contenido.removeAllViews()
+        val p = EstiloSala.dp(c, 12)
+        contenido.setPadding(p, p, p, p)
+        cabecera = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        contenido.addView(cabecera)
+        armarCabecera()
+
+        // Reacciones
+        contenido.addView(LinearLayout(c).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, p / 2, 0, p / 2)
+            SalaAndroid.REACCIONES.forEach { r ->
+                addView(TextView(c).apply {
+                    text = r; textSize = 24f; setPadding(p / 2, 0, p / 2, 0)
+                    setOnClickListener { SalaAndroid.cliente?.reaccionar(r) }
+                })
+            }
+        })
+
+        // Pestañas
+        val sala = SalaAndroid.sala
+        contenido.addView(LinearLayout(c).apply {
+            listOf("Chat", "Personas (${sala?.miembros?.size ?: 0})", "Cola (${sala?.cola?.size ?: 0})").forEachIndexed { i, t ->
+                addView(TextView(c).apply {
+                    text = t; textSize = 14f; gravity = Gravity.CENTER
+                    setTextColor(if (i == pestana) EstiloSala.NARANJA else EstiloSala.SUAVE)
+                    typeface = if (i == pestana) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                    setPadding(0, p / 2, 0, p / 2)
+                    setOnClickListener { pestana = i; armar() }
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            }
+        })
+
+        when (pestana) {
+            0 -> armarChat()
+            1 -> armarPersonas()
+            else -> armarCola()
+        }
+    }
+
+    private fun armarCabecera() {
+        val cab = cabecera ?: return
+        cab.removeAllViews()
+        val sala = SalaAndroid.sala
+        cab.addView(LinearLayout(c).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(EstiloSala.texto(c, sala?.nombre ?: "Sala", 16f, negrita = true))
+                val estado = when {
+                    sala?.esperando != null -> "Esperando a ${sala.esperando}…"
+                    else -> "Código ${sala?.codigo ?: "…"}"
+                }
+                addView(EstiloSala.texto(c, estado, 12f, if (sala?.esperando != null) EstiloSala.NARANJA else EstiloSala.SUAVE))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            SalaAndroid.linkInvitacion()?.let { link ->
+                addView(EstiloSala.texto(c, "Invitar", 14f, EstiloSala.NARANJA, true).apply {
+                    setPadding(EstiloSala.dp(c, 8), 0, EstiloSala.dp(c, 8), 0)
+                    setOnClickListener { EstiloSala.compartir(c, link) }
+                })
+            }
+            addView(EstiloSala.texto(c, "✕", 18f, EstiloSala.SUAVE).apply {
+                setPadding(EstiloSala.dp(c, 8), 0, 0, 0)
+                setOnClickListener { dialogo.dismiss() }
+            })
+        })
+    }
+
+    private fun armarChat() {
+        scrollChat = ScrollView(c)
+        listaChat = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        scrollChat.addView(listaChat)
+        if (SalaAndroid.chat.isEmpty()) listaChat.addView(EstiloSala.texto(c, "Todavía no hay mensajes. ¡Saludá!", 13f, EstiloSala.SUAVE))
+        SalaAndroid.chat.forEach { listaChat.addView(filaChat(it)) }
+        contenido.addView(scrollChat, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, EstiloSala.dp(c, 220)))
+        bajarChat()
+
+        val campo = EstiloSala.campo(c, "Escribí algo…").apply {
+            imeOptions = EditorInfo.IME_ACTION_SEND
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        }
+        fun enviar() {
+            val t = campo.text.toString().trim()
+            if (t.isNotEmpty()) { SalaAndroid.cliente?.enviarChat(t.take(500)); campo.setText("") }
+        }
+        campo.setOnEditorActionListener { _, accion, _ -> if (accion == EditorInfo.IME_ACTION_SEND) { enviar(); true } else false }
+        contenido.addView(LinearLayout(c).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, EstiloSala.dp(c, 8), 0, 0)
+            addView(campo, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(EstiloSala.texto(c, "➤", 22f, EstiloSala.NARANJA).apply {
+                setPadding(EstiloSala.dp(c, 10), 0, EstiloSala.dp(c, 4), 0)
+                setOnClickListener { enviar() }
+            })
+        })
+    }
+
+    private fun bajarChat() = scrollChat.post { scrollChat.fullScroll(View.FOCUS_DOWN) }
+
+    private fun filaChat(m: MensajeChat): View {
+        if (m.de.isBlank()) return EstiloSala.texto(c, m.texto, 12f, EstiloSala.SUAVE).apply { gravity = Gravity.CENTER }
+        val yo = SalaAndroid.cliente?.miId
+        return LinearLayout(c).apply {
+            setPadding(0, EstiloSala.dp(c, 6), 0, 0)
+            addView(EstiloSala.avatar(c, m.avatar, 28))
+            addView(LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(EstiloSala.dp(c, 8), 0, 0, 0)
+                addView(EstiloSala.texto(c, m.nombre, 12f, if (m.de == yo) EstiloSala.NARANJA else EstiloSala.TEXTO, true))
+                addView(EstiloSala.texto(c, m.texto, 14f))
+            })
+        }
+    }
+
+    private fun armarPersonas() {
+        val sala = SalaAndroid.sala ?: return
+        val yo = SalaAndroid.cliente?.miId
+        sala.miembros.forEach { m -> contenido.addView(filaMiembro(m, m.id == yo)) }
+        if (SalaAndroid.soyAnfitrion) {
+            contenido.addView(interruptor("Todos pueden pausar, adelantar y elegir episodio", sala.controlLibre) {
+                SalaAndroid.cliente?.ajustes(controlLibre = it)
+            })
+            contenido.addView(interruptor("Esperar a todos (si a alguien se le traba, se pausa)", sala.esperarATodos) {
+                SalaAndroid.cliente?.ajustes(esperarATodos = it)
+            })
+        }
+        contenido.addView(EstiloSala.texto(c, "Salir de la sala", 15f, EstiloSala.ROJO, true).apply {
+            setPadding(0, EstiloSala.dp(c, 16), 0, 0)
+            setOnClickListener { SalaAndroid.salir(); dialogo.dismiss() }
+        })
+    }
+
+    private fun interruptor(texto: String, valor: Boolean, alCambiar: (Boolean) -> Unit) = LinearLayout(c).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, EstiloSala.dp(c, 6), 0, EstiloSala.dp(c, 6))
+        addView(EstiloSala.texto(c, texto, 14f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        addView(Switch(c).apply { isChecked = valor; setOnCheckedChangeListener { _, v -> alCambiar(v) } })
+    }
+
+    private fun filaMiembro(m: Miembro, soyYo: Boolean) = LinearLayout(c).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, EstiloSala.dp(c, 6), 0, EstiloSala.dp(c, 6))
+        addView(EstiloSala.avatar(c, m.avatar, 34, if (m.anfitrion) EstiloSala.NARANJA else null))
+        addView(LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(EstiloSala.dp(c, 10), 0, 0, 0)
+            addView(EstiloSala.texto(c, m.nombre + if (soyYo) " (vos)" else "", 15f))
+            val detalle = buildString {
+                append(if (m.cliente == "android") "Android" else "PC")
+                if (m.anfitrion) append(" · anfitrión") else if (m.puedeControlar) append(" · puede controlar")
+                if (m.cargando) append(" · cargando…")
+            }
+            addView(EstiloSala.texto(c, detalle, 12f, if (m.cargando) EstiloSala.NARANJA else EstiloSala.SUAVE))
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (SalaAndroid.soyAnfitrion && !soyYo) addView(EstiloSala.texto(c, "⋮", 22f, EstiloSala.SUAVE).apply {
+            setPadding(EstiloSala.dp(c, 12), 0, EstiloSala.dp(c, 4), 0)
+            setOnClickListener { v ->
+                PopupMenu(c, v).apply {
+                    if (SalaAndroid.sala?.controlLibre != true)
+                        menu.add(if (m.puedeControlar) "Quitar permiso de control" else "Dejar que controle").setOnMenuItemClickListener {
+                            SalaAndroid.cliente?.darPermiso(m.id, !m.puedeControlar); true
+                        }
+                    menu.add("Hacer anfitrión").setOnMenuItemClickListener { SalaAndroid.cliente?.pasarAnfitrion(m.id); true }
+                    menu.add("Sacar de la sala").setOnMenuItemClickListener { SalaAndroid.cliente?.expulsar(m.id); true }
+                }.show()
+            }
+        })
+    }
+
+    private fun armarCola() {
+        val sala = SalaAndroid.sala ?: return
+        val puede = SalaAndroid.puedoControlar
+        if (sala.cola.isEmpty()) contenido.addView(EstiloSala.texto(c,
+            "La cola está vacía. Cuando termina un episodio sigue el de la cola; si no hay, el anfitrión pasa al próximo.",
+            13f, EstiloSala.SUAVE))
+        sala.cola.forEachIndexed { i, m ->
+            contenido.addView(LinearLayout(c).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, EstiloSala.dp(c, 6), 0, EstiloSala.dp(c, 6))
+                addView(EstiloSala.texto(c, "${i + 1}. ${m.descripcion}", 14f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                if (puede) addView(EstiloSala.texto(c, "✕", 16f, EstiloSala.SUAVE).apply {
+                    setPadding(EstiloSala.dp(c, 10), 0, 0, 0)
+                    setOnClickListener { SalaAndroid.cliente?.colaQuitar(i) }
+                })
+            })
+        }
+        if (puede) {
+            val sig = siguienteEpisodio()
+            if (sig != null && sala.cola.none { it.urlEpisodio == sig.urlEpisodio })
+                contenido.addView(EstiloSala.boton(c, "Agregar episodio ${sig.numero}", lleno = false) { SalaAndroid.agregarACola(sig) }.apply {
+                    (layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = EstiloSala.dp(c, 10)
+                })
+            if (sala.cola.isNotEmpty()) contenido.addView(EstiloSala.texto(c, "Pasar al siguiente de la cola", 15f, EstiloSala.NARANJA, true).apply {
+                setPadding(0, EstiloSala.dp(c, 14), 0, 0)
+                setOnClickListener { SalaAndroid.cliente?.colaSiguiente() }
+            })
+        }
+    }
+}
+
+/** Reacciones que suben flotando sobre el video. */
+object ReaccionesFlotantes {
+    fun mostrar(actividad: Activity, nombre: String, emoji: String) {
+        val raiz = actividad.findViewById<ViewGroup>(android.R.id.content) ?: return
+        val c = actividad
+        val vista = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(TextView(c).apply { text = emoji; textSize = 34f })
+            addView(TextView(c).apply {
+                text = nombre; textSize = 11f; setTextColor(Color.WHITE)
+                background = EstiloSala.fondo(0x88000000.toInt(), 6, c)
+                setPadding(EstiloSala.dp(c, 6), 0, EstiloSala.dp(c, 6), 0)
+            })
+        }
+        val ancho = raiz.width.takeIf { it > 0 } ?: c.resources.displayMetrics.widthPixels
+        val alto = raiz.height.takeIf { it > 0 } ?: c.resources.displayMetrics.heightPixels
+        raiz.addView(vista, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        vista.x = ancho * (0.15f + Math.random().toFloat() * 0.7f)
+        vista.y = alto * 0.85f
+        AnimatorSet().apply {
+            playTogether(
+                ObjectAnimator.ofFloat(vista, View.TRANSLATION_Y, alto * 0.85f, alto * 0.15f),
+                ObjectAnimator.ofFloat(vista, View.ALPHA, 1f, 1f, 0f)
+            )
+            duration = 3000
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) { raiz.removeView(vista) }
+            })
+            start()
+        }
+    }
+}

@@ -75,6 +75,13 @@ Sin apps de terceros:
 - Los videos **HLS se convierten en un solo video** para que la tele los acepte.
 - **Controles en la notificación y en la pantalla bloqueada**: podés bloquear el celular y seguir manejando la tele.
 
+- **Chromecast / Google TV**: también se detecta en el wifi (función nueva, todavía en prueba).
+
+### 👥 Salas (ver juntos)
+
+- **Mirá el mismo episodio en simultáneo** entre celulares y PC, con chat y reacciones.
+- **En tu wifi** funciona sin servidor. Las salas en línea necesitan un servidor propio.
+
 ### 🔗 Seguimiento
 
 - **AniList y MyAnimeList**: cada episodio que marcás como visto se anota solo en tu lista. Nunca baja tu progreso y marca el anime como completado al terminarlo.
@@ -131,6 +138,15 @@ git clone https://github.com/Duw0ng/NyAnime.git
 ```
 
 Abrí la carpeta en Android Studio y usá **Build → Assemble Project**. Se compilan la app y todas las extensiones.
+En Windows también podés usar `compilar-android.bat`.
+
+**Versión para Windows** (carpeta `escritorio/`, hecha con Compose Multiplatform; reusa las extensiones de Android):
+
+| Archivo | Qué hace |
+|---|---|
+| `escritorio/abrir.bat` | Compila y abre la app |
+| `escritorio/compilar.bat` | Solo compila (resultado en `compilar.log`) |
+| `escritorio/instalador.bat` | Arma el instalador `.exe` en `escritorio/instalador/` |
 
 <details>
 <summary><b>📁 Estructura del proyecto</b></summary>
@@ -145,8 +161,11 @@ NyAnime/
 │           ├── Extractores/    Sacan el video de cada servidor
 │           ├── Fuentes/        Carga de extensiones
 │           ├── Seguimiento/    AniList y MyAnimeList
-│           └── Transmision/    DLNA, LG webOS y el servidor local
+│           ├── Salas/          Ver juntos
+│           └── Transmision/    DLNA, LG webOS, Chromecast y el servidor local
 ├── fuente-api/                 Contrato que implementan las extensiones
+├── salas-nucleo/               Salas: código compartido entre Android y PC
+├── escritorio/                 Versión para Windows
 ├── extension-*/                Una carpeta por web (cada una es un APK)
 ├── extensiones-comun.gradle    Configuración compartida de las extensiones
 └── herramientas/               Script para armar los releases
