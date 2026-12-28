@@ -16,10 +16,12 @@ la carpeta release/. Después: crear un release nuevo en GitHub con la etiqueta 
 Importante: los APK tienen que estar firmados con la MISMA clave que la app instalada,
 si no Android no deja actualizar (y las extensiones con otra firma quedan bloqueadas).
 """
+import hashlib
 import json
 import re
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -61,6 +63,27 @@ def agregar_windows(indice, notas: str):
     shutil.copy(exe, SALIDA / exe.name)
     indice["windows"] = {"version": version, "instalador": exe.name, "tamano": exe.stat().st_size, "notas": notas}
     print(f"Windows {version} <- {exe.relative_to(RAIZ)}")
+    agregar_extensiones_windows(indice)
+
+
+def agregar_extensiones_windows(indice):
+    """Las extensiones sueltas (.jar), para que Windows las actualice sin bajar todo el instalador."""
+    carpeta = RAIZ / "escritorio" / "app" / "build" / "recursos-app" / "common" / "extensiones"
+    lista = []
+    for jar in sorted(carpeta.glob("*.jar")):
+        if jar.stem in NO_PUBLICAR:
+            continue
+        with zipfile.ZipFile(jar) as z:
+            # Los renglones largos del manifiesto se cortan y siguen con un espacio adelante
+            texto = z.read("META-INF/MANIFEST.MF").decode("utf-8").replace("\r\n", "\n").replace("\n ", "")
+        datos = dict(l.split(": ", 1) for l in texto.splitlines() if ": " in l)
+        version = datos["NyAnime-Version"]
+        nombre = f"NyAnime-ext-{jar.stem.replace('extension-', '')}-v{version.split('.')[-1]}.jar"
+        shutil.copy(jar, SALIDA / nombre)
+        lista.append({"paquete": datos["NyAnime-Paquete"], "nombre": datos["NyAnime-Nombre"], "version": version,
+                      "api": int(datos["NyAnime-Api"]), "archivo": nombre, "sha256": hashlib.sha256(jar.read_bytes()).hexdigest()})
+        print(f"Extensión de Windows {datos['NyAnime-Nombre']} {version}")
+    indice["windowsExtensiones"] = lista
 
 
 def main():

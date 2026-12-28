@@ -19,5 +19,8 @@
 
         <!-- Customize your theme here. -->
 
+        <item name="nyAcento">@color/color_primary</item>
+        <item name="nyFondo">@color/color_background_primary</item>
+        <item name="nySuperficie">@color/color_background_secondary</item>
     </style>
 </resources>

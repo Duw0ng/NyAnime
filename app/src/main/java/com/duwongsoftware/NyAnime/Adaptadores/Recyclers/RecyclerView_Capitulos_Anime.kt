@@ -25,7 +25,6 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
-import com.duwongsoftware.NyAnime.Actividades.Animes_Info_Activity
 import com.duwongsoftware.NyAnime.Actividades.ExoPlayerActivity
 import com.duwongsoftware.NyAnime.Actividades.VideoExtractor
 import com.duwongsoftware.NyAnime.Clases.Anime_Episodes
@@ -122,7 +121,7 @@ class RecyclerView_Capitulos_Anime(
         holder.subtitulo.text = detalles.joinToString(" · ")
         holder.textos.alpha = if (visto) 0.45f else 1f
 
-        if (seleccionado) holder.itemView.setBackgroundColor(ContextCompat.getColor(context, R.color.color_background_secondary))
+        if (seleccionado) holder.itemView.setBackgroundColor(com.duwongsoftware.NyAnime.Utiles.Tema.superficie(context))
         else holder.itemView.background = holder.fondoNormal?.constantState?.newDrawable()?.mutate() ?: holder.fondoNormal
 
         holder.descargar.isVisible = !enReproductor && !enSeleccion
@@ -294,7 +293,7 @@ class RecyclerView_Capitulos_Anime(
         if (numero != null) vistos = EpisodiosVistos.marcar(context, urlAnime, tituloAnime, listOf(numero), true)
         aplicar()
 
-        if (context is Animes_Info_Activity) registrarEnHistorial(ep, numero)
+        if (!enReproductor) registrarEnHistorial(ep, numero)
         if (enReproductor) (context as Activity).finishAndRemoveTask()
 
         VideoExtractor.CapActual = ep.Cap

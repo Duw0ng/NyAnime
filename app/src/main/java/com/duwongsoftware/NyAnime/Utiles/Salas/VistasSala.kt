@@ -20,15 +20,17 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.*
+import com.duwongsoftware.NyAnime.Utiles.Tema
 import com.duwongsoftware.nyanime.salas.MensajeChat
 import com.duwongsoftware.nyanime.salas.Miembro
 
 /** Colores y medidas de las pantallas de salas (iguales a la versión de PC). */
 object EstiloSala {
-    const val FONDO = 0xFF101217.toInt()
-    const val SUPERFICIE = 0xFF1A1D24.toInt()
-    const val SUPERFICIE2 = 0xFF242833.toInt()
-    const val NARANJA = 0xFFFF9800.toInt()
+    // Los elegidos en Ajustes > Personalización
+    val FONDO get() = Tema.fondo.fondo
+    val SUPERFICIE get() = Tema.fondo.superficie
+    val SUPERFICIE2 get() = Tema.fondo.superficie2
+    val NARANJA get() = Tema.acento.claro
     const val TEXTO = 0xFFF1F1F4.toInt()
     const val SUAVE = 0xFF9EA3AE.toInt()
     const val ROJO = 0xFFE5534B.toInt()

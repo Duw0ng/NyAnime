@@ -43,7 +43,7 @@
             android:layout_centerVertical="true"
             android:text="Limpiar todo"
             android:textAllCaps="false"
-            android:textColor="@color/color_primary" />
+            android:textColor="?attr/nyAcento" />
     </RelativeLayout>
 
     <TextView
@@ -79,7 +79,7 @@
         android:layout_marginHorizontal="20dp"
         android:layout_marginTop="4dp"
         android:layout_marginBottom="16dp"
-        android:backgroundTint="@color/color_primary"
+        android:backgroundTint="?attr/nyAcento"
         android:text="Ver resultados"
         android:textAllCaps="false"
         android:textColor="@color/white"

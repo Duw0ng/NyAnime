@@ -56,12 +56,46 @@ object Titulos {
         return Clave(p.joinToString(" "), temporada, parte)
     }
 
+    /** De una lista ordenada, deja uno solo de los que se llaman igual o casi (el mismo anime visto en varias webs). */
+    fun <T> sinRepetir(lista: List<T>, titulo: (T) -> String): List<T> {
+        val vistos = ArrayList<Clave>()
+        return lista.filter { x ->
+            val c = clave(titulo(x))
+            // "Ito Junji" y "Itou Junji" también son el mismo
+            (vistos.none { mismo(it, c) }).also { nuevo -> if (nuevo) vistos += c }
+        }
+    }
+
     fun mismo(a: Clave, b: Clave): Boolean {
         if (a.junto.isEmpty() || a.temporada != b.temporada || a.parte != b.parte) return false
         if (a.junto == b.junto) return true
         if (a.numeros != b.numeros || a.clase != b.clase || minOf(a.junto.length, b.junto.length) < 8) return false
         // Diferencias chicas de escritura ("Shippuuden" / "Shippuden")
-        return 2.0 * a.pares.count { it in b.pares } / (a.pares.size + b.pares.size) >= 0.88
+        return 2.0 * a.pares.count { it in b.pares } / (a.pares.size + b.pares.size) >= 0.88 && soloEscritura(a, b)
+    }
+
+    private val PARTICULAS = setOf("no", "wo", "o", "wa", "ha", "ga", "ni", "to", "e", "the", "a", "an", "of", "de", "la", "el", "los", "las", "y", "and")
+    private fun sinLargas(p: String) = p.replace("ou", "o").replace("oo", "o").replace("uu", "u")
+
+    /** Una palabra de más ("Dragon Ball" y "Dragon Ball Z") es otro anime, aunque el resto sea igual. */
+    private fun soloEscritura(a: Clave, b: Clave): Boolean {
+        val x = a.base.split(" ").filter { it !in PARTICULAS }.map(::sinLargas).toMutableList()
+        val y = b.base.split(" ").filter { it !in PARTICULAS }.map(::sinLargas).toMutableList()
+        for (p in x.toList()) if (y.remove(p)) x.remove(p)
+        val r = x.joinToString("")
+        val t = y.joinToString("")
+        return r == t || distancia(r, t) <= maxOf(r.length, t.length) * 0.3
+    }
+
+    private fun distancia(a: String, b: String): Int {
+        var fila = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val nueva = IntArray(b.length + 1)
+            nueva[0] = i
+            for (j in 1..b.length) nueva[j] = minOf(fila[j] + 1, nueva[j - 1] + 1, fila[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            fila = nueva
+        }
+        return fila[b.length]
     }
 }
 

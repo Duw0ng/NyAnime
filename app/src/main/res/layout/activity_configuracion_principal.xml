@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/color_background_primary"
+    android:background="?attr/nyFondo"
     android:fillViewport="true"
     tools:context=".Actividades.Ajustes.ConfiguracionPrincipal">
 
@@ -12,7 +12,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingBottom="24dp"
-    android:background="@color/color_background_primary">
+    android:background="?attr/nyFondo">
 
     <TextView
         android:id="@+id/textView5"
@@ -32,7 +32,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textView5">
 
@@ -57,7 +57,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/BotonGeneralNotificaciones">
 
@@ -76,7 +76,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/BotonAjustesNotificaciones">
 
@@ -123,7 +123,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textView6">
 
@@ -148,7 +148,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/BotonGeneralSalas">
 
@@ -173,7 +173,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/BotonGeneralSiguienteCap">
 
@@ -199,7 +199,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/BotonGeneralAutoSiguiente">
 
@@ -244,7 +244,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         android:orientation="vertical"
         android:padding="16dp"
         app:layout_constraintStart_toStartOf="parent"
@@ -272,7 +272,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         android:orientation="vertical"
         android:padding="16dp"
         app:layout_constraintStart_toStartOf="parent"
@@ -301,7 +301,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         android:orientation="vertical"
         android:padding="16dp"
         app:layout_constraintStart_toStartOf="parent"
@@ -329,7 +329,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         android:orientation="vertical"
         android:padding="16dp"
         app:layout_constraintStart_toStartOf="parent"
@@ -353,15 +353,43 @@
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/BotonControlRemoto"
+        android:id="@+id/BotonLogros"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         android:orientation="vertical"
         android:padding="16dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/BotonEstadisticas">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Logros"
+            android:textColor="@color/color_text_primary"
+            android:textSize="18sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:alpha="0.7"
+            android:text="Lo que fuiste consiguiendo y lo que te falta"
+            android:textColor="@color/color_text_primary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/BotonControlRemoto"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginVertical="15dp"
+        android:background="?attr/nySuperficie"
+        android:orientation="vertical"
+        android:padding="16dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/BotonLogros">
 
         <TextView
             android:layout_width="wrap_content"
@@ -397,7 +425,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         android:orientation="vertical"
         android:padding="16dp"
         app:layout_constraintStart_toStartOf="parent"
@@ -438,7 +466,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         android:orientation="vertical"
         android:padding="16dp"
         app:layout_constraintStart_toStartOf="parent"
@@ -467,7 +495,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         android:orientation="vertical"
         android:padding="16dp"
         app:layout_constraintStart_toStartOf="parent"
@@ -508,7 +536,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         android:orientation="vertical"
         android:padding="16dp"
         app:layout_constraintStart_toStartOf="parent"
@@ -537,7 +565,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/BotonBuscarActualizaciones">
 
@@ -557,11 +585,38 @@
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true" />
     </RelativeLayout>
+    <LinearLayout
+        android:id="@+id/BotonReporte"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginVertical="15dp"
+        android:background="?attr/nySuperficie"
+        android:orientation="vertical"
+        android:padding="16dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/BotonGeneralAvisoActualizaciones">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Reportar un problema"
+            android:textColor="@color/color_text_primary"
+            android:textSize="18sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:alpha="0.7"
+            android:text="Arma un informe sin datos personales"
+            android:textColor="@color/color_text_primary"
+            android:textSize="13sp" />
+    </LinearLayout>
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/color_text_primary"
-        app:layout_constraintTop_toBottomOf="@+id/BotonGeneralAvisoActualizaciones" />
+        app:layout_constraintTop_toBottomOf="@+id/BotonReporte" />
 
     <TextView
         android:id="@+id/ConfigPrivacy"
@@ -573,14 +628,14 @@
         android:textSize="18sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/BotonGeneralAvisoActualizaciones" />
+        app:layout_constraintTop_toBottomOf="@+id/BotonReporte" />
 
     <RelativeLayout
         android:id="@+id/BotonGeneraPoliticaPrivacidad"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="15dp"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/ConfigPrivacy">
 

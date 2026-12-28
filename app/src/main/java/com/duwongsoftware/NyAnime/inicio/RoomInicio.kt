@@ -29,8 +29,10 @@ class RoomInicio : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.duwongsoftware.NyAnime.Utiles.RegistroErrores.iniciar(this)
         PicassoConfig.init(this)
         Diseno.init(this)
+        com.duwongsoftware.NyAnime.Utiles.Tema.iniciar(this)
         RoomInicio.database =  Room.databaseBuilder(this, FavoritosDatabase::class.java, "Favoritos").build()
         RoomInicio.database_viewed =  Room.databaseBuilder(this, YaVistoDatabase::class.java, "YaVistos").addMigrations(
             MIGRATION_1_2).build()
@@ -38,6 +40,8 @@ class RoomInicio : Application() {
             MigrationHistory, MigrationHistoryV2).build()
 
         com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes.iniciar(this)
+        com.duwongsoftware.NyAnime.Utiles.Fuentes.WebPreferida.iniciar(this)
+        com.duwongsoftware.NyAnime.Utiles.Logros.iniciar(this)
         com.duwongsoftware.NyAnime.Utiles.Salas.SalaAndroid.iniciar(this)
         com.duwongsoftware.nyanime.salas.Sincronizador.registro = { android.util.Log.i("Sala", it) }
         com.duwongsoftware.NyAnime.Utiles.Extractores.ServidorPreferido.iniciar(this)

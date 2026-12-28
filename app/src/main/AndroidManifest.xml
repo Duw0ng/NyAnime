@@ -59,6 +59,18 @@
             android:exported="false"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".Actividades.Ajustes.ReporteActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".Actividades.Ajustes.TemaActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".Actividades.Ajustes.LogrosActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".Actividades.Ajustes.EstadisticasActivity"
             android:exported="false"
             android:screenOrientation="portrait" />

@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/color_background_primary"
+    android:background="?attr/nyFondo"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -18,17 +18,17 @@
         android:id="@+id/tab_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         android:paddingTop="4dp"
         app:tabGravity="fill"
         app:tabIndicator="@drawable/bg_indicador_tab"
-        app:tabIndicatorColor="@color/color_primary"
+        app:tabIndicatorColor="?attr/nyAcento"
         app:tabIndicatorFullWidth="false"
         app:tabIndicatorGravity="top"
         app:tabIndicatorHeight="3dp"
         app:tabMaxWidth="0dp"
         app:tabMode="fixed"
         app:tabRippleColor="@null"
-        app:tabSelectedTextColor="@color/color_primary"
+        app:tabSelectedTextColor="?attr/nyAcento"
         app:tabTextColor="@color/white" />
 </LinearLayout>

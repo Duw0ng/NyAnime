@@ -6,7 +6,7 @@
     android:layout_height="141dp"
     android:layout_marginHorizontal="6dp"
     android:foreground="?attr/selectableItemBackground"
-    app:cardBackgroundColor="@color/color_background_secondary"
+    app:cardBackgroundColor="?attr/nySuperficie"
     app:cardCornerRadius="18dp"
     app:cardElevation="0dp">
 

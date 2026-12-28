@@ -19,15 +19,19 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.duwongsoftware.NyAnime.R
+import com.duwongsoftware.NyAnime.Utiles.Fuentes.EstadoWebs
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.ExtensionInstalada
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.Extensiones
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.ProbadorFuentes
 import com.duwongsoftware.nyanime.api.ApiFuentes
+import com.duwongsoftware.nyanime.api.EstadoWeb
 import com.duwongsoftware.nyanime.api.Fuente
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Ajustes > Extensiones: lista las fuentes integradas y las extensiones instaladas (APKs aparte),
@@ -39,8 +43,8 @@ class ExtensionesActivity : AppCompatActivity() {
     private lateinit var cargando: ProgressBar
 
     private val colorTexto by lazy { ContextCompat.getColor(this, R.color.color_text_primary) }
-    private val colorFondo by lazy { ContextCompat.getColor(this, R.color.color_background_secondary) }
-    private val colorAcento by lazy { ContextCompat.getColor(this, R.color.color_primary) }
+    private val colorFondo by lazy { com.duwongsoftware.NyAnime.Utiles.Tema.superficie(this) }
+    private val colorAcento by lazy { com.duwongsoftware.NyAnime.Utiles.Tema.acento(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,7 +63,7 @@ class ExtensionesActivity : AppCompatActivity() {
         lista = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         contenido.addView(lista)
         setContentView(ScrollView(this).apply {
-            setBackgroundColor(ContextCompat.getColor(this@ExtensionesActivity, R.color.color_background_primary))
+            setBackgroundColor(com.duwongsoftware.NyAnime.Utiles.Tema.fondo(this@ExtensionesActivity))
             addView(contenido)
         })
     }
@@ -110,6 +114,9 @@ class ExtensionesActivity : AppCompatActivity() {
             }
         }
         val t = tarjeta(ext.nombre, "v${ext.version} · ${ext.paquete}", estado)
+        ext.fuentes.firstOrNull()?.let { EstadoWebs.estados.value[it.id] }?.let { d ->
+            t.addView(texto(EstadoWebs.corto(d), 13f).apply { if (d.estado != EstadoWeb.ANDA) setTextColor(colorAcento) })
+        }
         val botones = mutableListOf<View>()
         if (ext.confiable) {
             if (ext.cargada) {
@@ -118,7 +125,7 @@ class ExtensionesActivity : AppCompatActivity() {
                         Fuentes.elegirPrincipal(this, f); recargar()
                     }
                 }
-                botones += boton("Probar") { probar(ext.fuentes) }
+                botones += boton("Probar") { comprobar(ext) }
             }
             botones += boton("No confiar") { Extensiones.dejarDeConfiar(this, ext); recargar() }
         } else {
@@ -145,6 +152,26 @@ class ExtensionesActivity : AppCompatActivity() {
     private fun desinstalar(ext: ExtensionInstalada) {
         Extensiones.dejarDeConfiar(this, ext)
         startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:${ext.paquete}")))
+    }
+
+    /** Dice si la web anda, está caída o cambió. Con "Detalle" se ve el informe completo. */
+    private fun comprobar(ext: ExtensionInstalada) {
+        val f = ext.fuentes.firstOrNull() ?: return
+        val espera = AlertDialog.Builder(this, R.style.CustomAlertDialogStyle).setMessage("Probando ${f.nombre}…").setCancelable(false).show()
+        lifecycleScope.launch {
+            val antes = EstadoWebs.estados.value[f.id]
+            EstadoWebs.sospecha(f, ya = true)
+            val d = withTimeoutOrNull(120_000) { EstadoWebs.estados.first { it[f.id] != null && it[f.id] !== antes }[f.id] }
+            espera.dismiss()
+            if (isFinishing) return@launch
+            recargar()
+            AlertDialog.Builder(this@ExtensionesActivity, R.style.CustomAlertDialogStyle)
+                .setTitle(f.nombre).setMessage(d?.explicacion(f.nombre) ?: "Tardó demasiado. Probá de nuevo en un rato.")
+                .setPositiveButton("Aceptar", null)
+                .setNeutralButton("Detalle") { _, _ -> probar(ext.fuentes) }
+                .show()
+            if (d?.estado == EstadoWeb.CAMBIO) com.duwongsoftware.NyAnime.Utiles.Actualizaciones.revisarExtension(this@ExtensionesActivity, ext.paquete)
+        }
     }
 
     private fun probar(fuentes: List<Fuente>) {

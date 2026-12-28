@@ -6,14 +6,14 @@
     android:id="@+id/coordinatorLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/color_background_primary"
+    android:background="?attr/nyFondo"
     android:fitsSystemWindows="true">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/color_background_primary"
+        android:background="?attr/nyFondo"
         android:fitsSystemWindows="true"
         app:elevation="0dp">
 
@@ -21,14 +21,14 @@
             android:id="@+id/collapsingToolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:contentScrim="@color/color_background_primary"
+            app:contentScrim="?attr/nyFondo"
             app:layout_scrollFlags="scroll|exitUntilCollapsed">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/PrincipalAnimeInfo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/color_background_primary">
+                android:background="?attr/nyFondo">
 
                 <WebView
                     android:id="@+id/ExtractorCaps"
@@ -233,10 +233,10 @@
             android:id="@+id/TabLayout_Anime_Info"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/color_background_primary"
+            android:background="?attr/nyFondo"
             app:tabGravity="fill"
             app:tabIndicator="@drawable/bg_indicador_tab"
-            app:tabIndicatorColor="@color/color_primary"
+            app:tabIndicatorColor="?attr/nyAcento"
             app:tabIndicatorFullWidth="false"
             app:tabIndicatorHeight="3dp"
             app:tabMaxWidth="0dp"
@@ -248,7 +248,7 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="@color/color_background_primary" />
+            android:background="?attr/nyFondo" />
     </LinearLayout>
 
     <!-- Pantalla de carga -->
@@ -256,7 +256,7 @@
         android:id="@+id/Loading"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/color_background_primary"
+        android:background="?attr/nyFondo"
         android:clickable="true"
         android:focusable="true"
         tools:visibility="gone">

@@ -28,7 +28,7 @@ class FavoritosFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         val tab_layout = view.findViewById<TabLayout>(R.id.tab_layout)
         val tabs_viewpager = view.findViewById<ViewPager2>(R.id.tabs_viewpager)
-        tab_layout.setSelectedTabIndicatorColor(resources.getColor(R.color.color_primary))
+        tab_layout.setSelectedTabIndicatorColor(com.duwongsoftware.NyAnime.Utiles.Tema.acento(requireContext()))
         tab_layout.tabMode = TabLayout.MODE_SCROLLABLE
         tab_layout.isInlineLabel = true
         tabs_viewpager.isUserInputEnabled = true

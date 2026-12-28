@@ -31,6 +31,8 @@ object Capturas {
     val imagenes: File by lazy { File(deWindows(KnownFolders.FOLDERID_Pictures) ?: File(System.getProperty("user.home"), "Pictures"), "NyAnime") }
     val videos: File by lazy { File(deWindows(KnownFolders.FOLDERID_Videos) ?: File(System.getProperty("user.home"), "Videos"), "NyAnime") }
 
+    internal val descargas: File by lazy { deWindows(KnownFolders.FOLDERID_Downloads) ?: File(System.getProperty("user.home"), "Downloads") }
+
     /** Dónde tiene el usuario esa carpeta (puede estar en OneDrive o en otro disco). */
     private fun deWindows(cual: Guid.GUID): File? =
         if (!System.getProperty("os.name").orEmpty().startsWith("Windows")) null

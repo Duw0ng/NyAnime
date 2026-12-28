@@ -44,6 +44,9 @@ object SincroPC {
     private val _estado by lazy { MutableStateFlow(Estado(motor.vinculado, ultima = motor.ultimaVez)) }
     val estado: StateFlow<Estado> get() = _estado
 
+    /** Hay un episodio en marcha: el minuto cambia todo el tiempo, y alcanza con mandarlo cada tanto (y al pausar o salir). */
+    @Volatile var viendo = false
+
     private val reloj = Object()
     private var proxima = 0L
 
@@ -63,7 +66,7 @@ object SincroPC {
             }
         }
         val alcance = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        alcance.launch { Biblioteca.cambios.drop(1).collect { pedir(15_000) } }
+        alcance.launch { Biblioteca.cambios.drop(1).collect { pedir(if (viendo) 60_000 else 15_000) } }
         alcance.launch { MisListas.cambios.drop(1).collect { pedir(15_000) } }
         alcance.launch { Avisos.lista.drop(1).collect { pedir(15_000) } }
     }

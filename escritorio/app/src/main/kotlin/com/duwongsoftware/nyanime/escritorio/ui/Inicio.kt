@@ -25,6 +25,8 @@ import com.duwongsoftware.nyanime.api.EmisionProgramada
 import com.duwongsoftware.nyanime.api.ResultadoBusqueda
 import com.duwongsoftware.nyanime.escritorio.nucleo.Biblioteca
 import com.duwongsoftware.nyanime.escritorio.nucleo.CopiaInicio
+import com.duwongsoftware.nyanime.escritorio.nucleo.EstadoWebs
+import com.duwongsoftware.nyanime.escritorio.nucleo.Extensiones
 import com.duwongsoftware.nyanime.escritorio.nucleo.Fuentes
 import com.duwongsoftware.nyanime.escritorio.nucleo.UltimoInicio
 import com.duwongsoftware.nyanime.escritorio.nucleo.WebPreferida
@@ -34,6 +36,10 @@ fun PantallaInicio() {
     val nav = LocalNav.current
     var fuente by remember { mutableStateOf(Fuentes.principal()) }
     var recarga by remember { mutableStateOf(0) }
+    // Se actualizó una extensión con la app abierta: se vuelve a cargar con la nueva
+    val extensiones by Extensiones.cambios.collectAsState()
+    var conEstas by remember { mutableStateOf(extensiones) }
+    LaunchedEffect(extensiones) { if (extensiones != conEstas) { conEstas = extensiones; fuente = Fuentes.principal(); recarga++ } }
     val f = fuente ?: return SinExtensiones()
 
     val copia = UltimoInicio.copia
@@ -46,8 +52,13 @@ fun PantallaInicio() {
     val horario by rememberSeccion(f.id, recarga, { copia.horario(f.id) }, { copia.guardarHorario(f.id, it) }) { f.horario() }
     // Si algo de lo que se ve es de antes, de cuándo es lo más viejo
     val deAntes = listOf(recientes, destacados, populares, horario).mapNotNull { (it as? Carga.Listo<*>)?.deAntes }.minOrNull()
+    val secciones = listOf(recientes, destacados, populares, horario)
+    // Si falló algo, o no vino nada de nada, se averigua qué le pasa a la web. Si anduvo, se olvida lo anterior
+    val fallo = deAntes != null || secciones.any { it is Carga.Error } || secciones.all { (it as? Carga.Listo<*>)?.let { l -> (l.valor as? List<*>)?.isEmpty() } == true }
+    val anduvo = secciones.all { it is Carga.Listo<*> } && !fallo
+    LaunchedEffect(f.id, recarga, fallo, anduvo) { if (fallo) EstadoWebs.sospecha(f) else if (anduvo) EstadoWebs.olvidar(f.id) }
     val cambios by Biblioteca.cambios.collectAsState()
-    val seguir = remember(cambios) { Biblioteca.historial().distinctBy { WebPreferida.clave(it.urlAnime) }.take(15) }
+    val seguir = remember(cambios) { com.duwongsoftware.nyanime.sugerir.Titulos.sinRepetir(Biblioteca.historial().distinctBy { WebPreferida.clave(it.urlAnime) }) { it.titulo }.take(15) }
 
     val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
@@ -75,7 +86,8 @@ fun PantallaInicio() {
             }
             Spacer(Modifier.height(24.dp))
 
-            if (deAntes != null) MensajeError(
+            if (EstadoWebs.problema(f.id) != null) AvisoWeb(f, Modifier.padding(bottom = 24.dp)) { recarga++ }
+            else if (deAntes != null) MensajeError(
                 "${f.nombre} no responde. Algunas secciones son de ${CopiaInicio.hace(System.currentTimeMillis() - deAntes).let { if (it == "recién") "hace un momento" else it }}.",
                 Modifier.padding(bottom = 24.dp)
             ) { recarga++ }

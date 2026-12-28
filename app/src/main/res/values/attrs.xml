@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colores que cambian según lo elegido en Ajustes > Personalización (ver Utiles/Tema.kt) -->
+<resources>
+    <attr name="nyAcento" format="color" />
+    <attr name="nyFondo" format="color" />
+    <attr name="nySuperficie" format="color" />
+</resources>

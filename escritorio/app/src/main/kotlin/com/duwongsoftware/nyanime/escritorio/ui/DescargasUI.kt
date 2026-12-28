@@ -51,7 +51,7 @@ fun PantallaDescargas() {
             Column(Modifier.weight(1f)) {
                 Text("Descargas", fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 val listas = lista.filter { it.estado == EstadoDescarga.LISTA }
-                if (listas.isNotEmpty()) Text("${listas.size} episodios · ${tamano(listas.sumOf { it.bytes })}", color = Colores.textoSuave, fontSize = 13.sp)
+                if (listas.isNotEmpty()) Text("${listas.size} ${if (listas.size == 1) "episodio" else "episodios"} · ${tamano(listas.sumOf { it.bytes })}", color = Colores.textoSuave, fontSize = 13.sp)
             }
             TextButton(onClick = { Descargas.carpeta.mkdirs(); runCatching { Desktop.getDesktop().open(Descargas.carpeta) } }) {
                 Icon(Icons.Filled.FolderOpen, null); Spacer(Modifier.width(4.dp)); Text("Abrir carpeta")

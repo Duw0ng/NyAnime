@@ -4,8 +4,8 @@
 
     </style>
     <style name="CustomAlertDialogStyle" parent="Theme.AppCompat.Dialog.Alert">
-        <item name="android:windowBackground">@color/color_background_primary</item>
-        <item name="android:textColorPrimary">@color/color_primary</item>
+        <item name="android:windowBackground">?attr/nyFondo</item>
+        <item name="android:textColorPrimary">?attr/nyAcento</item>
         <item name="android:textStyle">bold</item>
         <item name="android:buttonBarPositiveButtonStyle">@style/CustomAlertDialogPositiveButton</item>
 
@@ -18,17 +18,17 @@
 
 
     <style name="CustomAlertDialogPositiveButton" parent="Widget.AppCompat.Button">
-        <item name="android:textColor">@color/color_primary</item>
+        <item name="android:textColor">?attr/nyAcento</item>
         <!-- Otros atributos del botón positivo según tus necesidades -->
     </style>
 
     <style name="CustomAlertDialogNegativeButton" parent="Widget.AppCompat.Button">
-        <item name="android:textColor">@color/color_primary</item>
+        <item name="android:textColor">?attr/nyAcento</item>
         <!-- Otros atributos del botón negativo según tus necesidades -->
     </style>
 
     <style name="CustomAlertDialogNeutralButton" parent="Widget.AppCompat.Button">
-        <item name="android:textColor">@color/color_primary</item>
+        <item name="android:textColor">?attr/nyAcento</item>
         <!-- Otros atributos del botón neutro según tus necesidades -->
     </style>
 </resources>

@@ -150,10 +150,13 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
         val titulo = medio?.tituloAnime?.ifBlank { null } ?: NombreAnime
         val imagen = medio?.imagen.orEmpty()
         val termino = pl.duration > 0 && pl.currentPosition > pl.duration * 0.85
+        val acompanado = enSala && (SalaAndroid.sala?.miembros?.size ?: 0) > 1
         com.duwongsoftware.NyAnime.inicio.RoomInicio.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val e = com.duwongsoftware.NyAnime.Utiles.SincroAndroid.estadisticas
             e.sumar(ficha, titulo, imagen, listo)
             if (termino && numero != null) e.terminado(ficha, titulo, imagen, numero)
+            if (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) in 2..4) com.duwongsoftware.NyAnime.Utiles.Logros.marcar("buho")
+            if (acompanado) com.duwongsoftware.NyAnime.Utiles.Logros.marcar("sala")
             if (termino) com.duwongsoftware.NyAnime.Utiles.SincroAndroid.listas.alTerminar(ficha)
         }
     }
@@ -665,7 +668,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
 
                                     userInput = EditText(this@ExoPlayerActivity)
 
-                                    val dialogBackgroundColor = resources.getColor(R.color.color_background_secondary)
+                                    val dialogBackgroundColor = com.duwongsoftware.NyAnime.Utiles.Tema.superficie(this@ExoPlayerActivity)
 
                                     val alertDialogBuilder = AlertDialog.Builder(this@ExoPlayerActivity)
                                     alertDialogBuilder.setTitle("¿Te quieres unir a una sala?")

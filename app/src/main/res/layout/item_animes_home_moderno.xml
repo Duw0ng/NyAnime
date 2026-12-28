@@ -12,7 +12,7 @@
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="250dp"
-        app:cardBackgroundColor="@color/color_background_secondary"
+        app:cardBackgroundColor="?attr/nySuperficie"
         app:cardCornerRadius="18dp"
         app:cardElevation="0dp">
 

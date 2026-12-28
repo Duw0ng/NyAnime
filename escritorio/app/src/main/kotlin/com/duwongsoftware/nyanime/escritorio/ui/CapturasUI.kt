@@ -52,7 +52,7 @@ fun AvisoCaptura(modifier: Modifier) {
     }
 }
 
-private fun mostrarEnCarpeta(f: File) {
+internal fun mostrarEnCarpeta(f: File) {
     runCatching {
         if (System.getProperty("os.name").orEmpty().startsWith("Windows")) ProcessBuilder("explorer.exe", "/select,", f.absolutePath).start()
         else Desktop.getDesktop().open(f.parentFile)

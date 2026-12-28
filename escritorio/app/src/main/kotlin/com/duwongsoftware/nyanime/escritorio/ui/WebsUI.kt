@@ -12,9 +12,9 @@ import androidx.compose.ui.unit.sp
 import com.duwongsoftware.nyanime.api.Fuente
 import com.duwongsoftware.nyanime.api.ResultadoBusqueda
 import com.duwongsoftware.nyanime.escritorio.nucleo.Fuentes
-import com.duwongsoftware.nyanime.escritorio.nucleo.LibroWebs
 import com.duwongsoftware.nyanime.escritorio.nucleo.OtraWeb
 import com.duwongsoftware.nyanime.escritorio.nucleo.WebPreferida
+import com.duwongsoftware.nyanime.sugerir.LibroWebs
 import com.duwongsoftware.nyanime.sugerir.PorTitulo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

@@ -44,7 +44,7 @@
             android:layout_marginHorizontal="10dp"
             android:layout_marginBottom="8dp"
             android:max="100"
-            android:progressTint="@color/color_primary"
+            android:progressTint="?attr/nyAcento"
             android:progressBackgroundTint="@color/white"
             android:visibility="gone" />
     </FrameLayout>

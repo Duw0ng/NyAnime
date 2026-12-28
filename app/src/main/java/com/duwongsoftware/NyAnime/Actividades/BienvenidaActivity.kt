@@ -39,8 +39,8 @@ class BienvenidaActivity : AppCompatActivity() {
     private lateinit var empezar: Button
 
     private val colorTexto by lazy { ContextCompat.getColor(this, R.color.color_text_primary) }
-    private val colorAcento by lazy { ContextCompat.getColor(this, R.color.color_primary) }
-    private val colorTarjeta by lazy { ContextCompat.getColor(this, R.color.color_background_secondary) }
+    private val colorAcento by lazy { com.duwongsoftware.NyAnime.Utiles.Tema.acento(this) }
+    private val colorTarjeta by lazy { com.duwongsoftware.NyAnime.Utiles.Tema.superficie(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,7 +84,7 @@ class BienvenidaActivity : AppCompatActivity() {
         })
 
         setContentView(ScrollView(this).apply {
-            setBackgroundColor(ContextCompat.getColor(this@BienvenidaActivity, R.color.color_background_terciary))
+            setBackgroundColor(com.duwongsoftware.NyAnime.Utiles.Tema.fondo(this@BienvenidaActivity))
             isFillViewport = true
             addView(contenido)
         })
@@ -164,7 +164,7 @@ class DescargasActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val contenedor = FrameLayout(this).apply {
             id = View.generateViewId()
-            setBackgroundColor(ContextCompat.getColor(this@DescargasActivity, R.color.color_background_primary))
+            setBackgroundColor(com.duwongsoftware.NyAnime.Utiles.Tema.fondo(this@DescargasActivity))
         }
         setContentView(contenedor)
         if (savedInstanceState == null) {

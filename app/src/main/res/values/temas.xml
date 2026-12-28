@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los colores que se pueden elegir. Son medios, porque encima va texto blanco (ver Utiles/Tema.kt) -->
+<resources>
+    <style name="AcentoNaranja" parent="">
+        <item name="nyAcento">#EA6A00</item>
+        <item name="colorPrimary">#EA6A00</item>
+        <item name="colorPrimaryVariant">#B75300</item>
+    </style>
+    <style name="AcentoDorado" parent="">
+        <item name="nyAcento">#B7791F</item>
+        <item name="colorPrimary">#B7791F</item>
+        <item name="colorPrimaryVariant">#8F5E18</item>
+    </style>
+    <style name="AcentoVerde" parent="">
+        <item name="nyAcento">#16924A</item>
+        <item name="colorPrimary">#16924A</item>
+        <item name="colorPrimaryVariant">#11723A</item>
+    </style>
+    <style name="AcentoCeleste" parent="">
+        <item name="nyAcento">#0891B2</item>
+        <item name="colorPrimary">#0891B2</item>
+        <item name="colorPrimaryVariant">#066F88</item>
+    </style>
+    <style name="AcentoAzul" parent="">
+        <item name="nyAcento">#2563EB</item>
+        <item name="colorPrimary">#2563EB</item>
+        <item name="colorPrimaryVariant">#1D4DB7</item>
+    </style>
+    <style name="AcentoVioleta" parent="">
+        <item name="nyAcento">#7C3AED</item>
+        <item name="colorPrimary">#7C3AED</item>
+        <item name="colorPrimaryVariant">#612DB9</item>
+    </style>
+    <style name="AcentoRosa" parent="">
+        <item name="nyAcento">#DB2777</item>
+        <item name="colorPrimary">#DB2777</item>
+        <item name="colorPrimaryVariant">#AB1E5D</item>
+    </style>
+    <style name="AcentoRojo" parent="">
+        <item name="nyAcento">#DC2626</item>
+        <item name="colorPrimary">#DC2626</item>
+        <item name="colorPrimaryVariant">#AC1E1E</item>
+    </style>
+
+    <!-- Los fondos son oscuros: solo cambian algo en modo oscuro (ver values-night/temas.xml) -->
+    <style name="FondoNegro" parent="" />
+    <style name="FondoNoche" parent="" />
+    <style name="FondoUva" parent="" />
+    <style name="FondoBosque" parent="" />
+</resources>

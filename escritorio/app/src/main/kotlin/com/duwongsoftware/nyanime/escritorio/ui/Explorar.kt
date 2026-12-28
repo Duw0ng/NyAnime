@@ -31,6 +31,7 @@ import com.duwongsoftware.nyanime.api.FiltroFuente
 import com.duwongsoftware.nyanime.api.Fuente
 import com.duwongsoftware.nyanime.api.FuenteConFiltros
 import com.duwongsoftware.nyanime.api.ResultadoBusqueda
+import com.duwongsoftware.nyanime.escritorio.nucleo.Extensiones
 import com.duwongsoftware.nyanime.escritorio.nucleo.Fuentes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +58,8 @@ private fun pedirPagina(f: Fuente, texto: String, filtros: Map<String, List<Stri
 fun PantallaExplorar() {
     val nav = LocalNav.current
     var fuente by remember { mutableStateOf(Fuentes.principal()) }
+    val extensiones by Extensiones.cambios.collectAsState()
+    LaunchedEffect(extensiones) { fuente = fuente?.let { Fuentes.porId(it.id) } ?: Fuentes.principal() }
     val f = fuente ?: return SinExtensiones()
 
     var texto by remember { mutableStateOf("") }

@@ -16,7 +16,9 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.BlendModeColorFilterCompat
 import androidx.core.graphics.BlendModeCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.viewpager2.widget.ViewPager2
+import kotlinx.coroutines.launch
 import com.duwongsoftware.NyAnime.Adaptadores.Menu_Adapter
 import com.duwongsoftware.NyAnime.Utiles.NotificacionesAnimeNuevo
 import com.google.android.material.tabs.TabLayout
@@ -136,6 +138,18 @@ class MainActivity : AppCompatActivity() {
         com.duwongsoftware.NyAnime.Utiles.Seguimiento.DialogoClientId.bienvenida(this)
         // ¿Hay una versión nueva de la app o de las extensiones en GitHub? (una vez por día)
         com.duwongsoftware.NyAnime.Utiles.Actualizaciones.revisarAlIniciar(this)
+        // Si la última vez se cerró por un error, se ofrece reportarlo (una sola vez)
+        if (com.duwongsoftware.NyAnime.Utiles.RegistroErrores.huboCierreNuevo(this)) {
+            AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
+                .setTitle("NyAnime se cerró por un error")
+                .setMessage("¿Querés armar un informe para que se pueda arreglar? Lo ves antes de mandarlo.")
+                .setPositiveButton("Ver informe") { _, _ ->
+                    startActivity(android.content.Intent(this, com.duwongsoftware.NyAnime.Actividades.Ajustes.ReporteActivity::class.java)
+                        .putExtra("problema", "La app se cerró sola."))
+                }
+                .setNegativeButton("No", null)
+                .show()
+        }
     }
 
     private val onBackPressedCallback: OnBackPressedCallback = object : OnBackPressedCallback(true) {
@@ -160,6 +174,18 @@ class MainActivity : AppCompatActivity() {
         } else {
             // No tienes el permiso, solicítalo al usuario
             requestReadExternalStoragePermission()
+        }
+    }
+
+    /** Al volver al inicio (por ejemplo del reproductor) se fija si se consiguió algún logro. */
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch {
+            kotlinx.coroutines.delay(3_000) // que no compita con la carga del inicio
+            val aviso = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try { com.duwongsoftware.NyAnime.Utiles.Logros.revisar() } catch (e: Exception) { Log.w("Logros", "No se pudieron revisar", e); null }
+            } ?: return@launch
+            Toast.makeText(this@MainActivity, aviso, Toast.LENGTH_LONG).show()
         }
     }
 

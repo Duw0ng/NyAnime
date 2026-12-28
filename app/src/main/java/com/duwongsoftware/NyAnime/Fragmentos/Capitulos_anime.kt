@@ -96,6 +96,7 @@ class Capitulos_anime : Fragment() {
         })
 
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, salirDeSeleccion)
+        com.duwongsoftware.NyAnime.Utiles.VerEn.enlazar(this, view.findViewById(R.id.VerEnEpisodios))
         prepararBotones(view)
         pendiente?.let { mostrarLista(it) }
     }

@@ -100,9 +100,11 @@
         android:visibility="gone"
         android:id="@+id/CrearSala"
         android:layout_width="wrap_content"
-        android:layout_height="45dp"
-        android:background="@drawable/paginas_boton"
-        android:paddingHorizontal="7dp"
+        android:layout_height="40dp"
+        android:layout_marginTop="15dp"
+        android:background="@drawable/bg_pill_oscuro"
+        android:paddingHorizontal="18dp"
+        android:textAllCaps="false"
         android:text="Crear Sala"
         android:textColor="#fff"
         app:layout_constraintEnd_toEndOf="parent"
@@ -132,7 +134,7 @@
         android:textColor="@color/white"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/CrearSala" />
 
     <include layout="@layout/episode_selector_player" android:visibility="gone"/>
 
@@ -142,7 +144,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         android:layout_height="40dp"
-        android:background="#000"
+        android:background="@drawable/bg_circulo_oscuro"
         android:layout_margin="15dp"
         android:padding="6dp">
 
@@ -162,7 +164,7 @@
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:layout_margin="15dp"
-        android:background="#ff000000"
+        android:background="@drawable/bg_circulo_oscuro"
         android:padding="6dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">

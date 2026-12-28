@@ -33,7 +33,7 @@ Cada sitio es una **extensión**, y la app se encarga del resto:
 buscar, mostrar fichas, reproducir, descargar, llevar tu progreso y mandar el episodio a la tele.
 
 Está para **Android** y para **Windows**. En Android cada extensión es un APK aparte, así que si una web cambia
-se actualiza solo esa. En Windows las extensiones ya vienen con la app.
+se actualiza solo esa. En Windows las extensiones ya vienen con la app, y también se actualizan por separado.
 
 ## 📦 Instalación
 
@@ -54,6 +54,25 @@ Todo está en la página de [Releases](https://github.com/Duw0ng/NyAnime/release
 
 > Después, la app te avisa cuando hay una versión nueva.
 
+## 📸 Capturas
+
+<div align="center">
+
+<img src="docs/pc-ficha.png" alt="Ficha de un anime en la PC" width="49%" />
+<img src="docs/pc-explorar.png" alt="Explorar en la PC" width="49%" />
+<img src="docs/pc-inicio.png" alt="Inicio en la PC" width="49%" />
+<img src="docs/pc-salas.png" alt="Salas en la PC" width="49%" />
+<img src="docs/pc-logros.png" alt="Logros en la PC" width="49%" />
+<img src="docs/pc-ajustes.png" alt="Temas y extensiones en la PC" width="49%" />
+
+<img src="docs/android-inicio.png" alt="Inicio en Android" width="19%" />
+<img src="docs/android-ficha.png" alt="Ficha en Android" width="19%" />
+<img src="docs/android-capitulos.png" alt="Capítulos en Android" width="19%" />
+<img src="docs/android-explorar.png" alt="Explorar en Android" width="19%" />
+<img src="docs/android-estrenos.png" alt="Calendario de estrenos en Android" width="19%" />
+
+</div>
+
 ## 🎯 Funciones
 
 ### 📺 Ver
@@ -61,14 +80,17 @@ Todo está en la página de [Releases](https://github.com/Duw0ng/NyAnime/release
 - **Reproductor propio** (Media3 / ExoPlayer en Android, VLC en Windows): saltar opening y ending, siguiente episodio automático, imagen en imagen.
 - **Extractores de servidores propios**: VOE, Streamwish, Vidhide, Lulustream, Mixdrop, MP4Upload, Streamtape, Doodstream, Uqload, Mediafire y los reproductores de cada web.
 - **Si un servidor se cae, pasa solo al siguiente.** Además recuerda cuál anduvo mejor en cada web y lo prueba primero.
-- **Descargas** en segundo plano para ver sin conexión.
+- **Descargas** en segundo plano para ver sin conexión, y descarga automática de los episodios nuevos de lo que seguís.
 
 ### 📋 Organizar
 
 - **Lista de episodios estilo Mihon**: todos juntos, buscar por número, orden ascendente o descendente, ocultar vistos, selección múltiple y botón **Continuar**.
 - **Favoritos, historial y “Continuar viendo”.**
 - **Aviso de episodios nuevos** de los animes que seguís.
-- **Recomendaciones** según lo que ves.
+- **Recomendaciones** según lo que ves, **“¿Qué miro?”**, calendario de estrenos y orden para ver cada saga.
+- **“Ver en”**: cambiá de web desde la ficha. Recuerda cuál preferís para cada anime.
+- **Listas propias, estadísticas, resumen del año y logros.**
+- **Temas**: 8 colores y varios fondos.
 - **Copia de seguridad** de tus datos en un archivo, que sirve en Android y en Windows.
 
 ### 📡 Transmitir a la TV
@@ -95,6 +117,16 @@ Sin apps de terceros:
 - **Mirá el mismo episodio en simultáneo** entre celulares y PC, con chat, reacciones, cola de episodios y votaciones.
 - **En línea**, con un código o un link, o **en tu wifi**, sin internet de por medio. No hace falta crear una cuenta.
 
+### 🔄 Celular y PC
+
+- **Sincronización** entre tus equipos: lo que mirás en uno sigue en el otro. Viaja cifrada y no hace falta crear una cuenta.
+- **El celular como control remoto** de la PC.
+
+### 🛟 Si algo falla
+
+- La app **te dice si el problema es tu internet, la web o la extensión**, y busca si ya hay una versión arreglada.
+- **Reportar un problema** arma un informe sin datos personales, que ves antes de mandarlo.
+
 ### 🔗 Seguimiento
 
 - **AniList y MyAnimeList**: cada episodio que marcás como visto se anota solo en tu lista. Nunca baja tu progreso y marca el anime como completado al terminarlo.
@@ -107,12 +139,8 @@ Además de lo de arriba, la versión de PC tiene:
 - **Capturas y clips** de los últimos segundos, listos para pegar en Discord.
 - **Ventana chica** siempre a la vista, con transparencia y un modo para tocar lo que está atrás.
 - **Estado en Discord**, con un botón para unirse a tu sala.
-- **"Ver en"**: cambiá de web desde la ficha. Recuerda cuál preferís para cada anime, y si una web falla sigue el episodio en otra.
-- **"¿Qué miro?"**, calendario de estrenos y orden para ver cada saga.
-- **Descarga automática** de los episodios nuevos de lo que seguís.
-- **Estadísticas**, resumen del año, listas propias y 26 logros.
-- **Temas**: 8 colores y 5 fondos, o los tuyos.
-- **El celular como control remoto** y sincronización entre equipos, cifrada *(necesitan la próxima versión de Android)*.
+- **Si una web falla mientras mirás, sigue el episodio en otra**, en el mismo minuto.
+- **Colores a medida**: además de los temas que trae, podés armar el tuyo.
 
 La lista completa, con las teclas del reproductor, está en [`NOVEDADES-1.2.0.txt`](escritorio/NOVEDADES-1.2.0.txt).
 
@@ -120,7 +148,7 @@ La lista completa, con las teclas del reproductor, está en [`NOVEDADES-1.2.0.tx
 
 | Web | Versión | Estado |
 |---|:---:|---|
-| [JKAnime](https://jkanime.net) | 3 | ✅ Lista |
+| [JKAnime](https://jkanime.net) | 4 | ✅ Lista |
 | [AnimeAV1](https://animeav1.com) | 5 | ✅ Lista |
 | [AnimeFLV](https://animeflv.or.at) | 1 | ✅ Lista |
 | [Henaojara](https://ww1.henaojara.net) | 2 | ✅ Lista |

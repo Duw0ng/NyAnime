@@ -13,8 +13,8 @@ android {
         applicationId "com.duwongsoftware.NyAnime"
         minSdk 24
         targetSdk 35
-        versionCode 18
-        versionName "V1.0.6"
+        versionCode 19
+        versionName "V1.2.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }

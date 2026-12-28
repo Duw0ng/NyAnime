@@ -17,9 +17,12 @@
 
         <!-- Customize your theme here. -->
 
+        <item name="nyAcento">@color/color_primary</item>
+        <item name="nyFondo">@color/color_background_primary</item>
+        <item name="nySuperficie">@color/color_background_secondary</item>
     </style>
 
     <style name="progressBar">
-        <item name="colorAccent">@color/color_primary</item> <!-- Whatever color you want-->
+        <item name="colorAccent">?attr/nyAcento</item> <!-- Whatever color you want-->
     </style>
 </resources>

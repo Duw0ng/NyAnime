@@ -12,6 +12,7 @@ TUS WEBS
 - Si una búsqueda no encuentra nada, te dice en qué otras webs hay resultados.
 - Si una web falla mientras mirás, sigue el mismo episodio en otra, en el mismo minuto.
 - Si una web no responde, el inicio reintenta solo y muestra lo último que cargó.
+- Si una web falla, te dice si es tu internet, la web o la extensión. Las extensiones se actualizan sin bajar todo de nuevo.
 
 REPRODUCTOR
 - Sigue donde lo dejaste y pasa solo al próximo episodio.
@@ -51,7 +52,7 @@ VER CON OTRAS PERSONAS
 EN LA TELE
 - Mandá el episodio a un Chromecast, un LG o una tele compatible con DLNA. Si la tele no acepta el video, NyAnime lo convierte.
 
-CON EL CELULAR (necesita la próxima versión de Android)
+CON EL CELULAR (con NyAnime 1.2.0 para Android)
 - Sincronización: lo que mirás en un equipo sigue en el otro. Viaja cifrada.
 - El celular como control remoto de la PC.
 - Salas compartidas entre PC y Android.
@@ -59,6 +60,7 @@ CON EL CELULAR (necesita la próxima versión de Android)
 A TU GUSTO
 - Temas: 8 colores y 5 fondos, o los tuyos.
 - Avisa cuando hay una versión nueva.
+- Si algo anda mal, "Reportar un problema" arma un informe sin datos personales.
 
 TECLAS DEL REPRODUCTOR
 Espacio o K: pausa            Flechas izquierda y derecha: 10 segundos

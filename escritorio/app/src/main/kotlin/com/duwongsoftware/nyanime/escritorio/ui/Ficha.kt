@@ -32,6 +32,8 @@ import com.duwongsoftware.nyanime.escritorio.nucleo.AnimeGuardado
 import com.duwongsoftware.nyanime.escritorio.nucleo.Biblioteca
 import com.duwongsoftware.nyanime.escritorio.nucleo.CuentasGuardadas
 import com.duwongsoftware.nyanime.escritorio.nucleo.Descargas
+import com.duwongsoftware.nyanime.escritorio.nucleo.EstadoWebs
+import com.duwongsoftware.nyanime.escritorio.nucleo.Extensiones
 import com.duwongsoftware.nyanime.escritorio.nucleo.Fuentes
 import com.duwongsoftware.nyanime.escritorio.nucleo.OtraWeb
 import com.duwongsoftware.nyanime.escritorio.nucleo.Recomendaciones
@@ -46,7 +48,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun PantallaFicha(p: Pantalla.Ficha) {
     val nav = LocalNav.current
-    val fuente = remember(p.url) { Fuentes.paraFicha(p.url) }
+    val extensiones by Extensiones.cambios.collectAsState()
+    val fuente = remember(p.url, extensiones) { Fuentes.paraFicha(p.url) }
     if (fuente == null) {
         Box(Modifier.fillMaxSize().padding(32.dp)) {
             MensajeError("No hay ninguna extensión activa que abra animes de ${Fuentes.webDe(p.url)}.")
@@ -65,6 +68,8 @@ fun PantallaFicha(p: Pantalla.Ficha) {
     val titulo = datos?.titulo?.ifBlank { null } ?: p.titulo
     val imagen = datos?.imagen?.ifBlank { null } ?: p.imagen
     val lista = (episodios as? Carga.Listo)?.valor.orEmpty()
+    val fallo = ficha is Carga.Error || episodios is Carga.Error
+    LaunchedEffect(fallo) { if (fallo) EstadoWebs.sospecha(fuente) }
 
     // Los géneros sirven para recomendar
     LaunchedEffect(datos) {
@@ -162,7 +167,8 @@ fun PantallaFicha(p: Pantalla.Ficha) {
             when (val e = episodios) {
                 is Carga.Cargando -> Cargando(texto = "Buscando episodios…")
                 is Carga.Error -> {
-                    MensajeError("No se pudieron cargar los episodios: ${e.mensaje}") { recarga++ }
+                    if (EstadoWebs.problema(fuente.id) != null) AvisoWeb(fuente) { recarga++ }
+                    else MensajeError("No se pudieron cargar los episodios: ${e.mensaje}") { recarga++ }
                     BuscarEnOtraWeb(fuente, p.url, titulo)
                 }
                 is Carga.Listo -> ListaEpisodios(e.valor, vistos, historial?.urlEpisodio, p.url, titulo, ::reproducir,

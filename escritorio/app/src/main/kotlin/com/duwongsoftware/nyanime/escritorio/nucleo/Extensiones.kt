@@ -4,6 +4,9 @@ import android.util.Log
 import com.duwongsoftware.nyanime.api.ApiFuentes
 import com.duwongsoftware.nyanime.api.FabricaFuentes
 import com.duwongsoftware.nyanime.api.Fuente
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import java.io.File
 import java.net.URLClassLoader
 import java.security.MessageDigest
@@ -22,7 +25,9 @@ data class ExtensionInstalada(
     val incluida: Boolean,
     val confiable: Boolean,
     val fuentes: List<Fuente> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    /** Es de las que vienen con la app, pero en una versión más nueva que se bajó después. */
+    val actualizada: Boolean = false
 ) {
     val cargada get() = confiable && error == null && fuentes.isNotEmpty()
 }
@@ -34,7 +39,10 @@ data class ExtensionInstalada(
  *  - las que vienen con la app (recursos/extensiones): son de confianza.
  *  - las que agrega el usuario (%APPDATA%\NyAnime\extensiones): no se cargan hasta que el usuario
  *    las marque como confiables, y la confianza queda atada al contenido del .jar (si cambia, se vuelve a pedir).
- * Si la misma extensión está en las dos, gana la del usuario (así se puede actualizar sin reinstalar la app).
+ * Si la misma extensión está en las dos, gana la del usuario.
+ *
+ * Las que vienen con la app se pueden actualizar solas (ver ActualizadorExtensiones): las nuevas quedan en
+ * %APPDATA%\NyAnime\extensiones-nyanime. Si una bajada falla, se sigue usando la que trajo la app.
  */
 object Extensiones {
     private const val TAG = "Extensiones"
@@ -44,10 +52,37 @@ object Extensiones {
     var instaladas: List<ExtensionInstalada> = emptyList()
         private set
 
+    private val _cambios = MutableStateFlow(0)
+    /** Cambia cada vez que se vuelven a cargar: las pantallas abiertas tienen que pedir de nuevo su fuente. */
+    val cambios: StateFlow<Int> = _cambios
+
     val fuentes: List<Fuente> get() = instaladas.filter { it.cargada }.flatMap { it.fuentes }
 
     /** Carpeta donde el usuario pone sus extensiones. */
     val carpetaUsuario: File get() = File(Datos.carpeta, "extensiones").apply { mkdirs() }
+
+    /** Las que vienen con la app, en versiones más nuevas. */
+    internal val carpetaBajadas: File get() = File(Datos.carpeta, "extensiones-nyanime")
+    private const val CLAVE_BAJADAS = "extensiones_bajadas"
+
+    /** Solo se cargan las que bajó la app: las que tienen anotada esta huella. */
+    internal fun anotarBajada(paquete: String, huella: String) =
+        Ajustes.poner(CLAVE_BAJADAS, Ajustes.objeto(CLAVE_BAJADAS).put(paquete, huella))
+
+    /** Las bajadas que sirven: las que nadie tocó y son más nuevas que las de la app. Borra las demás. */
+    private fun bajadas(incluidas: List<File>): List<File> {
+        fun datos(f: File) = runCatching { JarFile(f).use { it.manifest?.mainAttributes } }.getOrNull()
+        val deLaApp = incluidas.mapNotNull { f -> datos(f)?.let { it.getValue("NyAnime-Paquete") to it.getValue("NyAnime-Version") } }.toMap()
+        val huellas = Ajustes.objeto(CLAVE_BAJADAS)
+        return carpetaBajadas.listFiles { f -> f.extension.equals("jar", true) }.orEmpty().filter { f ->
+            val a = datos(f)
+            val paquete = a?.getValue("NyAnime-Paquete")
+            val sirve = paquete != null && huellas.optString(paquete) == sha256(f) &&
+                Version.esMasNueva(a.getValue("NyAnime-Version").orEmpty(), deLaApp[paquete] ?: return@filter false)
+            if (!sirve) f.delete()
+            sirve
+        }
+    }
 
     /** Carpeta con las extensiones que trae la app (la arma Compose al empaquetar o al correr). */
     private val carpetaIncluidas: File?
@@ -57,9 +92,12 @@ object Extensiones {
     private val cargadores = mutableListOf<URLClassLoader>()
 
     @Synchronized
-    fun cargar(): List<ExtensionInstalada> {
-        cargadores.forEach { runCatching { it.close() } }
-        cargadores.clear()
+    fun cargar(soltarAnteriores: Boolean = true): List<ExtensionInstalada> {
+        // Al actualizar con la app abierta, lo que se está viendo o bajando sigue con la extensión anterior
+        if (soltarAnteriores) {
+            cargadores.forEach { runCatching { it.close() } }
+            cargadores.clear()
+        }
 
         val delUsuario = carpetaUsuario.listFiles { f -> f.extension.equals("jar", true) }.orEmpty().toList()
         val incluidas = carpetaIncluidas?.listFiles { f -> f.extension.equals("jar", true) }.orEmpty().toList()
@@ -67,6 +105,15 @@ object Extensiones {
         val usadas = mutableSetOf<String>()
         val paquetes = mutableSetOf<String>()
         val resultado = mutableListOf<ExtensionInstalada>()
+        val delUsuarioPaquetes = delUsuario.mapNotNull { f -> runCatching { JarFile(f).use { it.manifest?.mainAttributes?.getValue("NyAnime-Paquete") } }.getOrNull() }
+        val nuevas = bajadas(incluidas).mapNotNull { f ->
+            val probadas = mutableSetOf<String>()
+            val ext = try { leer(f, true, probadas, mutableSetOf()) } catch (e: Throwable) { Log.e(TAG, "La actualización ${f.name} no sirve", e); null }
+            if (ext == null || !ext.cargada) { Log.w(TAG, "Se sigue con la extensión que trajo la app en lugar de ${f.name}"); null }
+            else if (ext.paquete in delUsuarioPaquetes) null
+            else ext.copy(actualizada = true)
+        }
+        nuevas.forEach { e -> paquetes += e.paquete; usadas += e.fuentes.map { it.id }; resultado += e }
         // Primero las del usuario: si repiten paquete con una incluida, gana la del usuario
         for ((archivo, esIncluida) in delUsuario.map { it to false } + incluidas.map { it to true }) {
             val ext = try {
@@ -80,6 +127,7 @@ object Extensiones {
         }
         instaladas = resultado.sortedBy { it.nombre.lowercase() }
         Log.i(TAG, "Extensiones: ${instaladas.size} instaladas, ${fuentes.size} fuentes cargadas")
+        _cambios.update { it + 1 }
         return instaladas
     }
 

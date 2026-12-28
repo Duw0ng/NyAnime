@@ -554,7 +554,11 @@ private class SesionReproductor(
             if (vueltas % 2 == 0 && !enLaTele) runCatching { sincro?.revisar() }
             if (arrastrando == null) tiempo = vlc.tiempo
             duracion = vlc.duracion
+            val andaba = reproduciendo
             reproduciendo = vlc.reproduciendo
+            SincroPC.viendo = reproduciendo || (enLaTele && !SesionTransmision.enPausa)
+            // Al pausar se manda enseguida el minuto, por si se sigue en el celular
+            if (andaba && !reproduciendo && !enLaTele && !terminado && tiempo > 0 && duracion > 0) { guardar(tiempo, duracion); SincroPC.pedir(3_000) }
             if (!pistasElegidas && fase is Fase.Viendo && vlc.estable) {
                 pistasElegidas = true
                 ponerPistas()
@@ -631,6 +635,8 @@ private class SesionReproductor(
         DiscordEstado.poner(null)
         sincro = null
         guardarAlCerrar()
+        SincroPC.viendo = false
+        SincroPC.pedir(2_000)
         vlc.liberar()
     }
 }
@@ -764,6 +770,8 @@ fun PantallaReproductor(p: Pantalla.Reproducir) {
 private fun VistaReproductor(s: SesionReproductor) {
     val foco = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(350); runCatching { foco.requestFocus() } }
+    // Si no se pudo ver, se averigua si es la web
+    LaunchedEffect(s.fase is Fase.Falla) { if (s.fase is Fase.Falla) Fuentes.porId(s.p.fuenteId)?.let { EstadoWebs.sospecha(it) } }
     val episodio = s.episodio
     DisposableEffect(s) {
         val atajos: (KeyEvent) -> Boolean = { e -> atajo(s, e) }

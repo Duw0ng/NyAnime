@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fondos para el modo oscuro (ver Utiles/Tema.kt) -->
+<resources>
+    <style name="FondoNegro" parent="">
+        <item name="nyFondo">#000000</item>
+        <item name="nySuperficie">#141417</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
+    </style>
+    <style name="FondoNoche" parent="">
+        <item name="nyFondo">#0A101E</item>
+        <item name="nySuperficie">#18223A</item>
+        <item name="android:statusBarColor">#0A101E</item>
+        <item name="android:navigationBarColor">#0A101E</item>
+    </style>
+    <style name="FondoUva" parent="">
+        <item name="nyFondo">#130D1C</item>
+        <item name="nySuperficie">#241B34</item>
+        <item name="android:statusBarColor">#130D1C</item>
+        <item name="android:navigationBarColor">#130D1C</item>
+    </style>
+    <style name="FondoBosque" parent="">
+        <item name="nyFondo">#0A1410</item>
+        <item name="nySuperficie">#182822</item>
+        <item name="android:statusBarColor">#0A1410</item>
+        <item name="android:navigationBarColor">#0A1410</item>
+    </style>
+</resources>

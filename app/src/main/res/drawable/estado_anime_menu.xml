@@ -5,7 +5,7 @@
         android:angle="90"
         android:startColor="@color/color_primary_very_dark"
         android:centerColor="@color/color_primary_dark"
-        android:endColor="@color/color_primary"
+        android:endColor="?attr/nyAcento"
         />
     <corners
         android:radius="7dp"/>

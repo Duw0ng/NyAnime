@@ -102,6 +102,16 @@ object Actualizaciones {
         }
     }
 
+    /** La web de [paquete] cambió: si ya hay una extensión arreglada, la ofrece sin esperar a la búsqueda diaria. */
+    fun revisarExtension(actividad: AppCompatActivity, paquete: String?) {
+        actividad.lifecycleScope.launch {
+            val r = try { withContext(Dispatchers.IO) { buscar(actividad) } } catch (e: Exception) {
+                Log.i(TAG, "No se pudo buscar actualizaciones: ${e.message}"); return@launch
+            }
+            if (r.extensiones.any { it.paquete == paquete } && !actividad.isFinishing) mostrar(actividad, r)
+        }
+    }
+
     /** Desde Ajustes: busca ahora y siempre muestra el resultado. */
     fun revisarAhora(actividad: AppCompatActivity) {
         Toast.makeText(actividad, "Buscando actualizaciones…", Toast.LENGTH_SHORT).show()

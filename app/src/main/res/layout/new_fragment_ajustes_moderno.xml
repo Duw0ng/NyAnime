@@ -4,13 +4,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/color_background_primary"
+    android:background="?attr/nyFondo"
     android:fitsSystemWindows="false">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/color_background_primary"
+        android:background="?attr/nyFondo"
         android:fitsSystemWindows="false"
         app:elevation="0dp" />
 
@@ -52,7 +52,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            app:cardBackgroundColor="@color/color_background_secondary"
+            app:cardBackgroundColor="?attr/nySuperficie"
             app:cardCornerRadius="18dp"
             app:cardElevation="0dp">
 
@@ -135,7 +135,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:alpha="0.6"
-                            android:text="Diseño de la app: moderno o clásico"
+                            android:text="Color, fondo y diseño de la app"
                             android:textColor="@color/color_text_primary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -168,7 +168,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            app:cardBackgroundColor="@color/color_background_secondary"
+            app:cardBackgroundColor="?attr/nySuperficie"
             app:cardCornerRadius="18dp"
             app:cardElevation="0dp">
 
@@ -204,7 +204,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:alpha="0.6"
-                            android:text="Enviar el registro de errores por mail"
+                            android:text="Arma un informe sin datos personales"
                             android:textColor="@color/color_text_primary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -277,7 +277,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            app:cardBackgroundColor="@color/color_background_secondary"
+            app:cardBackgroundColor="?attr/nySuperficie"
             app:cardCornerRadius="18dp"
             app:cardElevation="0dp">
 

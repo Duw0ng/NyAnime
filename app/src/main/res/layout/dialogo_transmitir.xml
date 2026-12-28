@@ -92,7 +92,7 @@
                     android:layout_height="wrap_content"
                     android:text="Buscar de nuevo"
                     android:textAllCaps="false"
-                    android:textColor="@color/color_primary" />
+                    android:textColor="?attr/nyAcento" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/TrPorIp"
@@ -101,7 +101,7 @@
                     android:layout_height="wrap_content"
                     android:text="LG por IP"
                     android:textAllCaps="false"
-                    android:textColor="@color/color_primary" />
+                    android:textColor="?attr/nyAcento" />
             </LinearLayout>
 
             <TextView
@@ -127,7 +127,7 @@
                 android:id="@+id/TrDispositivo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/color_primary"
+                android:textColor="?attr/nyAcento"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -187,7 +187,7 @@
                     android:text="−10 s"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    app:backgroundTint="@color/color_background_secondary"
+                    app:backgroundTint="?attr/nySuperficie"
                    />
 
                 <com.google.android.material.button.MaterialButton
@@ -198,7 +198,7 @@
                     android:text="Pausa"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    app:backgroundTint="@color/color_primary"
+                    app:backgroundTint="?attr/nyAcento"
                    />
 
                 <com.google.android.material.button.MaterialButton
@@ -210,7 +210,7 @@
                     android:text="+10 s"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    app:backgroundTint="@color/color_background_secondary"
+                    app:backgroundTint="?attr/nySuperficie"
                    />
             </LinearLayout>
 
@@ -230,7 +230,7 @@
                     android:text="Vol −"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    app:backgroundTint="@color/color_background_secondary"
+                    app:backgroundTint="?attr/nySuperficie"
                    />
 
                 <com.google.android.material.button.MaterialButton
@@ -242,7 +242,7 @@
                     android:text="Vol +"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    app:backgroundTint="@color/color_background_secondary"
+                    app:backgroundTint="?attr/nySuperficie"
                    />
 
                 <com.google.android.material.button.MaterialButton
@@ -266,7 +266,7 @@
                 android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:visibility="gone"
-                app:backgroundTint="@color/color_background_secondary" />
+                app:backgroundTint="?attr/nySuperficie" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/TrOtraTele"
@@ -277,7 +277,7 @@
                 android:layout_marginTop="4dp"
                 android:text="Mandar a otra tele"
                 android:textAllCaps="false"
-                android:textColor="@color/color_primary" />
+                android:textColor="?attr/nyAcento" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

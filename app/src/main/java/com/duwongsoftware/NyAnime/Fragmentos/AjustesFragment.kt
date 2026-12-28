@@ -5,17 +5,13 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.RelativeLayout
-import android.widget.Toast
 import com.duwongsoftware.NyAnime.Actividades.Ajustes.ConfiguracionPrincipal
-import com.duwongsoftware.NyAnime.Actividades.ExoPlayerActivity
 import com.duwongsoftware.NyAnime.R
 
 class AjustesFragment : Fragment() {
@@ -35,38 +31,11 @@ class AjustesFragment : Fragment() {
         }
         val Personalizacion =view.findViewById<RelativeLayout>(R.id.Personalizacion)
         Personalizacion.setOnClickListener {
-            // Elegir el diseño de la app (los dos diseños siguen disponibles)
-            val opciones = arrayOf("Moderno", "Clásico (diseño original)")
-            val actual = if (Diseno.moderno) 0 else 1
-            AlertDialog.Builder(requireContext())
-                .setTitle("Diseño de la app")
-                .setSingleChoiceItems(opciones, actual) { dialogo, elegido ->
-                    dialogo.dismiss()
-                    if (elegido != actual) {
-                        Toast.makeText(context, "Aplicando diseño ${opciones[elegido].lowercase()}...", Toast.LENGTH_SHORT).show()
-                        Diseno.cambiar(requireActivity(), usarModerno = elegido == 0)
-                    }
-                }
-                .setNegativeButton("Cancelar", null)
-                .show()
+            startActivity(Intent(context, com.duwongsoftware.NyAnime.Actividades.Ajustes.TemaActivity::class.java))
         }
         val ReportarErrores =view.findViewById<RelativeLayout>(R.id.ReportarErrores)
         ReportarErrores.setOnClickListener {
-            val builder = AlertDialog.Builder(context,R.style.CustomAlertDialogStyle)
-
-            builder.setMessage("Al tocar: Reportar error por mail automaticamente se tomaran los errores\nque pudieron haber ocurrido en las ultimas 6hs de uso" +
-                    "\nno modifique nada del mail, solo se envia la informacion necesaria\nningun dato comprometedor o privado se comparte, puede leerlo y verificarlo")
-
-            builder.setNegativeButton("Cancelar"){ _, _ ->
-                builder.setCancelable(true)
-            }
-            builder.setPositiveButton("Reportar error por mail"){ _, _ ->
-                builder.setCancelable(true)
-                sendLogsByEmail(requireContext())
-            }
-            val alertDialog: AlertDialog = builder.create()
-            alertDialog.show()
-
+            startActivity(Intent(context, com.duwongsoftware.NyAnime.Actividades.Ajustes.ReporteActivity::class.java))
         }
         val BotonCreditos = view.findViewById<RelativeLayout>(R.id.Creditos)
         BotonCreditos.setOnClickListener {
@@ -128,42 +97,4 @@ class AjustesFragment : Fragment() {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(instagramURL)))
         }
     }
-
-    // Función para enviar los logs por correo electrónico
-    fun sendLogsByEmail(context: Context) {
-        // Obtén el String con los logs
-        val logs = getLogsAsString()
-        val Device = Build.MODEL
-        // Dirección de correo electrónico donde se enviarán los logs
-        val recipientEmail = "nyanimeoficial@gmail.com"
-        val subject = "General Logs: $Device"
-        val body = logs
-
-        val mailtoUri = Uri.parse("mailto:$recipientEmail?subject=$subject&body=$body")
-        val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
-            data = mailtoUri
-        }
-
-        try {
-            context.startActivity(Intent.createChooser(emailIntent, "Seleccionar aplicación de correo"))
-        } catch (e: Exception) {
-            // Si ocurre algún error (por ejemplo, no hay aplicaciones disponibles), muestra un mensaje de error o utiliza una alternativa.
-            Toast.makeText(context, "No se pudo abrir el selector de aplicaciones de correo electrónico.", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    // Función para obtener los logs como String
-    fun getLogsAsString(): String {
-        val logcatCommand = "logcat -d -t 360 -v time" // Obtener los últimos 360 logs (6 horas) con marca de tiempo
-        val process = Runtime.getRuntime().exec(logcatCommand)
-
-        val logStringBuilder = StringBuilder()
-
-        process.inputStream.bufferedReader().forEachLine { line ->
-            logStringBuilder.append("$line\n")
-        }
-
-        return logStringBuilder.toString()
-    }
-
 }

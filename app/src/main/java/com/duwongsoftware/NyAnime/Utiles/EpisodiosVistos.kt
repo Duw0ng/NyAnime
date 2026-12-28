@@ -34,7 +34,7 @@ object EpisodiosVistos {
     }
 
     /** Marca o desmarca episodios. Devuelve cómo quedó el conjunto. */
-    fun marcar(context: Context, urlAnime: String, tituloAnime: String, numeros: Collection<Int>, visto: Boolean): Set<Int> {
+    fun marcar(context: Context, urlAnime: String, tituloAnime: String, numeros: Collection<Int>, visto: Boolean, seguimiento: Boolean = true): Set<Int> {
         val actuales = vistos(context, urlAnime, tituloAnime).toMutableSet()
         if (visto) actuales.addAll(numeros) else actuales.removeAll(numeros.toSet())
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -42,7 +42,7 @@ object EpisodiosVistos {
         // Dato viejo: el número más alto visto (índice desde 0), o -1 si no queda ninguno
         prefsViejas(context, tituloAnime).edit().putInt(urlAnime, (actuales.maxOrNull() ?: 0) - 1).apply()
         // AniList / MyAnimeList: se sube el progreso (en segundo plano, solo si hay cuenta conectada)
-        if (visto) com.duwongsoftware.NyAnime.Utiles.Seguimiento.Seguimiento.alVer(context, urlAnime, tituloAnime, actuales)
+        if (visto && seguimiento) com.duwongsoftware.NyAnime.Utiles.Seguimiento.Seguimiento.alVer(context, urlAnime, tituloAnime, actuales)
         return actuales
     }
 

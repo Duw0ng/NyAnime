@@ -40,6 +40,8 @@ fun main(args: Array<String>) {
     if (Desarrollo.carpeta != null) args.firstOrNull { it.startsWith("nyanime:", true) }?.let { EnlacesSala.pendiente = it }
     Datos.activarRegistro(Desarrollo.carpeta?.let { java.io.File(it, "nyanime-dev.log") })
     Log.i("NyAnime", "Iniciando NyAnime para escritorio ${System.getProperty("nyanime.version") ?: "(desarrollo)"}")
+    // Lo que falle sin que nadie lo atienda queda en el registro (sirve para "Reportar un problema")
+    Thread.setDefaultUncaughtExceptionHandler { hilo, e -> Log.e("Falla", "Error sin atender en ${hilo.name}", e) }
     com.duwongsoftware.nyanime.escritorio.nucleo.AceleradorVideo.revisarArranque()
     Extensiones.cargar()
     ProxyVideo.iniciar()

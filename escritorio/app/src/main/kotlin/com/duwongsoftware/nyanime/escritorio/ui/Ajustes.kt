@@ -36,6 +36,8 @@ fun PantallaAjustes() {
     var lista by remember { mutableStateOf(Extensiones.instaladas) }
     var principal by remember { mutableStateOf(Fuentes.principal()?.id) }
     var preguntar by remember { mutableStateOf<ExtensionInstalada?>(null) }
+    val cambios by Extensiones.cambios.collectAsState()
+    LaunchedEffect(cambios) { lista = Extensiones.instaladas }
     val alcance = rememberCoroutineScope()
 
     fun recargar() {
@@ -141,6 +143,10 @@ fun PantallaAjustes() {
         Spacer(Modifier.height(8.dp))
         BuscarActualizaciones()
         OpcionSiNo("buscar_actualizaciones", true, "Avisarme cuando haya una versión nueva", "Se fija en GitHub una vez por día, al abrir la app.")
+        OpcionSiNo("extensiones_solas", false, "Actualizar las extensiones solas",
+            "Las que vienen con NyAnime, cuando una web cambia y sale la versión arreglada. Si está apagado, te aviso y elegís vos.")
+        Spacer(Modifier.height(8.dp))
+        BotonReporte()
         Text("Datos guardados en: ${Datos.carpeta.absolutePath}", color = Colores.textoSuave, fontSize = 13.sp)
         Row {
             TextButton(onClick = { runCatching { Desktop.getDesktop().open(Datos.carpeta) } }) { Text("Abrir carpeta de datos") }
@@ -204,11 +210,12 @@ private fun FilaExtension(
             val estado = when {
                 ext.error != null -> "Error: ${ext.error}"
                 !ext.confiable -> "Sin activar (no es de confianza todavía)"
-                else -> (if (ext.incluida) "Incluida con la app" else "Agregada por vos") +
+                else -> (if (ext.actualizada) "Actualizada por NyAnime" else if (ext.incluida) "Incluida con la app" else "Agregada por vos") +
                     " · " + ext.fuentes.joinToString { it.dominio }
             }
             Text(estado, color = if (ext.error != null) Colores.rojo else Colores.textoSuave, fontSize = 13.sp)
         }
+        if (ext.cargada) ProbarWeb(ext.fuentes)
         if (ext.cargada && !esPrincipal) TextButton(onClick = alHacerPrincipal) { Text("Usar como principal") }
         if (!ext.incluida) {
             if (ext.confiable) TextButton(onClick = alDesconfiar) { Text("Desactivar") }

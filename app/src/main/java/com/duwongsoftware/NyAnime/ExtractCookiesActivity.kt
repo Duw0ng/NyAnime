@@ -148,7 +148,7 @@ class ExtractCookiesActivity : AppCompatActivity() {
 
     /** Marca los pasos anteriores como hechos y [indice] como el actual; mueve la barra. */
     private fun marcarPaso(indice: Int, texto: String? = null) {
-        val acento = ContextCompat.getColor(this, R.color.color_primary)
+        val acento = com.duwongsoftware.NyAnime.Utiles.Tema.acento(this)
         val color = ContextCompat.getColor(this, R.color.color_text_primary)
         animSimbolo?.cancel()
         filas.forEachIndexed { i, (simbolo, etiqueta) ->

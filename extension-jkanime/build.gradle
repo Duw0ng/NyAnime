@@ -5,5 +5,5 @@ plugins {
 
 // Extensión de NyAnime: JKAnime
 // Subí "version" cada vez que cambies algo, así el celular la toma como actualización.
-ext.extension = [paquete: 'com.duwongsoftware.nyanime.ext.jkanime', version: 3]
+ext.extension = [paquete: 'com.duwongsoftware.nyanime.ext.jkanime', version: 4]
 apply from: rootProject.file('extensiones-comun.gradle')

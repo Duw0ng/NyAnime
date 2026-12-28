@@ -115,6 +115,7 @@ class ConfiguracionPrincipal : AppCompatActivity() {
         findViewById<View>(R.id.BotonControlRemoto).setOnClickListener {
             startActivity(Intent(this, com.duwongsoftware.NyAnime.Actividades.ControlRemotoActivity::class.java))
         }
+        findViewById<View>(R.id.BotonLogros).setOnClickListener { startActivity(Intent(this, LogrosActivity::class.java)) }
         findViewById<View>(R.id.BotonEstadisticas).setOnClickListener {
             startActivity(Intent(this, com.duwongsoftware.NyAnime.Actividades.Ajustes.EstadisticasActivity::class.java))
         }
@@ -151,6 +152,8 @@ class ConfiguracionPrincipal : AppCompatActivity() {
             com.duwongsoftware.NyAnime.Utiles.Actualizaciones.ponerAutomatico(this, activo)
         }
         findViewById<View>(R.id.BotonGeneralAvisoActualizaciones).setOnClickListener { avisoActualizaciones.toggle() }
+
+        findViewById<View>(R.id.BotonReporte).setOnClickListener { startActivity(Intent(this, ReporteActivity::class.java)) }
 
         val BotonPrivacidad = findViewById<RelativeLayout>(R.id.BotonGeneraPoliticaPrivacidad)
         BotonPrivacidad.setOnClickListener {

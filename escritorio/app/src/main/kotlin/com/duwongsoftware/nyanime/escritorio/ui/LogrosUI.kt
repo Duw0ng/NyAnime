@@ -22,8 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.duwongsoftware.nyanime.escritorio.nucleo.EstadoLogro
 import com.duwongsoftware.nyanime.escritorio.nucleo.Logros
+import com.duwongsoftware.nyanime.logros.EstadoLogro
 import com.duwongsoftware.nyanime.sincro.Dias
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

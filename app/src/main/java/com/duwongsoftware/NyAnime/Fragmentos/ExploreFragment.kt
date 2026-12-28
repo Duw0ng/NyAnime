@@ -449,7 +449,7 @@ class ExploreFragment : Fragment() {
             grupo.addView(Chip(requireContext()).apply {
                 text = texto
                 isCloseIconVisible = true
-                chipBackgroundColor = ContextCompat.getColorStateList(context, R.color.color_primary)
+                chipBackgroundColor = android.content.res.ColorStateList.valueOf(com.duwongsoftware.NyAnime.Utiles.Tema.acento(context))
                 setTextColor(ContextCompat.getColor(context, R.color.white))
                 closeIconTint = ContextCompat.getColorStateList(context, R.color.white)
                 chipStrokeWidth = 0f
@@ -736,7 +736,7 @@ class ExploreFragment : Fragment() {
             grupo.addView(Chip(requireContext()).apply {
                 text = nombre
                 isCloseIconVisible = true
-                chipBackgroundColor = ContextCompat.getColorStateList(context, R.color.color_primary)
+                chipBackgroundColor = android.content.res.ColorStateList.valueOf(com.duwongsoftware.NyAnime.Utiles.Tema.acento(context))
                 setTextColor(ContextCompat.getColor(context, R.color.white))
                 closeIconTint = ContextCompat.getColorStateList(context, R.color.white)
                 chipStrokeWidth = 0f

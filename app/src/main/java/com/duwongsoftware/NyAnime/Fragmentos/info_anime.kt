@@ -42,6 +42,7 @@ class info_anime : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        com.duwongsoftware.NyAnime.Utiles.VerEn.enlazar(this, view.findViewById(R.id.VerEnInfo))
         Sinopsis = view.findViewById(R.id.Sinopsis_Anime)
         Sinopsis.setOnClickListener {
             val builder = AlertDialog.Builder(context,R.style.CustomAlertDialogStyle)

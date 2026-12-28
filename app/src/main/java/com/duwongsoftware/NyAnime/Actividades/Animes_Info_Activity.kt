@@ -194,6 +194,9 @@ class Animes_Info_Activity : AppCompatActivity() {
 
         // El link que llega en el Intent (notificación, acceso directo) manda sobre el que quedó guardado
         intent.getStringExtra("url")?.takeIf { it.isNotBlank() }?.let { url = it }
+        com.duwongsoftware.NyAnime.Utiles.VerEn.reiniciar()
+        // Si para este anime se eligió otra web, se abre esa
+        com.duwongsoftware.NyAnime.Utiles.Fuentes.WebPreferida.para(url)?.let { url = it.url }
         CargarCaps()
         ProgressBar.progress =25
         var ExtraInfoAnime = listOf<ExtraInfoAnime>()
@@ -229,6 +232,7 @@ class Animes_Info_Activity : AppCompatActivity() {
                 }
                 return@launch
             }
+            com.duwongsoftware.NyAnime.Utiles.VerEn.anime.value = com.duwongsoftware.NyAnime.Utiles.VerEn.Anime(fuente.id, url, ficha.titulo, ficha.imagen)
             fichaLista.complete(ficha)
             var Anime_Titulo = ficha.titulo
             val Anime_Sinopsis = ficha.sinopsis
@@ -272,6 +276,8 @@ class Animes_Info_Activity : AppCompatActivity() {
                     toggleButton.isVisible = ConfigGeneral.getBoolean("Notificaciones",true)
 
                 }
+                // En el diseño moderno cada botón tiene un círculo detrás: sin la campana quedaba vacío
+                if (Diseno.moderno) (toggleButton.parent as? View)?.isVisible = toggleButton.isVisible
 
                 TituloAnime.text = Anime_Titulo
                 info_anime.Sinopsis.text = Anime_Sinopsis
@@ -471,6 +477,7 @@ class Animes_Info_Activity : AppCompatActivity() {
         }
         totalEpisodios = eps.maxOfOrNull { it.numero } ?: 0 // el número del último, no cuántos hay
         EpisodiosActuales.guardar(Companion.url, episodios)
+        com.duwongsoftware.NyAnime.Utiles.VerEn.anime.let { a -> a.value = a.value?.copy(cuantos = episodios.size) }
         if (episodios.isEmpty()) {
             Toast.makeText(this, "Sin Episodios/Anime Nuevo", Toast.LENGTH_SHORT).show()
             return

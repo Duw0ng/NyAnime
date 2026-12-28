@@ -52,8 +52,8 @@ class RecyclerView_DiasEstreno(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val dia = dias[position]
         val elegido = position == seleccionado
-        val colorPrimario = ContextCompat.getColor(context, R.color.color_primary)
-        val colorFondo = ContextCompat.getColor(context, R.color.color_background_secondary)
+        val colorPrimario = com.duwongsoftware.NyAnime.Utiles.Tema.acento(context)
+        val colorFondo = com.duwongsoftware.NyAnime.Utiles.Tema.superficie(context)
         val colorTexto = ContextCompat.getColor(context, R.color.color_text_primary)
         val blanco = ContextCompat.getColor(context, R.color.white)
 
@@ -106,7 +106,7 @@ class RecyclerView_EstrenosModerno(
         val anime = lista[position]
         val sigue = anime in seguidos
         holder.titulo.text = if (sigue) "★ ${anime.Titulo}" else anime.Titulo
-        holder.card.strokeColor = ContextCompat.getColor(context, R.color.color_primary)
+        holder.card.strokeColor = com.duwongsoftware.NyAnime.Utiles.Tema.acento(context)
         holder.card.strokeWidth = if (sigue) (2 * context.resources.displayMetrics.density).toInt() else 0
         holder.episodio.text = anime.Episodio
         holder.hora.text = formatoHora.format(anime.timestamp)

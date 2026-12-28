@@ -50,7 +50,7 @@ fun AvisoActualizacion(visible: Boolean, modifier: Modifier) {
             Log.i("Actualizaciones", "No se pudo buscar: ${e.message ?: e}")
         }
     }
-    val n = EstadoActualizacion.nueva ?: return
+    val n = EstadoActualizacion.nueva ?: return AvisoExtensiones(visible, modifier)
     if (!visible || EstadoActualizacion.cartelCerrado || remember(n) { Actualizaciones.omitida(n.version) }) return
     Column(
         modifier.padding(24.dp).width(420.dp).clip(RoundedCornerShape(14.dp)).background(Colores.superficie2).padding(18.dp)
@@ -75,6 +75,35 @@ fun AvisoActualizacion(visible: Boolean, modifier: Modifier) {
     }
 }
 
+/** Cartel de extensiones nuevas: se actualizan acá mismo, sin bajar el instalador. */
+@Composable
+private fun AvisoExtensiones(visible: Boolean, modifier: Modifier) {
+    val lista = Actualizaciones.extensiones
+    var cerrado by remember(lista) { mutableStateOf(false) }
+    var trabajando by remember { mutableStateOf(false) }
+    var resultado by remember { mutableStateOf<String?>(null) }
+    val alcance = rememberCoroutineScope()
+    LaunchedEffect(resultado) { if (resultado != null) { delay(6_000); resultado = null } }
+    if (!visible || (resultado == null && (lista.isEmpty() || cerrado))) return
+    Column(modifier.padding(24.dp).width(420.dp).clip(RoundedCornerShape(14.dp)).background(Colores.superficie2).padding(18.dp)) {
+        resultado?.let { Text(it, fontWeight = FontWeight.SemiBold); return@Column }
+        Text(if (lista.size == 1) "Hay una versión nueva de ${lista[0].nombre}" else "Hay ${lista.size} extensiones para actualizar", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(lista.joinToString(" · ") { "${it.nombre} ${it.actual} → ${it.version}" }, color = Colores.textoSuave, fontSize = 13.sp)
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Button(enabled = !trabajando, onClick = {
+                trabajando = true
+                alcance.launch {
+                    resultado = withContext(Dispatchers.IO) { Actualizaciones.actualizarExtensiones() }
+                    trabajando = false
+                }
+            }) { Text(if (trabajando) "Actualizando…" else "Actualizar") }
+            Spacer(Modifier.width(6.dp))
+            TextButton(onClick = { cerrado = true }) { Text("Después") }
+        }
+    }
+}
+
 /** En Ajustes: buscar ahora y ver el resultado siempre. */
 @Composable
 fun BuscarActualizaciones() {
@@ -90,7 +119,7 @@ fun BuscarActualizaciones() {
                 try {
                     val r = withContext(Dispatchers.IO) { Actualizaciones.buscar() }
                     EstadoActualizacion.nueva = r
-                    if (r == null) mensaje = "Tenés la última versión"
+                    if (r == null) mensaje = if (Actualizaciones.extensiones.isEmpty()) "Tenés la última versión" else "La app está al día. Hay extensiones para actualizar"
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -105,5 +134,12 @@ fun BuscarActualizaciones() {
             Button(onClick = { abrirEnNavegador(n.url) }) { Text("Descargar ${n.version}") }
             TextButton(onClick = { abrirEnNavegador(Actualizaciones.PAGINA) }) { Text("Ver en GitHub") }
         } else mensaje?.let { Text(it, color = Colores.textoSuave, fontSize = 14.sp) }
+        if (Actualizaciones.extensiones.isNotEmpty()) {
+            Spacer(Modifier.width(12.dp))
+            Button(enabled = !buscando, onClick = {
+                buscando = true
+                alcance.launch { mensaje = withContext(Dispatchers.IO) { Actualizaciones.actualizarExtensiones() }; buscando = false }
+            }) { Text("Actualizar ${Actualizaciones.extensiones.joinToString { it.nombre }}") }
+        }
     }
 }

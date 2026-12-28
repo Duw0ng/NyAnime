@@ -3,7 +3,9 @@ package com.duwongsoftware.NyAnime.Fragmentos
 import com.duwongsoftware.NyAnime.Clases.Persistencia.Historial.HistorialEntity
 import com.duwongsoftware.NyAnime.Actividades.Animes_Info_Activity
 import com.duwongsoftware.NyAnime.Actividades.VideoExtractor
+import com.duwongsoftware.NyAnime.Utiles.Fuentes.EstadoWebs
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes
+import com.duwongsoftware.nyanime.api.EstadoWeb
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import android.os.Bundle
 import android.util.Log
@@ -48,8 +50,10 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 class HomeFragment : Fragment() {
 
@@ -106,8 +110,9 @@ class HomeFragment : Fragment() {
             if (horario.isEmpty() && destacados.isEmpty() && recientes.isEmpty()) {
                 // Sin internet o con la web caída: antes la app se cerraba, ahora avisa
                 withContext(Dispatchers.Main) {
-                    context?.let { Toast.makeText(it, "No se pudo conectar con ${fuente.nombre}. Revisá tu conexión.", Toast.LENGTH_LONG).show() }
+                    context?.let { Toast.makeText(it, "No se pudo cargar ${fuente.nombre}. Averiguando qué pasa…", Toast.LENGTH_LONG).show() }
                 }
+                explicarFalla(fuente)
             }
             Lista_Programados = horario.map { e ->
                 Animes_Programados().apply {
@@ -140,6 +145,30 @@ class HomeFragment : Fragment() {
 
         // Secciones nuevas (solo existen en el diseño moderno)
         if (view.findViewById<View>(R.id.SeccionParaVos) != null) iniciarSeccionesPersonales(view)
+    }
+
+    /** Prueba la web en segundo plano y cuenta qué le pasa: si es la conexión, la web o la extensión. */
+    private fun explicarFalla(fuente: com.duwongsoftware.nyanime.api.Fuente) {
+        val antes = EstadoWebs.estados.value[fuente.id]
+        EstadoWebs.sospecha(fuente)
+        lifecycleScope.launch {
+            // Si se probó hace poco, sirve ese resultado
+            val d = EstadoWebs.problema(fuente.id) ?: withTimeoutOrNull(120_000) {
+                EstadoWebs.estados.first { it[fuente.id] != null && it[fuente.id] !== antes }[fuente.id]
+            } ?: return@launch
+            val actividad = activity as? androidx.appcompat.app.AppCompatActivity ?: return@launch
+            if (actividad.isFinishing || d.estado == EstadoWeb.ANDA) return@launch
+            androidx.appcompat.app.AlertDialog.Builder(actividad, R.style.CustomAlertDialogStyle)
+                .setTitle(fuente.nombre)
+                .setMessage(d.explicacion(fuente.nombre))
+                .setPositiveButton("Aceptar", null)
+                .setNeutralButton("Elegir otra web") { _, _ ->
+                    startActivity(android.content.Intent(actividad, com.duwongsoftware.NyAnime.Actividades.Ajustes.ExtensionesActivity::class.java))
+                }
+                .show()
+            if (d.estado == EstadoWeb.CAMBIO) com.duwongsoftware.NyAnime.Utiles.Actualizaciones.revisarExtension(actividad,
+                com.duwongsoftware.NyAnime.Utiles.Fuentes.Extensiones.instaladas.firstOrNull { e -> e.fuentes.any { it.id == fuente.id } }?.paquete)
+        }
     }
 
     // ======================================================================
@@ -270,6 +299,9 @@ class HomeFragment : Fragment() {
                                     alTocar = { verEpisodio(nombre, h.url, cap, h.CapMax, nuevo = false) })
                             }
                         }
+                        // El mismo anime visto en dos webs va una sola vez: lo último que se vio
+                        .distinctBy { t -> if (t.url.isBlank()) t.titulo else com.duwongsoftware.NyAnime.Utiles.Fuentes.WebPreferida.clave(t.url) }
+                        .let { l -> com.duwongsoftware.nyanime.sugerir.Titulos.sinRepetir(l) { it.titulo } }
                 } catch (e: Exception) {
                     Log.e("Inicio", "No se pudo leer el historial", e)
                     emptyList()
@@ -360,8 +392,8 @@ class HomeFragment : Fragment() {
         lista.forEach { slug ->
             grupo.addView(Chip(requireContext()).apply {
                 text = Catalogo.nombreGenero(slug)
-                chipBackgroundColor = ContextCompat.getColorStateList(context,
-                    if (slug in favoritos) R.color.color_primary else R.color.color_background_secondary)
+                chipBackgroundColor = android.content.res.ColorStateList.valueOf(
+                    if (slug in favoritos) com.duwongsoftware.NyAnime.Utiles.Tema.acento(context) else com.duwongsoftware.NyAnime.Utiles.Tema.superficie(context))
                 setTextColor(ContextCompat.getColor(context, if (slug in favoritos) R.color.white else R.color.color_text_primary))
                 chipStrokeWidth = 0f
                 setOnClickListener { abrirExplorar(slug) }

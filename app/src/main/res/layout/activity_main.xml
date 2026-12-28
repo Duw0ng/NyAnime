@@ -16,7 +16,7 @@
         android:id="@+id/tab_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/color_background_secondary"
+        android:background="?attr/nySuperficie"
         app:tabMaxWidth="0dp"
         app:tabTextColor="@color/white"
         app:tabSelectedTextColor="#aa5500"

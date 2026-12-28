@@ -14,5 +14,8 @@
         <item name="android:windowLightNavigationBar">false</item>
         <item name="colorTertiary">#16171E</item>
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+        <item name="nyAcento">@color/color_primary</item>
+        <item name="nyFondo">@color/color_background_primary</item>
+        <item name="nySuperficie">@color/color_background_secondary</item>
     </style>
 </resources>

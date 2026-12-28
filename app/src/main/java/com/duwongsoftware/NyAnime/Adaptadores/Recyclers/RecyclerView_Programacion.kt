@@ -40,6 +40,8 @@ class RecyclerView_Programacion(var context : Context, var list : List<Animes_Pr
 
         holder.Titulo.text = list[position].Titulo
         holder.Episodio.text = list[position].Episodio
+        // Algunas webs no lo dicen: sin texto quedaba una pastilla vacía
+        holder.Episodio.visibility = if (list[position].Episodio.isBlank()) View.GONE else View.VISIBLE
         holder.Fecha.text = list[position].Estreno
         // En el diseño moderno la fecha es una pastilla: si viene vacía, se oculta
         if (Diseno.moderno) holder.Fecha.visibility = if (list[position].Estreno.isBlank()) View.GONE else View.VISIBLE

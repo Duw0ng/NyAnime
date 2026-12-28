@@ -13,7 +13,12 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.duwongsoftware.NyAnime.Adaptadores.Recyclers.RecyclerView_Capitulos_Anime
+import com.duwongsoftware.NyAnime.Clases.Anime_Episodes
+import com.duwongsoftware.NyAnime.Utiles.EpisodiosVistos
+import com.duwongsoftware.NyAnime.Utiles.Fuentes.EpisodiosActuales
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes
+import com.duwongsoftware.NyAnime.Utiles.Fuentes.WebPreferida
 import com.duwongsoftware.NyAnime.Utiles.IndiceAnimes
 import com.duwongsoftware.NyAnime.Utiles.IndiceGeneros
 import com.duwongsoftware.NyAnime.Utiles.PerfilUsuario
@@ -43,6 +48,7 @@ class QueMiroActivity : AppCompatActivity() {
     private var salieron: Set<String> = emptySet()
     private var actual: Propuesta? = null
     private var buscando = true
+    private var abriendo = false
 
     private lateinit var tiempos: LinearLayout
     private lateinit var generos: LinearLayout
@@ -204,6 +210,34 @@ class QueMiroActivity : AppCompatActivity() {
         }
     }
 
+    private fun abrirFicha(p: Propuesta) {
+        Animes_Info_Activity.url = p.url
+        Animes_Info_Activity.TituloSecundario = p.titulo
+        startActivity(Intent(this, Animes_Info_Activity::class.java))
+    }
+
+    /** Directo al episodio que toca. Si no se pueden traer los episodios, se abre la ficha. */
+    private fun ver(p: Propuesta) {
+        if (abriendo) return
+        abriendo = true
+        mostrar()
+        lifecycleScope.launch {
+            val ficha = WebPreferida.para(p.url)?.url ?: p.url
+            val lista = pedir { Fuentes.paraFicha(ficha)?.episodios(ficha).orEmpty() }.sortedBy { it.numero }
+            abriendo = false
+            mostrar()
+            if (lista.isEmpty()) return@launch abrirFicha(p)
+            // Empezado: el que quedó a medias o el siguiente. Si no, el primero sin ver
+            val vistos = EpisodiosVistos.vistos(this@QueMiroActivity, ficha, p.titulo)
+            val ep = lista.firstOrNull { p.origen == Origen.SEGUIR && it.numero == p.episodio } ?: lista.firstOrNull { it.numero !in vistos } ?: lista.first()
+            val todos = lista.map { e ->
+                Anime_Episodes().apply { Link = e.urlEpisodio; Cap = "Capitulo ${e.numero}"; img = p.imagen; Titulo_Anime = p.titulo; url = ficha }
+            }
+            EpisodiosActuales.guardar(ficha, todos)
+            RecyclerView_Capitulos_Anime(this@QueMiroActivity, todos, lista.last().numero).ver(todos[lista.indexOf(ep)])
+        }
+    }
+
     private fun cambio() {
         armarOpciones()
         salieron = emptySet()
@@ -251,11 +285,8 @@ class QueMiroActivity : AppCompatActivity() {
                 addView(EstiloSala.boton(c, texto, lleno = lleno, alTocar = alTocar), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 espacio(10)
             }
-            boton(if (p.origen == Origen.SEGUIR) "Seguir viéndolo" else "Verlo", true) {
-                Animes_Info_Activity.url = p.url
-                Animes_Info_Activity.TituloSecundario = p.titulo
-                startActivity(Intent(c, Animes_Info_Activity::class.java))
-            }
+            boton(if (abriendo) "Abriendo…" else if (p.origen == Origen.SEGUIR) "▶ Seguir viéndolo" else "▶ Verlo", true) { ver(p) }
+            boton("Ver la ficha", false) { abrirFicha(p) }
             boton("🎲 Otra", false) { otra() }
             if (p.origen == Origen.NUEVO) {
                 val guardado = Listas.PARA_VER in listas.de(p.url)
