@@ -4,8 +4,10 @@
 
 # NyAnime
 
-**Anime en español para Android y Windows, armado con extensiones.**
-Latino, castellano y subtitulado · Salas para ver juntos · Transmisión a la TV · Seguimiento en AniList y MyAnimeList
+**App de anime para Android y Windows, armada con extensiones.**
+Salas para ver juntos · Transmisión a la TV · Celular y PC sincronizados · Seguimiento en AniList y MyAnimeList
+
+**Español** · [English](README.en.md)
 
 <br />
 
@@ -158,7 +160,11 @@ La lista completa, con las teclas del reproductor, está en [`NOVEDADES-1.2.0.tx
 
 La versión de Windows trae las cinco que están listas.
 
+Por ahora son todas de webs en español, pero **cualquiera puede crear una para una web en cualquier idioma**.
+
 ## 🔧 Crear una extensión
+
+> 🌎 **In English:** [Creating an extension](docs/EXTENSIONS.md)
 
 Una extensión es un módulo chico que implementa la interfaz `Fuente` de [`fuente-api`](fuente-api/):
 
@@ -167,6 +173,7 @@ object FuenteMiWeb : Fuente {
     override val id = "miweb"
     override val nombre = "Mi Web"
     override val dominio = "miweb.com"
+    override val idioma = "es"      // el idioma del contenido: "es", "en", "pt"…
 
     override fun buscar(texto: String): List<ResultadoBusqueda> = TODO()
     override fun ficha(urlAnime: String): FichaAnime = TODO()

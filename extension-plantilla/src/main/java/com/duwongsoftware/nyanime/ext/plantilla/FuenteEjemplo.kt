@@ -8,6 +8,8 @@ import com.duwongsoftware.nyanime.api.ResultadoBusqueda
 import java.net.URLEncoder
 
 /**
+ * English guide, with a full example and a glossary: docs/EXTENSIONS.md
+ *
  * PLANTILLA de fuente para una extensión. Todo lo marcado TODO depende de la web.
  *
  *  1. Completá id, nombre y dominio.
@@ -24,6 +26,7 @@ object FuenteEjemplo : Fuente {
     override val id = "plantilla"          // TODO: id corto, fijo y único, sin espacios
     override val nombre = "Plantilla"      // TODO: nombre visible
     override val dominio = "ejemplo.com"   // TODO: dominio de la web
+    override val idioma = "es"             // TODO: idioma del contenido ("es", "en", "pt"...)
 
     override fun buscar(texto: String): List<ResultadoBusqueda> {
         val url = "https://$dominio/buscar?q=" + URLEncoder.encode(texto, "UTF-8") // TODO: URL de búsqueda
