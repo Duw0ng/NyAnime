@@ -252,22 +252,6 @@ Queda guardado en su celular: el APK no lleva el de nadie. AniList trae uno por 
 
 </details>
 
-<details>
-<summary><b>🚀 Publicar una versión</b></summary>
-
-1. Subí `versionCode` / `versionName` en `app/build.gradle` (y `version` en las extensiones que cambiaste).
-2. Compilá con **Build → Assemble Project**. Para Windows, subí `versionApp` en `escritorio/app/build.gradle.kts` y armá el instalador con `escritorio/instalador.bat`.
-3. Armá los archivos del release:
-   ```bash
-   python herramientas/generar_release.py "Qué hay de nuevo"
-   ```
-   Deja en `release/` los APK con nombres claros, el instalador de Windows (si está armado) y el `index.json` que leen las apps.
-4. En GitHub: **Releases → Draft a new release**, etiqueta = `versionName`, y subí todo lo de `release/`.
-
-> ⚠️ Los APK tienen que estar firmados con la **misma clave** que la versión instalada; si no, Android no deja actualizar.
-
-</details>
-
 ## 📜 Aviso
 
 NyAnime **no aloja ni distribuye ningún video**. Solo muestra lo que publican webs de terceros a través de extensiones
