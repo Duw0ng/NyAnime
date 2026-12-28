@@ -337,7 +337,7 @@ object SesionTransmision {
         if (video === v) guardarProgreso() else {
             val ep = v.episodios.getOrNull(v.indice) ?: return
             if (v.urlAnime.isBlank()) return
-            Biblioteca.registrar(EntradaHistorial(v.urlAnime, v.nombreAnime, v.imagenAnime, ep.urlEpisodio, ep.numero, v.posicionMs, 0))
+            Biblioteca.registrar(EntradaHistorial(v.urlAnime, v.nombreAnime, v.imagenAnime, ep.urlEpisodio, ep.numero, v.posicionMs, 0, total = v.episodios.size))
         }
     }
 
@@ -348,9 +348,9 @@ object SesionTransmision {
         if (v.urlAnime.isBlank()) return
         val dur = duracionTele
         val pos = if (terminado && dur > 0) dur else posicionTele
-        Biblioteca.registrar(EntradaHistorial(v.urlAnime, v.nombreAnime, v.imagenAnime, ep.urlEpisodio, ep.numero, pos, dur))
+        Biblioteca.registrar(EntradaHistorial(v.urlAnime, v.nombreAnime, v.imagenAnime, ep.urlEpisodio, ep.numero, pos, dur, total = v.episodios.size))
         if (terminado || (dur > 0 && pos >= dur * 0.85)) {
-            if (ep.numero !in Biblioteca.vistos(v.urlAnime)) Biblioteca.marcar(v.urlAnime, listOf(ep.numero), true)
+            if (ep.numero !in Biblioteca.vistos(v.urlAnime)) Biblioteca.marcar(v.urlAnime, listOf(ep.numero), true, v.nombreAnime)
         }
     }
 

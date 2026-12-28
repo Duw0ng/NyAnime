@@ -39,11 +39,15 @@ class RoomInicio : Application() {
 
         com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes.iniciar(this)
         com.duwongsoftware.NyAnime.Utiles.Salas.SalaAndroid.iniciar(this)
+        com.duwongsoftware.nyanime.salas.Sincronizador.registro = { android.util.Log.i("Sala", it) }
         com.duwongsoftware.NyAnime.Utiles.Extractores.ServidorPreferido.iniciar(this)
 
         // Navegador interno que la app le presta a las extensiones (para páginas armadas con JavaScript)
         com.duwongsoftware.nyanime.api.Herramientas.navegador =
             com.duwongsoftware.NyAnime.Utiles.Fuentes.NavegadorWebView(this)
+
+        // Sincronización con la PC: al abrir la app, al terminar un episodio y al salir
+        com.duwongsoftware.NyAnime.Utiles.SincroAndroid.iniciar(this)
 
         // Extensiones de fuentes (APKs aparte): se cargan en segundo plano para no demorar el inicio
         appScope.launch { com.duwongsoftware.NyAnime.Utiles.Fuentes.Extensiones.cargar(this@RoomInicio) }

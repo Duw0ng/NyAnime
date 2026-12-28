@@ -30,8 +30,19 @@ import com.duwongsoftware.nyanime.api.EpisodioFuente
 import com.duwongsoftware.nyanime.api.FichaAnime
 import com.duwongsoftware.nyanime.escritorio.nucleo.AnimeGuardado
 import com.duwongsoftware.nyanime.escritorio.nucleo.Biblioteca
+import com.duwongsoftware.nyanime.escritorio.nucleo.CuentasGuardadas
+import com.duwongsoftware.nyanime.escritorio.nucleo.Descargas
 import com.duwongsoftware.nyanime.escritorio.nucleo.Fuentes
+import com.duwongsoftware.nyanime.escritorio.nucleo.OtraWeb
+import com.duwongsoftware.nyanime.escritorio.nucleo.Recomendaciones
+import com.duwongsoftware.nyanime.escritorio.nucleo.Seguimiento
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PantallaFicha(p: Pantalla.Ficha) {
     val nav = LocalNav.current
@@ -55,6 +66,11 @@ fun PantallaFicha(p: Pantalla.Ficha) {
     val imagen = datos?.imagen?.ifBlank { null } ?: p.imagen
     val lista = (episodios as? Carga.Listo)?.valor.orEmpty()
 
+    // Los géneros sirven para recomendar
+    LaunchedEffect(datos) {
+        if (datos != null) withContext(Dispatchers.IO) { Recomendaciones.anotar(p.url, datos.generos, datos.relacionados) }
+    }
+
     fun reproducir(indice: Int) {
         if (indice !in lista.indices) return
         nav.ir(Pantalla.Reproducir(fuente.id, p.url, titulo, imagen, lista, indice))
@@ -65,7 +81,7 @@ fun PantallaFicha(p: Pantalla.Ficha) {
         // Fondo con la portada borrosa
         ImagenRemota(imagen, Modifier.fillMaxWidth().height(420.dp).blur(40.dp))
         Box(Modifier.fillMaxWidth().height(420.dp).background(
-            Brush.verticalGradient(listOf(Color(0x990E1015), Colores.fondo))
+            Brush.verticalGradient(listOf(Colores.fondo.copy(alpha = 0.6f), Colores.fondo))
         ))
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(32.dp)) {
             Row {
@@ -74,7 +90,7 @@ fun PantallaFicha(p: Pantalla.Ficha) {
                 Column(Modifier.weight(1f)) {
                     Text(titulo, fontSize = 32.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
                     Spacer(Modifier.height(6.dp))
-                    Text(fuente.nombre, color = Colores.naranja, fontSize = 14.sp)
+                    VerEn(fuente, p.url, titulo, imagen, lista.size)
                     Spacer(Modifier.height(14.dp))
                     when (val f = ficha) {
                         is Carga.Cargando -> Cargando(Modifier.width(80.dp))
@@ -82,7 +98,7 @@ fun PantallaFicha(p: Pantalla.Ficha) {
                         is Carga.Listo -> DatosFicha(f.valor)
                     }
                     Spacer(Modifier.height(18.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    FlowRow(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val indiceSeguir = historial?.let { h -> lista.indexOfFirst { it.urlEpisodio == h.urlEpisodio } }?.takeIf { it >= 0 }
                         val siguienteSinVer = lista.indexOfFirst { it.numero !in vistos }.takeIf { it >= 0 } ?: 0
                         val indice = indiceSeguir ?: siguienteSinVer
@@ -111,6 +127,33 @@ fun PantallaFicha(p: Pantalla.Ficha) {
                             Spacer(Modifier.width(6.dp))
                             Text(if (favorito) "En favoritos" else "Agregar a favoritos")
                         }
+                        Spacer(Modifier.width(12.dp))
+                        BotonListas(p.url, titulo, imagen)
+                        Spacer(Modifier.width(12.dp))
+                        BotonAviso(p.url, titulo, imagen, if (episodios is Carga.Listo) lista.maxOfOrNull { it.numero } ?: 0 else null)
+                        if (SalaActiva.activa && lista.isNotEmpty()) {
+                            Spacer(Modifier.width(12.dp))
+                            OutlinedButton(
+                                onClick = { SalaActiva.proponer(SalaActiva.medioDe(fuente, p.url, titulo, imagen, lista[indice])) },
+                                modifier = Modifier.height(48.dp)
+                            ) {
+                                Icon(Icons.Filled.HowToVote, null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Proponer en la sala")
+                            }
+                        }
+                        // Solo si hay una cuenta de AniList o MyAnimeList conectada
+                        val cambiosCuentas by CuentasGuardadas.cambios.collectAsState()
+                        if (titulo.isNotBlank() && remember(cambiosCuentas) { Seguimiento.conectados().isNotEmpty() }) {
+                            var seguimiento by remember { mutableStateOf(false) }
+                            Spacer(Modifier.width(12.dp))
+                            OutlinedButton(onClick = { seguimiento = true }, modifier = Modifier.height(48.dp)) {
+                                Icon(Icons.Filled.Sync, null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Seguimiento")
+                            }
+                            if (seguimiento) DialogoSeguimiento(p.url, titulo) { seguimiento = false }
+                        }
                     }
                 }
             }
@@ -118,10 +161,16 @@ fun PantallaFicha(p: Pantalla.Ficha) {
 
             when (val e = episodios) {
                 is Carga.Cargando -> Cargando(texto = "Buscando episodios…")
-                is Carga.Error -> MensajeError("No se pudieron cargar los episodios: ${e.mensaje}") { recarga++ }
-                is Carga.Listo -> ListaEpisodios(e.valor, vistos, historial?.urlEpisodio, p.url, ::reproducir,
+                is Carga.Error -> {
+                    MensajeError("No se pudieron cargar los episodios: ${e.mensaje}") { recarga++ }
+                    BuscarEnOtraWeb(fuente, p.url, titulo)
+                }
+                is Carga.Listo -> ListaEpisodios(e.valor, vistos, historial?.urlEpisodio, p.url, titulo, ::reproducir,
+                    alDescargar = { eps -> Descargas.agregar(fuente.id, p.url, titulo, imagen, eps) },
                     alEncolar = if (SalaActiva.activa) { i -> SalaActiva.agregarACola(SalaActiva.medioDe(fuente, p.url, titulo, imagen, e.valor[i])) } else null)
             }
+
+            if (datos != null) OrdenSaga(fuente, p.url, titulo, datos.relacionados)
 
             datos?.relacionados?.takeIf { it.isNotEmpty() }?.let { rel ->
                 Spacer(Modifier.height(32.dp))
@@ -182,18 +231,23 @@ private fun ListaEpisodios(
     vistos: Set<Int>,
     ultimo: String?,
     urlAnime: String,
+    titulo: String,
     reproducir: (Int) -> Unit,
+    alDescargar: (List<EpisodioFuente>) -> Unit,
     alEncolar: ((Int) -> Unit)? = null
 ) {
     var descendente by remember { mutableStateOf(false) }
     var filtro by remember { mutableStateOf("") }
+    val todas by Descargas.lista.collectAsState()
+    val descargas = remember(todas, urlAnime) { todas.filter { it.urlAnime == urlAnime }.associateBy { it.urlEpisodio } }
     TituloSeccion("Episodios (${lista.size})") {
         OutlinedTextField(
             filtro, { filtro = it.filter(Char::isDigit) }, placeholder = { Text("Nº") }, singleLine = true,
             modifier = Modifier.width(110.dp).height(52.dp)
         )
         Spacer(Modifier.width(8.dp))
-        TextButton(onClick = { Biblioteca.marcar(urlAnime, lista.map { it.numero }, vistos.size < lista.size) }) {
+        MenuDescargar(lista, vistos, descargas, alDescargar)
+        TextButton(onClick = { Biblioteca.marcar(urlAnime, lista.map { it.numero }, vistos.size < lista.size, titulo) }) {
             Text(if (vistos.size < lista.size) "Marcar todos vistos" else "Desmarcar todos")
         }
         IconButton(onClick = { descendente = !descendente }) {
@@ -208,7 +262,7 @@ private fun ListaEpisodios(
             val visto = ep.numero in vistos
             val esUltimo = ep.urlEpisodio == ultimo
             Row(
-                Modifier.width(if (alEncolar != null) 260.dp else 220.dp).clip(RoundedCornerShape(10.dp))
+                Modifier.width(if (alEncolar != null) 300.dp else 260.dp).clip(RoundedCornerShape(10.dp))
                     .background(if (esUltimo) Colores.naranja.copy(alpha = 0.18f) else Colores.superficie)
                     .clickable { reproducir(i) }.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -223,12 +277,50 @@ private fun ListaEpisodios(
                 if (alEncolar != null) IconButton(onClick = { alEncolar(i) }) {
                     Icon(Icons.Filled.PlaylistAdd, "Agregar a la cola de la sala", tint = Colores.naranja, modifier = Modifier.size(20.dp))
                 }
-                IconButton(onClick = { Biblioteca.marcar(urlAnime, listOf(ep.numero), !visto) }) {
+                BotonDescarga(descargas[ep.urlEpisodio]) { alDescargar(listOf(ep)) }
+                IconButton(onClick = { Biblioteca.marcar(urlAnime, listOf(ep.numero), !visto, titulo) }) {
                     Icon(if (visto) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
                         if (visto) "Visto" else "Sin ver", tint = if (visto) Colores.verde else Colores.textoSuave,
                         modifier = Modifier.size(20.dp))
                 }
             }
         }
+    }
+}
+
+
+/** La web no anda: ofrece abrir el mismo anime en otra, con los episodios vistos ya marcados. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BuscarEnOtraWeb(fuente: com.duwongsoftware.nyanime.api.Fuente, url: String, titulo: String) {
+    if (titulo.isBlank() || OtraWeb.otras(fuente).isEmpty()) return
+    val nav = LocalNav.current
+    val resultado by rememberCarga(url, titulo) {
+        coroutineScope {
+            OtraWeb.otras(fuente).map { f ->
+                async(Dispatchers.IO) { runCatching { OtraWeb.buscar(f, url, titulo, 0) }.getOrNull() }
+            }.awaitAll().filterNotNull()
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    when (val r = resultado) {
+        is Carga.Cargando -> Cargando(texto = "Buscando $titulo en tus otras webs…")
+        is Carga.Error -> {}
+        is Carga.Listo ->
+            if (r.valor.isEmpty()) Text("Tampoco se encontró en tus otras webs.", color = Colores.textoSuave)
+            else {
+                Text("Está en otras webs:", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    r.valor.forEach { e ->
+                        Button(onClick = {
+                            // Sin título no se anota en AniList / MyAnimeList: esos episodios ya estaban
+                            val vistos = Biblioteca.vistos(url)
+                            if (vistos.isNotEmpty()) Biblioteca.marcar(e.urlAnime, vistos, true)
+                            nav.ir(Pantalla.Ficha(e.urlAnime, e.titulo, e.imagen, directa = true))
+                        }) { Text("${e.fuente.nombre} · ${e.episodios.size} episodios") }
+                    }
+                }
+            }
     }
 }

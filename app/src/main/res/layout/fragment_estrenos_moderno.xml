@@ -71,6 +71,17 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/SoloLoQueSigo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:paddingVertical="8dp"
+            android:text="☆ Solo lo que sigo"
+            android:textColor="@color/color_text_primary"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/CantidadDia"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

@@ -51,6 +51,16 @@ class FlujoHls private constructor(
         get() = codec?.lowercase()?.split(',')?.map { it.trim() }
             ?.any { c -> listOf("av01", "hvc1", "hev1", "vp09", "vp9", "dvh1", "dvhe").any { c.startsWith(it) } } ?: false
 
+    /** true si la lista trae el audio en otra lista aparte: juntando solo las partes de video quedaría mudo. */
+    var audioAparte: Boolean = false
+        private set
+
+    /** La parte de inicio (#EXT-X-MAP), si tiene. Para las descargas. */
+    fun leerInicio(): ByteArray? = inicio?.let { url -> pedir(url, inicioRango).use { it.readBytes() } }
+
+    /** Una parte entera, descifrada y limpia. Para las descargas. */
+    fun leerParte(i: Int): ByteArray = abrirSegmento(segmentos[i]).use { it.readBytes() }
+
     /** Mira el comienzo del video (la parte de inicio del fMP4) para saber el códec. */
     internal fun detectarCodec(desdeLista: String?) {
         codec = desdeLista
@@ -132,6 +142,7 @@ class FlujoHls private constructor(
         fun preparar(url: String, encabezados: Map<String, String>): FlujoHls {
             var (texto, base) = bajarTexto(url, encabezados)
             var codecs: String? = null
+            val conAudioAparte = Regex("#EXT-X-MEDIA:[^\n]*TYPE=AUDIO[^\n]*URI=").containsMatchIn(texto)
             if (texto.contains("#EXT-X-STREAM-INF")) {
                 codecs = Regex("""CODECS="([^"]+)"""").find(texto)?.groupValues?.get(1)
                 val variante = elegirVariante(texto, base) ?: throw IOException("La lista no tiene calidades")
@@ -141,6 +152,7 @@ class FlujoHls private constructor(
             if (!texto.trimStart().startsWith("#EXTM3U")) throw IOException("El servidor no devolvió una lista HLS")
             return interpretar(texto, base, encabezados).also {
                 if (it.segmentos.isEmpty()) throw IOException("La lista HLS está vacía")
+                it.audioAparte = conAudioAparte
                 it.detectarCodec(codecs)
                 Log.i(TAG, "HLS ${if (it.fmp4) "fMP4" else "TS"}, códec ${it.codec ?: "desconocido"}, ${it.segmentos.size} partes")
             }

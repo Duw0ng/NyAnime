@@ -9,6 +9,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,8 +22,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.duwongsoftware.nyanime.api.EmisionProgramada
+import com.duwongsoftware.nyanime.api.ResultadoBusqueda
 import com.duwongsoftware.nyanime.escritorio.nucleo.Biblioteca
+import com.duwongsoftware.nyanime.escritorio.nucleo.CopiaInicio
 import com.duwongsoftware.nyanime.escritorio.nucleo.Fuentes
+import com.duwongsoftware.nyanime.escritorio.nucleo.UltimoInicio
+import com.duwongsoftware.nyanime.escritorio.nucleo.WebPreferida
 
 @Composable
 fun PantallaInicio() {
@@ -30,12 +36,18 @@ fun PantallaInicio() {
     var recarga by remember { mutableStateOf(0) }
     val f = fuente ?: return SinExtensiones()
 
-    val recientes by rememberCarga(f.id, recarga) { f.recientes() }
-    val destacados by rememberCarga(f.id, recarga) { f.destacados() }
-    val populares by rememberCarga(f.id, recarga) { f.populares(1) }
-    val horario by rememberCarga(f.id, recarga) { f.horario() }
+    val copia = UltimoInicio.copia
+    @Composable
+    fun animes(seccion: String, pedir: () -> List<ResultadoBusqueda>) =
+        rememberSeccion(f.id, recarga, { copia.animes(f.id, seccion) }, { copia.guardarAnimes(f.id, seccion, it) }, pedir)
+    val recientes by animes("recientes") { f.recientes() }
+    val destacados by animes("destacados") { f.destacados() }
+    val populares by animes("populares") { f.populares(1) }
+    val horario by rememberSeccion(f.id, recarga, { copia.horario(f.id) }, { copia.guardarHorario(f.id, it) }) { f.horario() }
+    // Si algo de lo que se ve es de antes, de cuándo es lo más viejo
+    val deAntes = listOf(recientes, destacados, populares, horario).mapNotNull { (it as? Carga.Listo<*>)?.deAntes }.minOrNull()
     val cambios by Biblioteca.cambios.collectAsState()
-    val seguir = remember(cambios) { Biblioteca.historial().take(15) }
+    val seguir = remember(cambios) { Biblioteca.historial().distinctBy { WebPreferida.clave(it.urlAnime) }.take(15) }
 
     val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
@@ -45,12 +57,29 @@ fun PantallaInicio() {
                     Text("Inicio", fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     Text("Lo último de ${f.nombre}", color = Colores.textoSuave)
                 }
+                OutlinedButton(onClick = { nav.ir(Pantalla.Estrenos) }) {
+                    Icon(Icons.Filled.CalendarMonth, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Estrenos")
+                }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { nav.ir(Pantalla.QueMiro) }) {
+                    Icon(Icons.Filled.Casino, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("¿Qué miro?")
+                }
+                Spacer(Modifier.width(8.dp))
                 IconButton(onClick = { recarga++ }) { Icon(Icons.Filled.Refresh, "Recargar") }
                 Spacer(Modifier.width(8.dp))
                 SelectorFuente(f) { fuente = it; Fuentes.elegirPrincipal(it) }
             }
             Spacer(Modifier.height(24.dp))
 
+            if (deAntes != null) MensajeError(
+                "${f.nombre} no responde. Algunas secciones son de ${CopiaInicio.hace(System.currentTimeMillis() - deAntes).let { if (it == "recién") "hace un momento" else it }}.",
+                Modifier.padding(bottom = 24.dp)
+            ) { recarga++ }
+            FilaEpisodiosNuevos()
             if (seguir.isNotEmpty()) {
                 FilaAnimes("Seguir viendo", Carga.Listo(seguir), clave = { it.urlAnime }) { h ->
                     TarjetaAnime(h.titulo, h.imagen, etiqueta = "Ep ${h.numero}", progreso = h.progreso) {
@@ -58,6 +87,7 @@ fun PantallaInicio() {
                     }
                 }
             }
+            FilasRecomendadas(f, recarga)
             FilaAnimes("Recién agregados", recientes, clave = { it.urlAnime }, reintentar = { recarga++ }) { a ->
                 TarjetaAnime(a.titulo, a.imagen, etiqueta = a.tipo.ifBlank { null }, subtitulo = a.estado) {
                     nav.ir(Pantalla.Ficha(a.urlAnime, a.titulo, a.imagen))

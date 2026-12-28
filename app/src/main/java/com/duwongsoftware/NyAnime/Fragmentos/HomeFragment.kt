@@ -150,6 +150,10 @@ class HomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        view?.findViewById<View>(R.id.BotonControlPC)?.let { b ->
+            b.isVisible = com.duwongsoftware.NyAnime.Actividades.ControlRemotoActivity.vinculado(requireContext())
+            b.setOnClickListener { startActivity(android.content.Intent(requireContext(), com.duwongsoftware.NyAnime.Actividades.ControlRemotoActivity::class.java)) }
+        }
         // Al volver de ver algo, las recomendaciones y "Continuar viendo" se actualizan
         if (!primeraVez && view?.findViewById<View>(R.id.SeccionParaVos) != null) {
             cargarContinuarViendo()
@@ -164,9 +168,17 @@ class HomeFragment : Fragment() {
             view.findViewById<RecyclerView>(id)?.layoutManager =
                 LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         }
+        view.findViewById<View>(R.id.BotonQueMiro)?.setOnClickListener {
+            startActivity(android.content.Intent(requireContext(), com.duwongsoftware.NyAnime.Actividades.QueMiroActivity::class.java))
+        }
         mostrarGeneros(emptyList())
         IndiceAnimes.preparar(requireContext())
         cargarContinuarViendo()
+
+        // Llegó algo de la PC: se actualiza "Continuar viendo"
+        viewLifecycleOwner.lifecycleScope.launch {
+            com.duwongsoftware.NyAnime.Utiles.SincroAndroid.recibidos.collect { if (it > 0) cargarContinuarViendo() }
+        }
 
         // Cuando el índice o los géneros cambian, se recalculan las recomendaciones
         viewLifecycleOwner.lifecycleScope.launch {

@@ -2,6 +2,7 @@ package com.duwongsoftware.nyanime.escritorio.transmision
 
 import android.util.Base64
 import android.util.Log
+import com.duwongsoftware.nyanime.escritorio.nucleo.Descargas
 import fi.iki.elonen.NanoHTTPD
 import java.io.BufferedInputStream
 import java.io.InputStream
@@ -121,12 +122,12 @@ object ServidorTransmision {
             probar(enlace.url)
             return enlace
         }
-        if (convertirSiempre && !local) {
+        if (convertirSiempre || local && descargaNecesitaConvertir(video, paraCast = false)) {
             return prepararConversion(UUID.randomUUID().toString().take(8), video, encabezados, false, null)
         }
         val url = urlPara(video, encabezados, false)
         probar(url)
-        return Enlace(url, "video/mp4", 0, false)
+        return Enlace(url, if (local) mimeLocal(video) else "video/mp4", if (local) Descargas.duracionDe(video) else 0, false)
     }
 
     /**
@@ -150,17 +151,31 @@ object ServidorTransmision {
             probar(url)
             return Enlace(url, "application/x-mpegurl", flujo.duracionMs, false, flujo, hlsFmp4 = flujo.fmp4)
         }
-        if (convertirSiempre && !local) return prepararConversion(UUID.randomUUID().toString().take(8), video, encabezados, false, null)
+        if (convertirSiempre || local && descargaNecesitaConvertir(video, paraCast = true)) {
+            return prepararConversion(UUID.randomUUID().toString().take(8), video, encabezados, false, null)
+        }
         val url = urlPara(video, encabezados, false)
         probar(url)
-        return Enlace(url, "video/mp4", 0, false)
+        return Enlace(url, "video/mp4", if (local) Descargas.duracionDe(video) else 0, false)
+    }
+
+    private fun mimeLocal(ruta: String) = if (ruta.substringBefore('?').endsWith(".ts", true)) "video/mp2t" else "video/mp4"
+
+    /** Un episodio descargado en AV1/HEVC/VP9 no lo reproduce casi ninguna tele; y el Chromecast tampoco abre los .ts. */
+    private fun descargaNecesitaConvertir(video: String, paraCast: Boolean): Boolean {
+        val archivo = if (video.startsWith("file:")) java.io.File(URI(video)) else java.io.File(video)
+        val nombre = archivo.name.lowercase()
+        if (nombre.endsWith(".ts")) return paraCast
+        if (nombre.endsWith(".mkv") || nombre.endsWith(".webm")) return true
+        val inicio = runCatching { archivo.inputStream().use { it.readNBytes(256 * 1024) } }.getOrDefault(ByteArray(0)).toString(Charsets.ISO_8859_1)
+        return listOf("av01", "hvc1", "hev1", "vp09", "dvh1", "dvhe").any { it in inicio }
     }
 
     /** El video lo convierte VLC (H.264 + AAC en .ts), para teles que no conocen el formato original. */
     private fun prepararConversion(token: String, video: String, encabezados: Map<String, String>, esHls: Boolean, flujo: FlujoHls?): Enlace {
         val base = base() ?: throw IllegalStateException("La PC no está conectada a una red local")
         if (!com.duwongsoftware.nyanime.escritorio.nucleo.VideoVlc.disponible) {
-            throw IllegalStateException("Para convertir el video hace falta VLC instalado en la PC")
+            throw IllegalStateException("No se pudo cargar el motor de VLC, que hace falta para convertir el video")
         }
         val local = com.duwongsoftware.nyanime.escritorio.nucleo.ProxyVideo.registrar(
             com.duwongsoftware.nyanime.escritorio.nucleo.VideoExtraido(video, encabezados, "TV", "tv", esHls)
@@ -168,7 +183,7 @@ object ServidorTransmision {
         conversiones[token] = local
         Log.i(TAG, "El video se convierte para la tele (códec ${flujo?.codec ?: "?"})")
         // Se prueba de verdad que VLC arranque la conversión antes de mandárselo a la tele
-        val enlace = Enlace("$base/t/$token/video.ts", "video/mp2t", flujo?.duracionMs ?: 0, true, flujo, convertido = true)
+        val enlace = Enlace("$base/t/$token/video.ts", "video/mp2t", flujo?.duracionMs ?: Descargas.duracionDe(video), true, flujo, convertido = true)
         probar(enlace.url)
         return enlace
     }
@@ -388,13 +403,13 @@ object ServidorTransmision {
             var saltar = desde
             while (saltar > 0) { val s = entrada.skip(saltar); if (s <= 0) break; saltar -= s }
             val largo = hasta - desde + 1
-            return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.PARTIAL_CONTENT, "video/mp4", entrada, largo).also {
+            return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.PARTIAL_CONTENT, mimeLocal(ruta), entrada, largo).also {
                 it.addHeader("Content-Range", "bytes $desde-$hasta/$total")
                 it.addHeader("Accept-Ranges", "bytes")
                 agregarDlna(it)
             }
         }
-        return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, "video/mp4", entrada, total).also {
+        return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, mimeLocal(ruta), entrada, total).also {
             it.addHeader("Accept-Ranges", "bytes")
             agregarDlna(it)
         }

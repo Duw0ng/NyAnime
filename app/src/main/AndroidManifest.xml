@@ -54,6 +54,26 @@
                 android:name="android.app.lib_name"
                 android:value="" />
         </activity>
+        <activity
+            android:name=".Actividades.Ajustes.SincroActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".Actividades.Ajustes.EstadisticasActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".Actividades.QueMiroActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".Actividades.SagaActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".Actividades.ControlRemotoActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
         <!-- Salas ("ver juntos"): también abre los links de invitación nyanime://sala/CODIGO -->
         <activity
             android:name=".Actividades.SalasActivity"

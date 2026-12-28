@@ -6,8 +6,8 @@ import org.json.JSONObject
 /** Versión del protocolo de salas (ServidorRaveV2/nyanime-salas/PROTOCOLO.md). */
 const val VERSION_PROTOCOLO = 1
 
-/** Servidor de salas en línea por defecto (Cloudflare). */
-const val SERVIDOR_EN_LINEA = "https://nyanime-salas.duwong.workers.dev"
+/** Servidor de las salas en línea y de la sincronización (Cloudflare). */
+const val SERVIDOR_EN_LINEA = "https://nyanime-salas.duwong-oficial.workers.dev"
 
 /** Letras de los códigos de sala (sin 0/O/1/I para que no se confundan). */
 const val LETRAS_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -97,6 +97,19 @@ data class MensajeChat(val id: String, val de: String, val nombre: String, val a
     }
 }
 
+/** Un anime propuesto para ver. [votos]: ids de quienes lo eligieron (cada uno tiene un solo voto). */
+data class Opcion(val id: String, val medio: Medio, val de: String, val votos: List<String>) {
+    fun json(): JSONObject = JSONObject().put("id", id).put("medio", medio.json()).put("de", de).put("votos", JSONArray(votos))
+
+    companion object {
+        fun de(o: JSONObject): Opcion? {
+            val medio = Medio.de(o.optJSONObject("medio")) ?: return null
+            val v = o.optJSONArray("votos") ?: JSONArray()
+            return Opcion(o.optString("id"), medio, o.optString("de"), (0 until v.length()).map { v.optString(it) })
+        }
+    }
+}
+
 /** Foto de la sala tal como la manda el servidor (mensaje "sala"). */
 data class EstadoSala(
     val codigo: String,
@@ -108,7 +121,9 @@ data class EstadoSala(
     val medio: Medio?,
     val rep: Reproduccion,
     val cola: List<Medio>,
-    val esperando: String?
+    val esperando: String?,
+    /** Votación abierta (vacía = no hay). */
+    val opciones: List<Opcion> = emptyList()
 ) {
     companion object {
         fun de(o: JSONObject): EstadoSala = EstadoSala(
@@ -118,7 +133,8 @@ data class EstadoSala(
             Medio.de(o.optJSONObject("medio")),
             Reproduccion.de(o.optJSONObject("rep")),
             lista(o.optJSONArray("cola")) { Medio.de(it) },
-            o.optString("esperando").ifBlank { null }?.takeIf { !o.isNull("esperando") }
+            o.optString("esperando").ifBlank { null }?.takeIf { !o.isNull("esperando") },
+            lista(o.optJSONArray("opciones")) { Opcion.de(it) }
         )
     }
 }

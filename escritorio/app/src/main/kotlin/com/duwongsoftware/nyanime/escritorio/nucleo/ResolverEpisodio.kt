@@ -6,6 +6,7 @@ import com.duwongsoftware.nyanime.api.Servidor
 
 /**
  * Consigue el video de un episodio probando todo lo que hay, en orden:
+ *  0. el archivo, si está descargado (ver [Descargas])
  *  1. el link directo que da la extensión (fuente.video)
  *  2. cada servidor alternativo de la extensión, sacando el video con [Extractores]
  *     (primero los que suelen andar mejor)
@@ -56,6 +57,8 @@ object ResolverEpisodio {
         saltear: Set<String> = emptySet(),
         alProbar: (String) -> Unit = {}
     ): VideoExtraido? {
+        // Si está descargado no hace falta internet
+        if (Descargas.CLAVE !in saltear) Descargas.videoDe(urlEpisodio)?.let { return it }
         val preferido = ServidorPreferido.de(fuente.id)
         val servidores = servidoresExtraibles(fuente, urlEpisodio)
         // El que anduvo la última vez va primero (si no fue el link directo de la extensión)

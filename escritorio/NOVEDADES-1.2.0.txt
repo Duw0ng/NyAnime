@@ -1,0 +1,71 @@
+NyAnime 1.2.0 para Windows
+La primera versión de NyAnime para PC.
+
+Buscá, mirá, descargá y seguí tus animes desde la computadora, sin anuncios. No hace falta instalar nada más: el reproductor y las extensiones ya vienen adentro.
+
+
+TUS WEBS
+- Trae 5 extensiones listas para usar: JKAnime, AnimeFLV, AnimeAV1, Henaojara y Latanime.
+- Podés agregar otras. Las que no vienen con la app no se usan hasta que las marques como confiables.
+- Buscador, con filtros en las webs que los tienen.
+- "Ver en": cambiá de web desde la ficha. NyAnime recuerda cuál preferís para cada anime.
+- Si una búsqueda no encuentra nada, te dice en qué otras webs hay resultados.
+- Si una web falla mientras mirás, sigue el mismo episodio en otra, en el mismo minuto.
+- Si una web no responde, el inicio reintenta solo y muestra lo último que cargó.
+
+REPRODUCTOR
+- Sigue donde lo dejaste y pasa solo al próximo episodio.
+- Salta openings y endings. Si un anime no los tiene marcados, los marcás vos.
+- Elegí servidor, velocidad, audio y subtítulos.
+- Ventana chica siempre a la vista, más o menos transparente, y un modo para tocar lo que está atrás.
+- Capturas y clips de los últimos segundos, listos para pegar en Discord.
+- Pantalla completa, con el mouse que se esconde solo.
+- Usa la placa de video, y responde a las teclas multimedia del teclado.
+
+DESCARGAS
+- Bajá un episodio, los próximos 5 o todos, para ver sin internet.
+- Elegí la carpeta y borrá de una vez los que ya viste.
+
+NO TE PIERDAS NADA
+- Avisos cuando sale un episodio de lo que seguís. Si querés, se descarga solo.
+- Calendario de estrenos de la semana.
+- Puede quedar abierta al lado del reloj para avisarte y seguir descargando.
+
+QUÉ MIRAR
+- Recomendaciones según lo que viste.
+- "¿Qué miro?": te sugiere algo cuando no sabés qué elegir.
+- Orden para ver una saga: temporadas, películas y OVAs, y cuál te toca.
+
+TU BIBLIOTECA
+- Favoritos, historial, episodios vistos y listas propias.
+- Estadísticas: cuánto viste, tu racha, tus géneros y una imagen con el resumen del año.
+- 26 logros para conseguir.
+- Seguimiento en AniList y MyAnimeList: lo que ves se anota solo.
+- Copia de seguridad en un archivo.
+
+VER CON OTRAS PERSONAS
+- Salas para mirar lo mismo al mismo tiempo, en línea o en tu wifi, sin crear una cuenta.
+- Chat, reacciones, cola de episodios y votaciones para elegir qué ver.
+- Tu estado en Discord, con un botón para unirse a tu sala.
+
+EN LA TELE
+- Mandá el episodio a un Chromecast, un LG o una tele compatible con DLNA. Si la tele no acepta el video, NyAnime lo convierte.
+
+CON EL CELULAR (necesita la próxima versión de Android)
+- Sincronización: lo que mirás en un equipo sigue en el otro. Viaja cifrada.
+- El celular como control remoto de la PC.
+- Salas compartidas entre PC y Android.
+
+A TU GUSTO
+- Temas: 8 colores y 5 fondos, o los tuyos.
+- Avisa cuando hay una versión nueva.
+
+TECLAS DEL REPRODUCTOR
+Espacio o K: pausa            Flechas izquierda y derecha: 10 segundos
+Flechas arriba y abajo: volumen    + y -: velocidad
+F: pantalla completa          P: ventana chica
+N: siguiente episodio         S: saltar opening
+C: captura                    G: clip de los últimos 20 segundos
+Escape: salir
+
+Requisitos: Windows de 64 bits.

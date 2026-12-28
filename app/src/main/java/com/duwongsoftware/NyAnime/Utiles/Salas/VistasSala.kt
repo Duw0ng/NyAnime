@@ -86,6 +86,40 @@ object EstiloSala {
     }
 }
 
+/** Las propuestas con sus votos: se toca una para votarla. Se usa en el panel del reproductor y en la pantalla de salas. */
+fun vistaVotacion(c: Context): View = LinearLayout(c).apply {
+    orientation = LinearLayout.VERTICAL
+    val sala = SalaAndroid.sala ?: return@apply
+    val yo = SalaAndroid.cliente?.miId
+    fun margen(arriba: Int) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = EstiloSala.dp(c, arriba) }
+    if (sala.opciones.isEmpty()) {
+        addView(EstiloSala.texto(c, "Todavía no hay propuestas. Abrí un anime, tocá un episodio y elegí \"Proponer para votar\". Cualquiera puede proponer y votar.", 13f, EstiloSala.SUAVE))
+        return@apply
+    }
+    val maximo = sala.opciones.maxOf { it.votos.size }
+    sala.opciones.forEach { o ->
+        addView(LinearLayout(c).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            val p = EstiloSala.dp(c, 12)
+            setPadding(p, p, p, p)
+            background = EstiloSala.fondo(EstiloSala.SUPERFICIE2, 10, c, if (yo in o.votos) EstiloSala.NARANJA else null)
+            addView(LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(EstiloSala.texto(c, o.medio.tituloAnime, 15f))
+                val quien = if (o.de == yo) "vos" else sala.miembros.firstOrNull { it.id == o.de }?.nombre
+                addView(EstiloSala.texto(c, "Episodio ${o.medio.numero}" + (quien?.let { " · propuesto por $it" } ?: ""), 12f, EstiloSala.SUAVE))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(EstiloSala.texto(c, "${o.votos.size}", 20f, if (maximo > 0 && o.votos.size == maximo) EstiloSala.NARANJA else EstiloSala.SUAVE, true).apply { setPadding(p, 0, 0, 0) })
+            setOnClickListener { SalaAndroid.cliente?.votar(o.id) }
+        }, margen(8))
+    }
+    addView(EstiloSala.texto(c, "Votaron ${sala.opciones.sumOf { it.votos.size }} de ${sala.miembros.size}", 12f, EstiloSala.SUAVE), margen(8))
+    if (SalaAndroid.puedoControlar) {
+        addView(EstiloSala.boton(c, "Ver la más votada") { SalaAndroid.cliente?.cerrarVotacion() }, margen(10))
+        addView(EstiloSala.boton(c, "Cancelar la votación", lleno = false) { SalaAndroid.cliente?.cancelarVotacion() }, margen(8))
+    } else addView(EstiloSala.texto(c, "El anfitrión cierra la votación.", 12f, EstiloSala.SUAVE), margen(4))
+}
+
 /**
  * Panel de la sala en el reproductor: chat, personas, cola y reacciones.
  * Se abre a la derecha de la pantalla, encima del video.
@@ -149,7 +183,7 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
         // Pestañas
         val sala = SalaAndroid.sala
         contenido.addView(LinearLayout(c).apply {
-            listOf("Chat", "Personas (${sala?.miembros?.size ?: 0})", "Cola (${sala?.cola?.size ?: 0})").forEachIndexed { i, t ->
+            listOf("Chat", "Gente (${sala?.miembros?.size ?: 0})", "Votar (${sala?.opciones?.size ?: 0})", "Cola (${sala?.cola?.size ?: 0})").forEachIndexed { i, t ->
                 addView(TextView(c).apply {
                     text = t; textSize = 14f; gravity = Gravity.CENTER
                     setTextColor(if (i == pestana) EstiloSala.NARANJA else EstiloSala.SUAVE)
@@ -163,6 +197,7 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
         when (pestana) {
             0 -> armarChat()
             1 -> armarPersonas()
+            2 -> contenido.addView(vistaVotacion(c))
             else -> armarCola()
         }
     }

@@ -12,6 +12,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.duwongsoftware.nyanime.escritorio.nucleo.Biblioteca
 
+/** Cómo se ven las pestañas: Favoritos, Listas, Historial, Estadísticas, Logros. */
+private val ORDEN = listOf(0, 3, 1, 2, 4)
+
 @Composable
 fun PantallaBiblioteca() {
     val nav = LocalNav.current
@@ -23,11 +26,17 @@ fun PantallaBiblioteca() {
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp)) {
         Text("Biblioteca", fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
-        TabRow(pestana, containerColor = Colores.fondo, modifier = Modifier.widthIn(max = 420.dp)) {
+        TabRow(ORDEN.indexOf(pestana), containerColor = Colores.fondo, modifier = Modifier.widthIn(max = 900.dp)) {
             Tab(pestana == 0, { pestana = 0 }, text = { Text("Favoritos (${favoritos.size})") })
+            Tab(pestana == 3, { pestana = 3 }, text = { Text("Listas") })
             Tab(pestana == 1, { pestana = 1 }, text = { Text("Historial (${historial.size})") })
+            Tab(pestana == 2, { pestana = 2 }, text = { Text("Estadísticas") })
+            Tab(pestana == 4, { pestana = 4 }, text = { Text("Logros") })
         }
         Spacer(Modifier.height(20.dp))
+        if (pestana == 3) { PanelListas(); return@Column }
+        if (pestana == 4) { PanelLogros(); return@Column }
+        if (pestana == 2) { PanelEstadisticas(); return@Column }
         val vacio = if (pestana == 0) favoritos.isEmpty() else historial.isEmpty()
         if (vacio) {
             Text(

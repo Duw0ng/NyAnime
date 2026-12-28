@@ -72,6 +72,7 @@ object ProxyVideo {
 
     /** Devuelve el link local que hay que darle a VLC para [video]. */
     fun registrar(video: VideoExtraido): String {
+        if (video.url.startsWith("file:")) return video.url // descargado: VLC lo abre directo
         iniciar()
         val id = UUID.randomUUID().toString().replace("-", "").take(16)
         registros[id] = Registro(video.url, video.encabezados)

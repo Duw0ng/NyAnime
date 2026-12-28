@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """
-Arma la carpeta de un release de GitHub para NyAnime: los APK con nombres claros + index.json,
-que es lo que lee la app para avisar de versiones nuevas (Utiles/Actualizaciones.kt).
+Arma la carpeta de un release de GitHub para NyAnime: los APK con nombres claros, el instalador de
+Windows + index.json, que es lo que leen las apps (Android y Windows) para avisar de versiones nuevas.
 
 Uso (desde la carpeta del proyecto, después de compilar en Android Studio):
     python herramientas/generar_release.py "Novedades de esta versión"
+
+Para incluir Windows, antes hay que armar el instalador con escritorio/instalador.bat (y haber subido
+versionApp en escritorio/app/build.gradle.kts). Si no está, el release sale solo con Android.
 
 Toma el APK más nuevo de cada módulo (release, pruebaR8 o debug, sin los "unsigned") y deja todo en
 la carpeta release/. Después: crear un release nuevo en GitHub con la etiqueta de la versión
@@ -41,6 +44,23 @@ def buscar_apk(modulo: Path):
         return None, None
     _, apk, variante = max(candidatos)
     return apk, variante
+
+
+def agregar_windows(indice, notas: str):
+    """Suma el instalador de Windows de la versión actual, si está armado."""
+    m = re.search(r'versionApp\s*=\s*"([^"]+)"', leer(RAIZ / "escritorio" / "app" / "build.gradle.kts"))
+    if not m:
+        print("  (no encontré versionApp de Windows, se saltea)")
+        return
+    version = m.group(1)
+    exe = RAIZ / "escritorio" / "instalador" / f"NyAnime-{version}.exe"
+    if not exe.exists():
+        print(f"OJO: falta {exe.relative_to(RAIZ)}. Este release NO va a avisar a los usuarios de Windows"
+              " (para incluirlo: escritorio/instalador.bat y volver a correr esto).")
+        return
+    shutil.copy(exe, SALIDA / exe.name)
+    indice["windows"] = {"version": version, "instalador": exe.name, "tamano": exe.stat().st_size, "notas": notas}
+    print(f"Windows {version} <- {exe.relative_to(RAIZ)}")
 
 
 def main():
@@ -80,6 +100,8 @@ def main():
         shutil.copy(apk, SALIDA / nombre_apk)
         indice["extensiones"].append({"paquete": paquete, "nombre": nombre_ext, "versionCode": version, "apk": nombre_apk})
         print(f"Extensión {nombre_ext} v{version} <- {apk.relative_to(RAIZ)} [{variante}]")
+
+    agregar_windows(indice, notas)
 
     (SALIDA / "index.json").write_text(json.dumps(indice, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nListo: subí todo lo de {SALIDA} a un release nuevo de GitHub con la etiqueta {nombre}.")

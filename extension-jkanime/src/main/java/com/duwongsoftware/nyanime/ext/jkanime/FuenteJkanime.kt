@@ -251,7 +251,8 @@ object FuenteJkanime : Fuente {
      *     Si no está, de "Episodios: N"; y si tampoco, de cuántos .epcontent hay.
      *  3. Si la página mostró todos los episodios, se usan esos links tal cual.
      *     Si mostró menos (la lista viene paginada), se arman del 1 al último.
-     * Si el navegador no está disponible o falla, se usa el método sin navegador ("Episodios: N").
+     * Si el navegador no está disponible (en la PC no hay) o falla, se usa el método sin navegador, con el mismo cuidado:
+     * en los que están en emisión "Episodios: N" son los que va a tener, no los que salieron (ver [cuantosSalieron]).
      */
     override fun episodios(urlAnime: String): List<EpisodioFuente> {
         val base = "$BASE/${slugDe(urlAnime)}/"
@@ -266,7 +267,7 @@ object FuenteJkanime : Fuente {
             }
         }
         val doc = pedir(urlAnime)
-        val total = totalEpisodios(doc, datosDeFicha(doc.select(".anime__details__content")), urlAnime)
+        val total = cuantosSalieron(doc, datosDeFicha(doc.select(".anime__details__content")), urlAnime)
             ?: throw IOException("No se encontró la cantidad de episodios")
         return (1..total).map { EpisodioFuente(it, "$base$it/") }
     }
@@ -297,7 +298,7 @@ object FuenteJkanime : Fuente {
             EpisodioFuente(numero, link, texto.ifBlank { "Capitulo $numero" })
         }.distinctBy { it.numero }.sortedBy { it.numero }
 
-        if (ultimo == null) ultimo = dato(datos, "Episodios").substringBefore(" ").trim().toIntOrNull()
+        if (ultimo == null && !porEstrenar(datos)) ultimo = dato(datos, "Episodios").substringBefore(" ").trim().toIntOrNull()
         val total = ultimo?.takeIf { it > 0 } ?: encontrados.size
         Log.i(TAG, "Episodios de $urlAnime: último=$total, en la página=${encontrados.size}")
 
@@ -308,12 +309,29 @@ object FuenteJkanime : Fuente {
         }
     }
 
+    private fun porEstrenar(datos: Elements) = dato(datos, "Estado").contains("estrenar", true)
+
+    /** El último episodio que ya salió, sin navegador. 0 si todavía no se estrenó. */
+    internal fun cuantosSalieron(doc: Document, datos: Elements, urlAnime: String): Int? {
+        val estado = dato(datos, "Estado")
+        val estrenar = porEstrenar(datos)
+        if (estrenar || estado.contains("emisi", true)) {
+            // La ficha enlaza el último que salió ("Título - 13 Nuevo")
+            (ultimoEnlazado(doc.select("#uep").outerHtml(), urlAnime) ?: ultimoEnlazado(doc.html(), urlAnime))?.let { return it }
+            if (estrenar) return 0
+        }
+        return totalEpisodios(doc, datos, urlAnime)
+    }
+
     /** "Episodios: 12" de la ficha; si no es un número, el episodio más alto que aparezca enlazado. */
     private fun totalEpisodios(doc: Document, datos: Elements, urlAnime: String): Int? {
         dato(datos, "Episodios").substringBefore(" ").trim().toIntOrNull()?.takeIf { it > 0 }?.let { return it }
+        return ultimoEnlazado(doc.html(), urlAnime)
+    }
+
+    private fun ultimoEnlazado(html: String, urlAnime: String): Int? {
         val slug = Regex.escape(slugDe(urlAnime))
-        val patron = Regex("""jkanime\.net/$slug/(\d+)/?""")
-        return patron.findAll(doc.html()).mapNotNull { it.groupValues[1].toIntOrNull() }.maxOrNull()
+        return Regex("""jkanime\.net/$slug/(\d+)/?""").findAll(html).mapNotNull { it.groupValues[1].toIntOrNull() }.maxOrNull()
     }
 
     // ------------------------------------------------------------------ video

@@ -1,6 +1,7 @@
 package com.duwongsoftware.NyAnime.Adaptadores
 
 import com.duwongsoftware.NyAnime.Fragmentos.FavoritosFragments.DescargasFragment
+import com.duwongsoftware.NyAnime.Fragmentos.FavoritosFragments.ListasFragment
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -25,7 +26,8 @@ class Menu_Favoritos(fm: FragmentManager, lifecycle: Lifecycle, private var numb
                 musicFragment.arguments = bundle
                 return musicFragment
             }
-            1 -> {
+            1 -> return ListasFragment()
+            2 -> {
                 // # Movies Fragment
                 val bundle = Bundle()
                 bundle.putString("fragmentName", "Animes Vistos")
@@ -33,7 +35,7 @@ class Menu_Favoritos(fm: FragmentManager, lifecycle: Lifecycle, private var numb
                 VistoFragment.arguments = bundle
                 return VistoFragment
             }
-            2 -> {
+            3 -> {
                 // # Movies Fragment
                 val bundle = Bundle()
                 bundle.putString("fragmentName", "Episodios Vistos")
@@ -42,7 +44,7 @@ class Menu_Favoritos(fm: FragmentManager, lifecycle: Lifecycle, private var numb
                 return moviesFragment
             }
 
-            3 -> {
+            4 -> {
                 // Episodios descargados (se ven sin internet)
                 return DescargasFragment()
             }

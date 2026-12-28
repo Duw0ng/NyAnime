@@ -28,7 +28,8 @@ data class AnimeProgramacion(
     val diaSemana: Int,        // 0 = domingo, 1 = lunes ... 6 = sábado
     val fecha: String,         // "26/11"
     val hora: String,          // "01:30 PM"
-    val fuente: String         // "AniList" o "Jikan"
+    val fuente: String,        // "AniList" o "Jikan"
+    val OtroTitulo: String = "" // En inglés, para reconocerlo en cada web
 )
 
 /**
@@ -125,7 +126,7 @@ object HorarioAnime {
                     imagen = media.optJSONObject("coverImage")?.optStringOrNull("large") ?: "",
                     linkInfo = media.optString("siteUrl"),
                     fuente = "AniList"
-                )
+                ).copy(OtroTitulo = titulos.optStringOrNull("english").orEmpty())
             }
 
             hayMas = page.getJSONObject("pageInfo").optBoolean("hasNextPage", false)

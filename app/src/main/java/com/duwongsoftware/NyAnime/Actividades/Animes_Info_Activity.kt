@@ -362,6 +362,10 @@ class Animes_Info_Activity : AppCompatActivity() {
                 // Mostrar TODA la información adicional (antes solo 2 y el resto en un diálogo al tocar)
                 info_anime.recyclerView.isNestedScrollingEnabled = false
                 info_anime.recyclerView.adapter =RecyclerView_InfoExtraAnime(this@Animes_Info_Activity,ExtraInfoAnime,ExtraInfoAnime.size)
+                findViewById<View>(id.OrdenSaga)?.let { boton ->
+                    val direccion = url
+                    boton.setOnClickListener { SagaActivity.abrir(this@Animes_Info_Activity, direccion, ficha.titulo, ficha.relacionados) }
+                }
                 val ContenidoAdicionalText = findViewById<TextView>(id.ContenidoAdicionalText)
 
                 if(AnimeAdicional_list.isEmpty()){
@@ -393,6 +397,17 @@ class Animes_Info_Activity : AppCompatActivity() {
                     }
                 }
 
+                // Para ver, Pausados, Abandonados y las listas propias
+                findViewById<android.widget.ImageButton>(id.ListasAnime)?.let { boton ->
+                    val direccion = url
+                    fun pintar() = boton.setImageResource(if (com.duwongsoftware.NyAnime.Utiles.SincroAndroid.listas.de(direccion).isEmpty())
+                        com.duwongsoftware.NyAnime.R.drawable.ic_listas else com.duwongsoftware.NyAnime.R.drawable.ic_listas_en)
+                    pintar()
+                    boton.setOnClickListener {
+                        com.duwongsoftware.NyAnime.Utiles.DialogoListas.mostrar(this@Animes_Info_Activity, direccion, ficha.titulo, ficha.imagen) { pintar() }
+                    }
+                }
+
                 val FavoritoButton = findViewById<ToggleButton>(id.FavoritoButton)
 
                 val tgpref = preferences.getBoolean(Anime_Titulo, false)
@@ -421,6 +436,8 @@ class Animes_Info_Activity : AppCompatActivity() {
                     lifecycleScope.launch {
                         toggleAnime(url, Anime_Titulo, isChecked)
                     }
+                    if (isChecked) com.duwongsoftware.NyAnime.Utiles.DescargaAutomatica.preguntar(this@Animes_Info_Activity, url, ficha.titulo)
+                    else com.duwongsoftware.NyAnime.Utiles.DescargaAutomatica.quitar(this@Animes_Info_Activity, url)
                 }
 
 
@@ -452,7 +469,7 @@ class Animes_Info_Activity : AppCompatActivity() {
                 url = Companion.url
             }
         }
-        totalEpisodios = episodios.size
+        totalEpisodios = eps.maxOfOrNull { it.numero } ?: 0 // el número del último, no cuántos hay
         EpisodiosActuales.guardar(Companion.url, episodios)
         if (episodios.isEmpty()) {
             Toast.makeText(this, "Sin Episodios/Anime Nuevo", Toast.LENGTH_SHORT).show()

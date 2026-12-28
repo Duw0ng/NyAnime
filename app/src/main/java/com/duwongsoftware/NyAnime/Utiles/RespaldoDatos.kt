@@ -21,6 +21,8 @@ import java.io.File
  *    (todas las preferencias propias de la app)
  *  - Perfil de recomendaciones
  *
+ * No incluye el acceso a AniList / MyAnimeList: en otro celular hay que volver a conectar las cuentas.
+ *
  * Importar SUMA lo del archivo a lo que ya hay: no borra nada y no duplica.
  * Llamar siempre desde un hilo de fondo (usa Room y archivos).
  */
@@ -94,6 +96,7 @@ object RespaldoDatos {
             if (f.exists()) archivos.put(n, f.readText())
         }
         raiz.put("archivos", archivos)
+        raiz.put("listas", SincroAndroid.listas.exportar())
 
         ctx.contentResolver.openOutputStream(destino, "wt")?.use { it.write(raiz.toString(1).toByteArray(Charsets.UTF_8)) }
             ?: throw IllegalStateException("No se pudo escribir el archivo")
@@ -181,8 +184,14 @@ object RespaldoDatos {
                     "i" -> editor.putInt(clave, if (combinar && sp.all[clave] is Int) maxOf(o.getInt("v"), sp.getInt(clave, 0)) else o.getInt("v"))
                     "l" -> editor.putLong(clave, if (combinar && sp.all[clave] is Long) maxOf(o.getLong("v"), sp.getLong(clave, 0L)) else o.getLong("v"))
                     "f" -> editor.putFloat(clave, o.getDouble("v").toFloat())
-                    "s" -> editor.putString(clave, o.getString("v"))
-                    "ss" -> editor.putStringSet(clave, o.getJSONArray("v").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() })
+                    // Vínculos con AniList / MyAnimeList: no se pisa el que ya se eligió en este celular
+                    "s" -> if (nombre != "seguimiento_vinculos" || !sp.contains(clave)) editor.putString(clave, o.getString("v"))
+                    // Listas (episodios vistos): se suman a las que ya había
+                    "ss" -> {
+                        val nuevos = o.getJSONArray("v").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
+                        val actuales = if (combinar && sp.all[clave] is Set<*>) sp.getStringSet(clave, null).orEmpty() else emptySet<String>()
+                        editor.putStringSet(clave, actuales + nuevos)
+                    }
                 }
             }
             editor.apply()
@@ -198,6 +207,14 @@ object RespaldoDatos {
             }
         }
 
+        raiz.optJSONObject("listas")?.let { SincroAndroid.listas.sumar(it) }
+
+        // Respaldo hecho en la PC: trae el link de la ficha y la portada, que "Continuar viendo" busca en el perfil
+        raiz.optJSONObject("escritorio")?.optJSONArray("historial")?.objetos()?.forEach { o ->
+            if (o.optString("url").isNotEmpty()) PerfilUsuario.registrar(ctx, o.optString("url"), o.optString("titulo"),
+                o.optString("imagen"), PerfilUsuario.PESO_FICHA)
+        }
+
         Log.i(TAG, "Importado: $nFav favoritos, $nHist historial, $nVistos vistos, $nAvisos avisos, $nPrefs preferencias")
         return Resumen(nFav, nHist, nVistos, nAvisos, nPrefs)
     }
@@ -210,7 +227,9 @@ object RespaldoDatos {
         return carpeta.listFiles()?.map { it.name.removeSuffix(".xml") }?.filter { n ->
             !n.startsWith("androidx.") && !n.startsWith("com.google") && !n.startsWith("WebView") &&
                 !n.contains("admob", ignoreCase = true) && !n.startsWith("_") && !n.startsWith("FirebaseHeartBeat") &&
-                n != "saltos_opening"
+                n != "saltos_opening" &&
+                // El acceso a las cuentas no va en el archivo: con él, cualquiera podría entrar a ellas
+                n != "seguimiento_anilist" && n != "seguimiento_mal"
         } ?: emptyList()
     }
 

@@ -1,5 +1,8 @@
 package com.duwongsoftware.NyAnime.Adaptadores.Recyclers
 
+import com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes
+import com.duwongsoftware.NyAnime.Utiles.Salas.SalaAndroid
+import com.duwongsoftware.nyanime.salas.Medio
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
@@ -127,13 +130,30 @@ class RecyclerView_Capitulos_Anime(
         holder.descargar.setOnClickListener { descargarUno(ep) }
 
         holder.itemView.setOnClickListener {
-            if (enSeleccion) alternarSeleccion(ep) else ver(ep)
+            if (enSeleccion) alternarSeleccion(ep) else if (SalaAndroid.activa && !enReproductor) elegirEnSala(ep) else ver(ep)
         }
         holder.itemView.setOnLongClickListener {
             if (enReproductor) return@setOnLongClickListener false
             alternarSeleccion(ep)
             true
         }
+    }
+
+    /** Con una sala abierta se puede ver el episodio o proponerlo para que la sala vote. */
+    private fun elegirEnSala(ep: Anime_Episodes) {
+        val numero = EpisodiosVistos.numeroDe(ep.Cap)
+        val fuente = Fuentes.porUrl(ep.Link)
+        if (numero == null || fuente == null) { ver(ep); return }
+        androidx.appcompat.app.AlertDialog.Builder(context, R.style.CustomAlertDialogStyle)
+            .setTitle("Episodio $numero")
+            .setItems(arrayOf(if (SalaAndroid.puedoControlar) "Verlo ahora en la sala" else "Verlo por mi cuenta", "Proponer para votar")) { _, cual ->
+                if (cual == 0) ver(ep)
+                else {
+                    SalaAndroid.proponer(Medio(fuente.id, fuente.nombre, urlAnime, tituloAnime, ep.img, ep.Link, numero, "Episodio $numero"))
+                    Toast.makeText(context, "Propuesto en la sala", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .show()
     }
 
     // ------------------------------------------------------------------ filtros y orden

@@ -24,7 +24,7 @@ class ClienteSala(
     private val crear: Boolean = false,
     private val nombreSala: String = "",
     private val oyente: Oyente
-) {
+) : SalaSincronizable {
     interface Oyente {
         fun alConectar() {}
         fun alCambiarSala(sala: EstadoSala) {}
@@ -42,7 +42,7 @@ class ClienteSala(
         fun alReconectar(intento: Int) {}
     }
 
-    @Volatile var sala: EstadoSala? = null
+    @Volatile override var sala: EstadoSala? = null
         private set
     /** Mensajes del chat (los últimos que mandó el servidor al entrar + los nuevos). */
     val chat: MutableList<MensajeChat> = java.util.Collections.synchronizedList(ArrayList())
@@ -55,11 +55,11 @@ class ClienteSala(
 
     val miId get() = perfil.id
     val soyAnfitrion get() = sala?.anfitrion == perfil.id
-    val puedoControlar get() = sala?.miembros?.firstOrNull { it.id == perfil.id }?.puedeControlar ?: soyAnfitrion
+    override val puedoControlar: Boolean get() = sala?.miembros?.firstOrNull { it.id == perfil.id }?.puedeControlar ?: soyAnfitrion
     fun ahoraServidor() = System.currentTimeMillis() + desfaseReloj
 
     /** Minuto en que debería estar el video ahora mismo. */
-    fun posicionEsperada(): Long = sala?.rep?.posicionEn(ahoraServidor()) ?: 0L
+    override fun posicionEsperada(): Long = sala?.rep?.posicionEn(ahoraServidor()) ?: 0L
 
     private val http = OkHttpClient.Builder()
         .pingInterval(15, TimeUnit.SECONDS)
@@ -201,14 +201,20 @@ class ClienteSala(
     fun enviarChat(texto: String) = mandar(accion("chat").put("texto", texto))
     fun reaccionar(emoji: String) = mandar(accion("reaccion").put("emoji", emoji))
     fun ponerMedio(medio: Medio, pos: Long = 0) = mandar(accion("medio").put("medio", medio.json()).put("pos", pos))
-    fun play(pos: Long) = mandar(accion("control").put("accion", "play").put("pos", pos))
-    fun pausa(pos: Long) = mandar(accion("control").put("accion", "pausa").put("pos", pos))
-    fun irA(pos: Long) = mandar(accion("control").put("accion", "ir").put("pos", pos))
-    fun avisarCarga(cargando: Boolean) = mandar(accion("carga").put("cargando", cargando))
-    fun avisarFin(urlEpisodio: String) = mandar(accion("fin").put("urlEpisodio", urlEpisodio))
+    override fun play(pos: Long): Boolean = mandar(accion("control").put("accion", "play").put("pos", pos))
+    override fun pausa(pos: Long): Boolean = mandar(accion("control").put("accion", "pausa").put("pos", pos))
+    override fun irA(pos: Long): Boolean = mandar(accion("control").put("accion", "ir").put("pos", pos))
+    override fun avisarCarga(cargando: Boolean): Boolean = mandar(accion("carga").put("cargando", cargando))
+    override fun avisarFin(urlEpisodio: String): Boolean = mandar(accion("fin").put("urlEpisodio", urlEpisodio))
     fun colaAgregar(medio: Medio) = mandar(accion("cola_agregar").put("medio", medio.json()))
     fun colaQuitar(indice: Int) = mandar(accion("cola_quitar").put("indice", indice))
     fun colaSiguiente() = mandar(accion("cola_siguiente"))
+    /** Propone un anime para votar (y lo vota). Lo puede hacer cualquiera de la sala. */
+    fun proponer(medio: Medio) = mandar(accion("proponer").put("medio", medio.json()))
+    fun votar(idOpcion: String) = mandar(accion("votar").put("opcion", idOpcion))
+    /** Pone la más votada. */
+    fun cerrarVotacion() = mandar(accion("votacion_cerrar"))
+    fun cancelarVotacion() = mandar(accion("votacion_cancelar"))
     fun ajustes(controlLibre: Boolean? = null, esperarATodos: Boolean? = null, nombre: String? = null) = mandar(
         accion("ajustes").apply {
             controlLibre?.let { put("controlLibre", it) }

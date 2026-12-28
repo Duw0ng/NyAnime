@@ -269,6 +269,11 @@ class SalasActivity : AppCompatActivity(), SalaAndroid.Escucha {
             })
         }
         tarjeta().apply {
+            addView(EstiloSala.texto(context, "Votar qué ver", 18f, negrita = true))
+            addView(espacio())
+            addView(com.duwongsoftware.NyAnime.Utiles.Salas.vistaVotacion(context))
+        }
+        tarjeta().apply {
             addView(EstiloSala.texto(context, "Personas (${sala.miembros.size})", 18f, negrita = true))
             val yo = SalaAndroid.cliente?.miId
             sala.miembros.forEach { m ->

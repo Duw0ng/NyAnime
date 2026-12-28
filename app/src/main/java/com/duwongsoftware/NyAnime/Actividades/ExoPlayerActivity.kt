@@ -131,8 +131,36 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
         override fun velocidad(v: Float) { mPlayer?.setPlaybackSpeed(v) }
     }
 
+    private var tickAnterior = 0L
+    private var vistoMs = 0L
+
+    /** Para las estadísticas: tiempo mirando de verdad, sin contar pausas ni cargas. */
+    private fun contarTiempo() {
+        val ahora = android.os.SystemClock.elapsedRealtime()
+        val paso = if (tickAnterior == 0L) 0L else (ahora - tickAnterior).coerceIn(0L, 2_000L)
+        tickAnterior = ahora
+        val pl = mPlayer ?: return
+        if (pl.isPlaying) vistoMs += paso
+        if (vistoMs < 5_000) return
+        val listo = vistoMs
+        vistoMs = 0
+        val medio = SalaAndroid.medioDe(link)
+        val numero = medio?.numero?.takeIf { it > 0 } ?: Regex("\\d+").findAll(EpisodioAnime).lastOrNull()?.value?.toIntOrNull()
+        val ficha = medio?.urlAnime?.ifBlank { null } ?: com.duwongsoftware.nyanime.sincro.Fichas.deEpisodio(link, numero) ?: return
+        val titulo = medio?.tituloAnime?.ifBlank { null } ?: NombreAnime
+        val imagen = medio?.imagen.orEmpty()
+        val termino = pl.duration > 0 && pl.currentPosition > pl.duration * 0.85
+        com.duwongsoftware.NyAnime.inicio.RoomInicio.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val e = com.duwongsoftware.NyAnime.Utiles.SincroAndroid.estadisticas
+            e.sumar(ficha, titulo, imagen, listo)
+            if (termino && numero != null) e.terminado(ficha, titulo, imagen, numero)
+            if (termino) com.duwongsoftware.NyAnime.Utiles.SincroAndroid.listas.alTerminar(ficha)
+        }
+    }
+
     private val tickSala = object : Runnable {
         override fun run() {
+            runCatching { contarTiempo() }
             runCatching { sincro?.revisar() }
             relojSala.postDelayed(this, 500)
         }

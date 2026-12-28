@@ -29,9 +29,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.duwongsoftware.nyanime.api.RedFuente
+import com.duwongsoftware.nyanime.escritorio.nucleo.CopiaInicio
 import com.duwongsoftware.nyanime.escritorio.nucleo.Datos
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -48,7 +50,8 @@ import java.time.Duration
 sealed interface Carga<out T> {
     data object Cargando : Carga<Nothing>
     data class Error(val mensaje: String) : Carga<Nothing>
-    data class Listo<T>(val valor: T) : Carga<T>
+    /** [deAntes]: de cuándo es, si se muestra algo guardado porque la web no responde. */
+    data class Listo<T>(val valor: T, val deAntes: Long? = null) : Carga<T>
 }
 
 /** Corre [bloque] en segundo plano (red, extensiones) y devuelve el estado para mostrar. */
@@ -64,6 +67,35 @@ fun <T> rememberCarga(vararg claves: Any?, bloque: suspend () -> T): State<Carga
             Carga.Error(e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName)
         }
     }
+
+/**
+ * Una sección del inicio. Siempre pide lo último; si la web falla, muestra lo [guardado] y la vuelve a pedir sola
+ * dos veces antes de darse por vencida.
+ */
+@Composable
+fun <T> rememberSeccion(web: String, recarga: Int, guardado: () -> CopiaInicio.Copia<T>?, guardar: (List<T>) -> Unit, bloque: () -> List<T>): State<Carga<List<T>>> {
+    val estado = remember(web) { mutableStateOf<Carga<List<T>>>(Carga.Cargando) }
+    LaunchedEffect(web, recarga) {
+        var intento = 0
+        while (true) {
+            try {
+                val l = withContext(Dispatchers.IO) { bloque().also { x -> runCatching { guardar(x) } } }
+                estado.value = Carga.Listo(l)
+                return@LaunchedEffect
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                android.util.Log.w("Carga", "Falló una sección del inicio de $web (intento ${intento + 1}): ${e.message ?: e.javaClass.simpleName}")
+                val copia = withContext(Dispatchers.IO) { guardado() }
+                if (copia != null) estado.value = Carga.Listo(copia.lista, copia.fecha)
+                else if (intento >= 2) estado.value = Carga.Error(e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName)
+                if (intento++ >= 2) return@LaunchedEffect
+                delay(intento * 4_000L)
+            }
+        }
+    }
+    return estado
+}
 
 @Composable
 fun Cargando(modifier: Modifier = Modifier, texto: String? = null) {
@@ -132,7 +164,7 @@ fun TarjetaAnime(
                     Box(Modifier.fillMaxHeight().fillMaxWidth(progreso).background(Colores.naranja))
                 }
             }
-            if (encima) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x55FF9D00)))))
+            if (encima) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Colores.naranja.copy(alpha = 0.33f)))))
         }
         Spacer(Modifier.height(6.dp))
         Text(

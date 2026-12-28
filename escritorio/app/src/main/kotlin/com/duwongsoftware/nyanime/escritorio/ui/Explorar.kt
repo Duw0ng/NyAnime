@@ -175,9 +175,16 @@ fun PantallaExplorar() {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     when {
                         cargando -> Cargando()
-                        error != null -> MensajeError(error!!) { cargarMas() }
-                        resultados.isEmpty() && pagina > 0 ->
-                            Text("No se encontró nada.", color = Colores.textoSuave, modifier = Modifier.padding(24.dp))
+                        error != null -> Column {
+                            MensajeError(error!!) { cargarMas() }
+                            if (resultados.isEmpty()) { Spacer(Modifier.height(20.dp)); EnOtrasWebs(f, buscado) { fuente = it } }
+                        }
+                        resultados.isEmpty() && pagina > 0 -> Column {
+                            val conFiltros = filtros.values.any { it.isNotEmpty() }
+                            Text(if (buscado.isBlank()) "No se encontró nada." else "\"$buscado\" no está en ${f.nombre}" + if (conFiltros) " con esos filtros." else ".",
+                                color = Colores.textoSuave, modifier = Modifier.padding(24.dp))
+                            if (!conFiltros) EnOtrasWebs(f, buscado) { fuente = it }
+                        }
                         else -> Spacer(Modifier.height(24.dp))
                     }
                 }

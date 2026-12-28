@@ -32,7 +32,7 @@ class FavoritosFragment : Fragment() {
         tab_layout.tabMode = TabLayout.MODE_SCROLLABLE
         tab_layout.isInlineLabel = true
         tabs_viewpager.isUserInputEnabled = true
-        val numberOfTabs = 4
+        val numberOfTabs = 5
         val adapter = Menu_Favoritos(childFragmentManager, lifecycle, numberOfTabs)
         tabs_viewpager.adapter = adapter
 
@@ -45,16 +45,21 @@ class FavoritosFragment : Fragment() {
                     tab.icon!!.setTint(resources.getColor(R.color.color_text_primary))
                 }
                 1 -> {
+                    tab.text = "Listas"
+                    tab.setIcon(R.drawable.ic_listas)
+                    tab.icon?.setTint(resources.getColor(R.color.color_text_primary))
+                }
+                2 -> {
                     tab.text = "Animes Ya Vistos"
                     tab.setIcon(R.drawable.novisto)
                     tab.icon!!.setTint(resources.getColor(R.color.color_text_primary))
                 }
-                2 -> {
+                3 -> {
                     tab.text = "Visto Recientemente"
                     tab.setIcon(R.drawable.historia_icon)
                     tab.icon!!.setTint(resources.getColor(R.color.color_text_primary))
                 }
-                3 -> {
+                4 -> {
                     tab.text = "Descargas"
                     tab.setIcon(R.drawable.ic_descargas)
                     tab.icon?.setTint(resources.getColor(R.color.color_text_primary))

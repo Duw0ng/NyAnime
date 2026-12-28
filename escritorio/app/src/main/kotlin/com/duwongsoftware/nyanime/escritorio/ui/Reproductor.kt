@@ -7,6 +7,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -23,10 +25,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -45,12 +52,20 @@ import com.duwongsoftware.nyanime.api.Servidor
 import com.duwongsoftware.nyanime.escritorio.transmision.SesionTransmision
 import com.duwongsoftware.nyanime.escritorio.transmision.VideoParaTV
 import com.duwongsoftware.nyanime.escritorio.nucleo.*
+import com.duwongsoftware.nyanime.remoto.Aparato
+import com.duwongsoftware.nyanime.remoto.Ordenes
 import com.duwongsoftware.nyanime.salas.ClienteSala
 import com.duwongsoftware.nyanime.salas.Medio
 import com.duwongsoftware.nyanime.salas.Sincronizador
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collectLatest
 import java.awt.Desktop
+import java.awt.FileDialog
 import java.awt.GraphicsEnvironment
+import java.awt.MouseInfo
+import java.awt.Rectangle
+import java.awt.Toolkit
+import java.io.File
 import java.net.URI
 
 private sealed interface Fase {
@@ -68,7 +83,7 @@ private class SesionReproductor(
     val p: Pantalla.Reproducir,
     val fuente: Fuente,
     private val alcance: CoroutineScope,
-    private val alSalir: () -> Unit
+    private val nav: Navegacion
 ) {
     var indice by mutableStateOf(p.indice)
     var fase by mutableStateOf<Fase>(Fase.Buscando("Buscando el video…"))
@@ -81,6 +96,8 @@ private class SesionReproductor(
     var volumen by mutableStateOf(Ajustes.numero("volumen", 100).toInt())
     var controles by mutableStateOf(true)
     var ultimoMovimiento by mutableStateOf(System.currentTimeMillis())
+    /** Ventanas o menús abiertos desde los controles (transmitir, crear sala, servidores): mientras haya, no se esconden. */
+    var ventanasAbiertas by mutableStateOf(0)
     var arrastrando by mutableStateOf<Float?>(null)
     var pantallaCompleta by mutableStateOf(false)
     private var vistoMarcado = -1
@@ -103,22 +120,73 @@ private class SesionReproductor(
     }
     val haySiguiente get() = indice + 1 < p.episodios.size
 
-    val vlc = VideoVlc(object : VideoVlc.Eventos {
-        override fun alEmpezar() { alcance.launch { fase = Fase.Viendo } }
+    val vlc: VideoVlc = VideoVlc(object : VideoVlc.Eventos {
+        override fun alEmpezar() {
+            alcance.launch {
+                fase = Fase.Viendo
+                ponerVelocidad()
+            }
+        }
         override fun alTerminar() {
             alcance.launch {
                 // Si "termina" enseguida es que el servidor no mandó el video: se trata como falla
-                if (fase is Fase.Viendo && tiempo > 5_000) { if (sincroActivo == null) siguiente() } else fallo()
+                if (fase is Fase.Viendo && tiempo > 5_000) { if (sincroActivo == null) alFinal() } else fallo()
             }
         }
         override fun alFallar() { alcance.launch { fallo() } }
     }).also { it.volumen = volumen }
 
+    /** Botones de saltar opening/ending y la cuenta para el siguiente episodio. */
+    val asistente = AsistenteReproductor(alcance, p.tituloAnime, p.urlAnime, irA = { irA(it) }, alSiguiente = { siguiente() })
+
+    /** El video llegó al final y se quedó ahí (el usuario no quiso pasar al siguiente): para seguir hay que abrirlo de nuevo. */
+    private var terminado = false
+
+    private fun alFinal() {
+        if (haySiguiente && (asistente.cancelada || !Ajustes.booleano("auto_siguiente", true))) {
+            terminado = true
+            asistente.ocultar()
+            mostrarControles()
+        } else siguiente()
+    }
+
+    /** Vuelve a abrir el mismo video en [ms] después de que terminó. */
+    private fun reabrir(ms: Long) {
+        val v = video ?: return
+        terminado = false
+        pistasElegidas = false
+        fase = Fase.Buscando("Abriendo ${v.servidor}…")
+        abrir(v, ms)
+        asistente.empezar(episodio.numero)
+    }
+
+    /** Este video se está volviendo a probar sin la placa de video. */
+    private var sinGpu = false
+    private var falloContado = false
+    private var abiertoDesde = 0L
+    private var linkLocal = ""
+
+    private fun abrir(v: VideoExtraido, desde: Long) {
+        abiertoDesde = desde
+        linkLocal = ProxyVideo.registrar(v)
+        vlc.reproducir(linkLocal, desde, gpu = AceleradorVideo.activo && !sinGpu)
+    }
+
+    /** Falló con la placa de video: antes de cambiar de servidor se prueba el mismo con el procesador. */
+    private fun probarSinGpu(v: VideoExtraido) {
+        Log.w("Reproductor", "Falló con la placa de video: se prueba con el procesador")
+        sinGpu = true
+        pistasElegidas = false
+        fase = Fase.Buscando("Abriendo ${v.servidor} con el procesador…")
+        abrir(v, maxOf(abiertoDesde, if (vlc.hayImagen) tiempo else 0L))
+    }
+
     private fun fallo() {
         val v = video ?: return
+        if (vlc.conGpu) { probarSinGpu(v); return }
         Log.w("Reproductor", "VLC no pudo reproducir ${v.servidor}: se prueba otro")
         saltear += v.clave
-        ServidorPreferido.olvidar(fuente.id)
+        if (v.clave != Descargas.CLAVE) ServidorPreferido.olvidar(fuente.id)
         intento++
     }
 
@@ -138,6 +206,7 @@ private class SesionReproductor(
             SalaActiva.ponerEpisodio(medioDe(i))
             return
         }
+        asistente.parar()
         indice = i
         saltear.clear()
     }
@@ -175,6 +244,7 @@ private class SesionReproductor(
     fun conectarSala(c: ClienteSala?) {
         if (c === sincroDe) return
         sincroDe = c
+        velocidad = 1f // en una sala todos van a la misma velocidad
         vlc.velocidad(1f)
         sincro = c?.let { Sincronizador(it, adaptador) }
         if (video != null) sincro?.episodioCargado = episodio.urlEpisodio
@@ -200,13 +270,14 @@ private class SesionReproductor(
     /** Play/pausa del usuario: en una sala pasa por la sala para que lo vean todos. */
     fun alternarPausa() {
         val sc = sincroActivo
-        if (sc == null) vlc.alternarPausa() else if (!sc.usuarioAlternarPausa()) sinPermiso()
+        if (terminado && sc == null) reabrir(0) else if (sc == null) vlc.alternarPausa() else if (!sc.usuarioAlternarPausa()) sinPermiso()
     }
 
     fun irA(ms: Long) {
         if (!vlc.estable) return // recién arrancando: saltar ahora puede cerrar VLC (ver VideoVlc.estable)
         val destino = ms.coerceAtLeast(0)
         val sc = sincroActivo
+        if (terminado && sc == null) { reabrir(destino); return }
         if (sc == null) vlc.irA(destino) else if (!sc.usuarioIrA(destino)) { sinPermiso(); return }
         tiempo = destino
     }
@@ -217,10 +288,167 @@ private class SesionReproductor(
 
     fun salir() {
         pantallaCompleta = false
-        alSalir()
+        ventanaChica?.let {
+            // Se esconde ya: si la ventana de la app está minimizada, Compose puede tardar en sacarla
+            guardarAlCerrar()
+            vlc.detener()
+            it.isVisible = false
+        }
+        nav.cerrarVideo()
+    }
+
+    // ------------------------------------------------------------ ventana chica
+
+    /** true si se está viendo en la ventana chica siempre visible. */
+    val chica: Boolean get() = nav.chica != null
+    var ventanaChica: androidx.compose.ui.awt.ComposeWindow? = null
+
+    /** Cuánto se ve la ventana chica, de 20 a 100. */
+    var opacidadChica by mutableStateOf(Ajustes.numero("chica_opacidad", 100).toInt().coerceIn(20, 100))
+    /** true: los clicks pasan a lo que está atrás de la ventana chica. */
+    var atravesar by mutableStateOf(false)
+
+    fun achicar() {
+        pantallaCompleta = false
+        panelSala = false
+        nav.achicar()
+    }
+
+    fun agrandar() {
+        // Primero vuelve la ventana de la app, por si estaba minimizada
+        com.duwongsoftware.nyanime.escritorio.EnlacesSala.alMostrar?.invoke()
+        nav.agrandar()
+    }
+
+    // ------------------------------------------------------------ velocidad, audio y subtítulos
+
+    var velocidad by mutableStateOf(1f)
+        private set
+
+    private fun ponerVelocidad() { if (sincro == null) vlc.velocidad(velocidad) }
+
+    fun cambiarVelocidad(v: Float) {
+        if (sincro != null) { SalaActiva.avisar("En una sala todos van a la misma velocidad", true); return }
+        velocidad = v
+        vlc.velocidad(v)
+    }
+
+    /** Lo que se eligió, por nombre, para que siga igual en los episodios siguientes. */
+    private var audioElegido: String? = null
+    private var subtitulosElegidos: String? = null
+    private var pistasElegidas = false
+
+    fun elegirAudio(pista: VideoVlc.Pista) { audioElegido = pista.nombre; vlc.pistaAudio = pista.id }
+
+    /** null = sin subtítulos. */
+    fun elegirSubtitulos(pista: VideoVlc.Pista?) { subtitulosElegidos = pista?.nombre ?: ""; vlc.pistaSubtitulos = pista?.id ?: -1 }
+
+    private fun ponerPistas() {
+        audioElegido?.let { n -> vlc.pistasAudio.firstOrNull { it.nombre == n }?.let { if (it.id != vlc.pistaAudio) vlc.pistaAudio = it.id } }
+        subtitulosElegidos?.let { n ->
+            if (n.isEmpty()) vlc.pistaSubtitulos = -1
+            else vlc.pistasSubtitulos.firstOrNull { it.nombre == n }?.let { if (it.id != vlc.pistaSubtitulos) vlc.pistaSubtitulos = it.id }
+        }
+    }
+
+    // ------------------------------------------------------------ capturas y clips
+
+    val sePuedeCapturar: Boolean get() = fase is Fase.Viendo && !enLaTele && vlc.hayImagen
+
+    fun capturar() {
+        if (sePuedeCapturar) Capturas.captura(vlc.captura(), p.tituloAnime, episodio.numero, vlc.tiempo)
+    }
+
+    /** Guarda los últimos [segundos] que se vieron. */
+    fun guardarClip(segundos: Int) {
+        if (!sePuedeCapturar) return
+        val hasta = if (terminado) duracion else vlc.tiempo
+        Capturas.clip(linkLocal, vlc.cuadro?.height ?: 0, p.tituloAnime, episodio.numero, hasta - segundos * 1000L, hasta)
+    }
+
+    // ------------------------------------------------------------ teclas multimedia
+
+    fun teclaMultimedia(t: TeclasMultimedia.Tecla) {
+        if (enLaTele) { // lo que se ve es la tele: se controla esa, sin arrancar el video también en la PC
+            alcance.launch {
+                runCatching {
+                    when (t) {
+                        TeclasMultimedia.Tecla.PAUSA -> SesionTransmision.alternarPausa()
+                        TeclasMultimedia.Tecla.SIGUIENTE -> SesionTransmision.siguiente()
+                        else -> {}
+                    }
+                }
+            }
+            return
+        }
+        when (t) {
+            TeclasMultimedia.Tecla.PAUSA -> alternarPausa()
+            TeclasMultimedia.Tecla.SIGUIENTE -> if (haySiguiente) siguiente()
+            TeclasMultimedia.Tecla.ANTERIOR -> anterior()
+            TeclasMultimedia.Tecla.DETENER -> if (vlc.reproduciendo) alternarPausa()
+        }
+        mostrarControles()
+    }
+
+    // ------------------------------------------------------------ el celular como control remoto
+
+    /** Lo que ve y puede hacer el celular. Lo llaman desde otro hilo. */
+    val aparato = object : Aparato {
+        override fun estado(): org.json.JSONObject {
+            val tele = enLaTele
+            val f = fase
+            return org.json.JSONObject().put("viendo", true).put("titulo", p.tituloAnime).put("episodio", episodio.numero).put("total", p.episodios.size)
+                .put("imagen", p.imagen).put("tele", tele).put("hayAnterior", indice > 0).put("haySiguiente", haySiguiente)
+                .put("posicion", if (tele) SesionTransmision.posicionTele else tiempo).put("duracion", if (tele) SesionTransmision.duracionTele else duracion)
+                .put("reproduciendo", if (tele) !SesionTransmision.enPausa else reproduciendo)
+                .put("mensaje", if (tele) "" else when (f) { is Fase.Buscando -> f.mensaje; is Fase.Falla -> f.mensaje; Fase.Viendo -> "" })
+                .put("saltar", if (tele) "" else asistente.salto?.texto.orEmpty())
+                .also { if (!tele) it.put("volumen", volumen) }
+        }
+
+        override fun orden(orden: String, numero: Long) {
+            alcance.launch { runCatching { cumplir(orden, numero) }.onFailure { if (it is CancellationException) throw it } }
+        }
+    }
+
+    private suspend fun cumplir(orden: String, numero: Long) {
+        if (enLaTele) {
+            when (orden) {
+                Ordenes.PAUSA -> SesionTransmision.alternarPausa()
+                Ordenes.SIGUIENTE -> if (haySiguiente) SesionTransmision.siguiente()
+                Ordenes.MOVER -> SesionTransmision.mover(numero)
+                Ordenes.IR -> SesionTransmision.irA(numero.coerceAtLeast(0))
+                Ordenes.VOLUMEN -> SesionTransmision.volumen(numero > 0)
+            }
+            return
+        }
+        when (orden) {
+            Ordenes.PAUSA -> alternarPausa()
+            Ordenes.SIGUIENTE -> if (haySiguiente) siguiente()
+            Ordenes.ANTERIOR -> anterior()
+            Ordenes.MOVER -> saltar(numero.coerceIn(-600_000, 600_000))
+            Ordenes.IR -> irA(if (duracion > 0) numero.coerceIn(0, duracion) else numero)
+            Ordenes.VOLUMEN -> cambiarVolumen(volumen + numero.coerceIn(-20, 20).toInt())
+            Ordenes.SALTAR -> asistente.saltar()
+            Ordenes.PANTALLA -> if (chica) agrandar() else pantallaCompleta = !pantallaCompleta
+        }
+        mostrarControles()
     }
 
     fun mostrarControles() { controles = true; ultimoMovimiento = System.currentTimeMillis() }
+
+    private var ultimoLugar: Offset? = null
+
+    /** El mouse se movió de verdad: a veces llega un aviso sin movimiento, cuando cambia lo que tiene abajo. */
+    fun mouseMovido(e: PointerEvent) {
+        val lugar = e.changes.firstOrNull()?.position ?: return
+        if (lugar == ultimoLugar) return
+        ultimoLugar = lugar
+        mostrarControles()
+    }
+
+    /** true si hay que mostrar los controles (y el mouse) aunque no se mueva: en pausa, cargando o con un error. */
+    val controlesFijos: Boolean get() = fase !is Fase.Viendo || !reproduciendo
 
     fun cambiarVolumen(v: Int) {
         volumen = v.coerceIn(0, 150)
@@ -240,24 +468,47 @@ private class SesionReproductor(
                 (h.duracionMs <= 0 || h.progreso < 0.95f) -> h.posicionMs
             else -> 0L
         }
-        vlc.reproducir(ProxyVideo.registrar(v), desde)
+        pistasElegidas = false
+        sinGpu = false
+        falloContado = false
+        abrir(v, desde)
         sincro?.episodioCargado = episodio.urlEpisodio
+        terminado = false
+        asistente.empezar(episodio.numero)
         guardar(desde, h?.duracionMs ?: 0)
     }
+
+    /** Id de la otra web en la que se está viendo, o null si es la de siempre. */
+    @Volatile var webElegida: String? = null
+
+    private fun enOtrasWebs(ep: EpisodioFuente, webs: List<Fuente>): VideoExtraido? =
+        buscarEn(webs, ep) { fase = Fase.Buscando("Buscando en $it…") }
+
+    /** El episodio en la primera de [webs] que lo tenga y funcione. Usa la red. */
+    fun buscarEn(webs: List<Fuente>, ep: EpisodioFuente, alProbar: (String) -> Unit): VideoExtraido? =
+        OtraWeb.video(fuente, p.urlAnime, p.tituloAnime, ep.numero, p.episodios.size, saltear.toSet(), webs, alProbar)
+            ?.let { (f, v) -> webElegida = f.id; v }
 
     /** Busca el video del episodio (o vuelve a buscar otro servidor si el anterior falló). */
     suspend fun buscar() {
         vlc.detener()
+        asistente.parar()
+        terminado = false
         video = null
         sincro?.episodioCargado = null
         val ep = episodio
         fase = Fase.Buscando(if (intento == 0) "Buscando el video del episodio ${ep.numero}…" else "Ese servidor falló, probando otro…")
         val v = withContext(Dispatchers.IO) {
-            runCatching {
-                ResolverEpisodio.resolver(fuente, ep.urlEpisodio, saltear) { nombre -> fase = Fase.Buscando("Probando $nombre…") }
-            }.getOrNull()
+            // Si ya se está viendo en otra web (falló la de siempre o se eligió a mano), se empieza por ella
+            webElegida?.takeIf { Descargas.CLAVE in saltear || Descargas.videoDe(ep.urlEpisodio) == null }?.let { id -> enOtrasWebs(ep, OtraWeb.otras(fuente).filter { it.id == id }) }
+                ?: runCatching {
+                    ResolverEpisodio.resolver(fuente, ep.urlEpisodio, saltear) { nombre -> fase = Fase.Buscando("Probando $nombre…") }
+                }.getOrNull()?.also { webElegida = null }
+                ?: if (OtraWeb.activa) enOtrasWebs(ep, OtraWeb.otras(fuente)) else null
         }
-        if (v == null) fase = Fase.Falla("No se encontró ningún servidor que funcione para este episodio.")
+        if (v == null) fase = Fase.Falla((if (OtraWeb.activa && Fuentes.todas.size > 1) "No se encontró ningún servidor que funcione, tampoco en tus otras webs."
+            else "No se encontró ningún servidor que funcione para este episodio.") +
+            (if (Descargas.CLAVE in saltear) " El archivo descargado tampoco se pudo abrir: borralo y volvé a descargarlo." else ""))
         else reproducirVideo(v)
     }
 
@@ -268,24 +519,76 @@ private class SesionReproductor(
     }
 
     /** Actualiza tiempo/duración, esconde los controles y guarda el progreso. */
+    private var pendienteMs = 0L
+
+    /** Para las estadísticas: tiempo mirando de verdad, sin contar pausas ni cargas. */
+    private fun contarTiempo(ms: Long) {
+        val tele = enLaTele
+        if (if (tele) !SesionTransmision.enPausa && SesionTransmision.posicionTele > 0 else fase is Fase.Viendo && reproduciendo && !terminado) pendienteMs += ms
+        if (pendienteMs < 5_000) return
+        val listo = pendienteMs
+        pendienteMs = 0
+        val n = episodio.numero
+        val t = if (tele) SesionTransmision.posicionTele else tiempo
+        val d = if (tele) SesionTransmision.duracionTele else duracion
+        val acompanado = SalaActiva.activa && !salaEnOtraCosa && (SalaActiva.sala?.miembros?.size ?: 0) > 1
+        alcance.launch(Dispatchers.IO) {
+            MisEstadisticas.sumar(p.urlAnime, p.tituloAnime, p.imagen, listo)
+            if (java.time.LocalTime.now().hour in 2..4) Logros.marcar("buho")
+            if (acompanado) Logros.marcar("sala")
+            if (d > 0 && t > d * 0.85) {
+                MisEstadisticas.terminado(p.urlAnime, p.tituloAnime, p.imagen, n)
+                MisListas.listas.alTerminar(p.urlAnime)
+            }
+        }
+    }
+
     suspend fun seguir() {
         var vueltas = 0
+        var antes = System.nanoTime()
         while (currentCoroutineContext().isActive) {
             delay(250)
+            val ahora = System.nanoTime()
+            contarTiempo(((ahora - antes) / 1_000_000).coerceIn(0, 2_000)) // más que eso: la PC estuvo suspendida
+            antes = ahora
             if (vueltas % 2 == 0 && !enLaTele) runCatching { sincro?.revisar() }
             if (arrastrando == null) tiempo = vlc.tiempo
             duracion = vlc.duracion
             reproduciendo = vlc.reproduciendo
-            if (reproduciendo && System.currentTimeMillis() - ultimoMovimiento > 3000) controles = false
+            if (!pistasElegidas && fase is Fase.Viendo && vlc.estable) {
+                pistasElegidas = true
+                ponerPistas()
+                if (sinGpu && !falloContado) { falloContado = true; AceleradorVideo.falloLaPlaca() } // con el procesador anduvo
+            }
+            AceleradorVideo.revisar()
+            if (vlc.conGpu) {
+                // Suena pero no hay imagen: la placa no pudo
+                val v = video
+                if (v != null && fase is Fase.Viendo && !vlc.hayImagen && reproduciendo && vlc.tiempo - abiertoDesde > 10_000) probarSinGpu(v)
+            }
+            if (enLaTele) asistente.ocultar()
+            else if (fase is Fase.Viendo && video != null && !terminado && arrastrando == null && vlc.estable) {
+                asistente.revisar(tiempo, duracion, reproduciendo, controles, haySiguiente, enSala = SalaActiva.activa)
+            }
+            if (reproduciendo && ventanasAbiertas == 0 && System.currentTimeMillis() - ultimoMovimiento > 3000) controles = false
+            if (vueltas % 4 == 0) contarEnDiscord()
             if (++vueltas % 20 == 0 && reproduciendo && !enLaTele) {
                 guardar(tiempo, duracion)
                 if (vistoMarcado != indice && duracion > 0 && tiempo > duracion * 0.85) {
                     vistoMarcado = indice
                     val n = episodio.numero
-                    withContext(Dispatchers.IO) { Biblioteca.marcar(p.urlAnime, listOf(n), true) }
+                    withContext(Dispatchers.IO) { Biblioteca.marcar(p.urlAnime, listOf(n), true, p.tituloAnime) }
                 }
             }
         }
+    }
+
+    private fun contarEnDiscord() {
+        if (!Ajustes.booleano(DiscordEstado.ACTIVO, false)) { DiscordEstado.poner(null); return }
+        if (fase !is Fase.Viendo || duracion <= 0) return // entre un episodio y otro queda el anterior
+        val sala = if (Ajustes.booleano(DiscordEstado.CON_SALA, false) && SalaActiva.activa && !SalaActiva.esLocal) SalaActiva.linkInvitacion() else null
+        DiscordEstado.poner(DiscordEstado.Viendo(p.tituloAnime, episodio.numero, p.episodios.size, p.imagen, tiempo, duracion,
+            reproduciendo, velocidad, enLaTele, sala))
     }
 
     /** Mientras este anime se ve en la tele, el que manda el minuto es la tele (no la PC en pausa). */
@@ -294,7 +597,7 @@ private class SesionReproductor(
     fun guardar(t: Long, d: Long) {
         if (enLaTele) return
         val ep = p.episodios.getOrNull(indice) ?: return
-        Biblioteca.registrar(EntradaHistorial(p.urlAnime, p.tituloAnime, p.imagen, ep.urlEpisodio, ep.numero, t, d))
+        Biblioteca.registrar(EntradaHistorial(p.urlAnime, p.tituloAnime, p.imagen, ep.urlEpisodio, ep.numero, t, d, total = p.episodios.size))
     }
 
     /**
@@ -315,9 +618,19 @@ private class SesionReproductor(
         }
     }
 
+    private var guardado = false
+
+    private fun guardarAlCerrar() {
+        if (guardado) return
+        guardado = true
+        val d = vlc.duracion
+        if (!terminado && d > 0) guardar(vlc.tiempo, d) // si ya terminó, VLC informa 0: queda lo último guardado
+    }
+
     fun cerrar() {
+        DiscordEstado.poner(null)
         sincro = null
-        guardar(vlc.tiempo, vlc.duracion)
+        guardarAlCerrar()
         vlc.liberar()
     }
 }
@@ -327,11 +640,27 @@ private class SesionReproductor(
 fun PantallaReproductor(p: Pantalla.Reproducir) {
     val nav = LocalNav.current
     val fuente = remember(p.fuenteId) { Fuentes.porId(p.fuenteId) }
-    if (!VideoVlc.disponible || fuente == null || p.episodios.isEmpty()) {
+    // El motor se carga en segundo plano al abrir la app; la primera vez tarda, así que si todavía no está se avisa
+    val hayMotor by produceState<Boolean?>(if (VideoVlc.listo) VideoVlc.disponible else null) {
+        if (value == null) value = withContext(Dispatchers.IO) { VideoVlc.preparar(); VideoVlc.disponible }
+    }
+    if (hayMotor == null && fuente != null && p.episodios.isNotEmpty()) {
+        Column(Modifier.fillMaxSize().padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            CircularProgressIndicator()
+            Spacer(Modifier.height(16.dp))
+            Text("Preparando el reproductor…", color = Colores.texto, fontSize = 16.sp)
+            Spacer(Modifier.height(6.dp))
+            Text("La primera vez puede tardar unos segundos.", color = Colores.textoSuave, fontSize = 13.sp)
+            Spacer(Modifier.height(16.dp))
+            OutlinedButton(onClick = { nav.atras() }) { Text("Volver") }
+        }
+        return
+    }
+    if (hayMotor != true || fuente == null || p.episodios.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(
                 if (fuente == null) "La extensión de este anime ya no está activa."
-                else "No se encontró VLC en esta PC. NyAnime usa VLC (64 bits) para reproducir: instalalo desde videolan.org y volvé a abrir la app.",
+                else "No se pudo cargar el motor de video de NyAnime. Volvé a instalar la app; si sigue igual, instalá VLC (64 bits) desde videolan.org y abrila de nuevo.",
                 color = Colores.texto, fontSize = 16.sp
             )
             Spacer(Modifier.height(16.dp))
@@ -345,10 +674,20 @@ fun PantallaReproductor(p: Pantalla.Reproducir) {
     }
 
     val alcance = rememberCoroutineScope()
-    val s = remember { SesionReproductor(p, fuente, alcance) { nav.atras() } }
+    val s = remember { SesionReproductor(p, fuente, alcance, nav) }
     DisposableEffect(Unit) { onDispose { s.cerrar() } }
-    LaunchedEffect(s.indice, s.intento) { s.buscar() }
-    LaunchedEffect(s.video) { s.video?.let { s.vigilarArranque(it) } }
+    // Con snapshotFlow y no con las claves de LaunchedEffect: si la ventana de la app está minimizada (viendo en la chica),
+    // Compose no la vuelve a armar y el siguiente episodio no arrancaría
+    LaunchedEffect(Unit) { snapshotFlow { s.indice to s.intento }.collectLatest { s.buscar() } }
+    LaunchedEffect(Unit) { snapshotFlow { s.video }.collectLatest { v -> if (v != null) s.vigilarArranque(v) } }
+    DisposableEffect(s) {
+        val teclas = if (Ajustes.booleano("teclas_multimedia", true)) TeclasMultimedia.escuchar { t -> alcance.launch { s.teclaMultimedia(t) } } else null
+        ControlRemoto.aparato = s.aparato
+        onDispose {
+            teclas?.close()
+            if (ControlRemoto.aparato === s.aparato) ControlRemoto.aparato = null
+        }
+    }
     LaunchedEffect(Unit) { s.seguir() }
     // Salas: conectar el sincronizador, seguir los cambios de episodio y proponer el episodio propio
     val clienteSala = SalaActiva.cliente
@@ -380,7 +719,9 @@ fun PantallaReproductor(p: Pantalla.Reproducir) {
         }
     }
 
-    if (!s.pantallaCompleta) {
+    if (s.chica) {
+        VentanaChica(s, ventanaApp)
+    } else if (!s.pantallaCompleta) {
         VistaReproductor(s)
     } else {
         Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
@@ -434,7 +775,8 @@ private fun VistaReproductor(s: SesionReproductor) {
     Box(
         Modifier.weight(1f).fillMaxHeight().background(Color.Black)
             .focusRequester(foco).focusable()
-            .onPointerEvent(PointerEventType.Move) { s.mostrarControles() }
+            .esconderMouse(!s.controles && !s.controlesFijos)
+            .onPointerEvent(PointerEventType.Move) { s.mouseMovido(it) }
     ) {
         // El video (un click pausa, doble click cambia a pantalla completa)
         Box(Modifier.fillMaxSize().pointerInput(Unit) {
@@ -458,7 +800,7 @@ private fun VistaReproductor(s: SesionReproductor) {
                 Row {
                     Button(onClick = { s.saltear.clear(); s.intento++ }) { Text("Reintentar") }
                     Spacer(Modifier.width(10.dp))
-                    MenuServidores(s.fuente, episodio.urlEpisodio) { v -> s.reproducirVideo(v) }
+                    MenuServidores(s, s.fuente, episodio.urlEpisodio) { v -> s.reproducirVideo(v) }
                     Spacer(Modifier.width(10.dp))
                     OutlinedButton(onClick = { s.salir() }) { Text("Volver") }
                 }
@@ -466,7 +808,7 @@ private fun VistaReproductor(s: SesionReproductor) {
             Fase.Viendo -> {}
         }
 
-        ControlesVisibles(s.controles || s.fase !is Fase.Viendo || !s.reproduciendo,
+        ControlesVisibles(s.controles || s.controlesFijos,
             modifier = Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize()) {
                 Row(
@@ -481,7 +823,7 @@ private fun VistaReproductor(s: SesionReproductor) {
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("Episodio ${episodio.numero}" + (s.video?.let { " · ${it.servidor}" } ?: ""), color = Color(0xFFCCCCCC), fontSize = 13.sp)
                     }
-                    MenuServidores(s.fuente, episodio.urlEpisodio) { v -> s.reproducirVideo(v) }
+                    MenuServidores(s, s.fuente, episodio.urlEpisodio) { v -> s.reproducirVideo(v) }
                     BotonSala(s)
                     BotonTransmitir(s)
                 }
@@ -523,7 +865,7 @@ private fun VistaReproductor(s: SesionReproductor) {
                         }
                         Slider(
                             value = s.volumen.toFloat(), onValueChange = { s.cambiarVolumen(it.toInt()) }, valueRange = 0f..150f,
-                            modifier = Modifier.width(130.dp),
+                            modifier = Modifier.width(if (SalaActiva.activa && s.panelSala) 70.dp else 130.dp),
                             colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White,
                                 inactiveTrackColor = Color(0x55FFFFFF))
                         )
@@ -532,6 +874,10 @@ private fun VistaReproductor(s: SesionReproductor) {
                             Button(onClick = { s.siguiente() }) { Text("Siguiente episodio") }
                             Spacer(Modifier.width(12.dp))
                         }
+                        MenuVelocidad(s)
+                        MenuPistas(s)
+                        MenuCapturas(s)
+                        BotonVideo(Icons.Filled.PictureInPictureAlt, "Ventana chica siempre visible") { s.achicar() }
                         BotonVideo(
                             if (s.pantallaCompleta) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
                             "Pantalla completa"
@@ -540,6 +886,10 @@ private fun VistaReproductor(s: SesionReproductor) {
                 }
             }
         }
+
+        if (s.fase is Fase.Viendo) BotonesAsistente(s.asistente, s.controles || !s.reproduciendo)
+
+        AvisoCaptura(Modifier.align(Alignment.BottomCenter).padding(bottom = if (s.controles || !s.reproduciendo) 128.dp else 36.dp))
 
         // Salas: reacciones, avisos y "la sala está viendo otra cosa"
         if (SalaActiva.activa) {
@@ -572,10 +922,24 @@ private fun VistaReproductor(s: SesionReproductor) {
 private fun ControlesVisibles(visible: Boolean, modifier: Modifier, content: @Composable androidx.compose.animation.AnimatedVisibilityScope.() -> Unit) =
     AnimatedVisibility(visible, modifier, enter = fadeIn(), exit = fadeOut(), content = content)
 
+/**
+ * Mientras [abierta] sea true los controles no se esconden. Las ventanas que se abren desde un botón de los controles
+ * viven adentro de ellos: si los controles se esconden (3 s sin mover el mouse), la ventana se cierra sola.
+ */
+@Composable
+private fun MantenerControles(s: SesionReproductor, abierta: Boolean) {
+    if (abierta) DisposableEffect(s) {
+        s.ventanasAbiertas++
+        s.mostrarControles()
+        onDispose { s.ventanasAbiertas--; s.ultimoMovimiento = System.currentTimeMillis() }
+    }
+}
+
 /** Botón de salas en la barra de arriba: abre el panel de la sala, o arma una sala con este episodio. */
 @Composable
 private fun BotonSala(s: SesionReproductor) {
     var crear by remember { mutableStateOf(false) }
+    MantenerControles(s, crear)
     val nuevos = SalaActiva.mensajesNuevos
     BadgedBox(badge = {
         if (SalaActiva.activa && !s.panelSala && nuevos > 0) Badge(containerColor = Colores.naranja) { Text(if (nuevos > 9) "9+" else "$nuevos") }
@@ -587,7 +951,11 @@ private fun BotonSala(s: SesionReproductor) {
     if (crear) DialogoCrearSala { crear = false }
 }
 
-/** Teclas del reproductor: espacio/K pausa, flechas ±10 s y volumen, F/F11 pantalla completa, N siguiente, Esc salir. */
+/** Mientras [si], el mouse no se ve encima de esto. */
+private fun Modifier.esconderMouse(si: Boolean): Modifier =
+    pointerHoverIcon(if (si) PointerIcon(CURSOR_INVISIBLE) else PointerIcon.Default, overrideDescendants = si)
+
+/** Teclas del reproductor: espacio/K pausa, flechas ±10 s y volumen, F/F11 pantalla completa, N siguiente, S saltar opening/ending, P ventana chica, + y - velocidad, Esc salir. */
 private fun atajo(s: SesionReproductor, e: KeyEvent): Boolean {
     if (e.type != KeyEventType.KeyDown) return false
     s.mostrarControles()
@@ -597,9 +965,15 @@ private fun atajo(s: SesionReproductor, e: KeyEvent): Boolean {
         Key.DirectionRight, Key.L -> s.saltar(10_000)
         Key.DirectionUp -> s.cambiarVolumen(s.volumen + 10)
         Key.DirectionDown -> s.cambiarVolumen(s.volumen - 10)
-        Key.F, Key.F11 -> s.pantallaCompleta = !s.pantallaCompleta
+        Key.F, Key.F11 -> if (s.chica) s.agrandar() else s.pantallaCompleta = !s.pantallaCompleta
+        Key.P -> if (s.chica) s.agrandar() else s.achicar()
+        Key.Plus, Key.Equals, Key.NumPadAdd -> s.cambiarVelocidad(ReglasReproductor.otraVelocidad(s.velocidad, 1))
+        Key.Minus, Key.NumPadSubtract -> s.cambiarVelocidad(ReglasReproductor.otraVelocidad(s.velocidad, -1))
         Key.N -> s.siguiente()
-        Key.Escape -> if (s.pantallaCompleta) s.pantallaCompleta = false else s.salir()
+        Key.S -> s.asistente.saltar()
+        Key.C -> s.capturar()
+        Key.G -> s.guardarClip(CLIP_RAPIDO)
+        Key.Escape -> if (s.chica) s.agrandar() else if (s.pantallaCompleta) s.pantallaCompleta = false else s.salir()
         else -> return false
     }
     return true
@@ -613,12 +987,38 @@ private fun BotonVideo(icono: androidx.compose.ui.graphics.vector.ImageVector, d
     }
 }
 
+/** Cuántos segundos guarda la tecla G. */
+private const val CLIP_RAPIDO = 20
+
+/** Captura de lo que se ve, o clip de los últimos segundos. */
+@Composable
+private fun MenuCapturas(s: SesionReproductor) {
+    var abierto by remember { mutableStateOf(false) }
+    MantenerControles(s, abierto)
+    Box {
+        BotonVideo(Icons.Filled.PhotoCamera, "Capturas y clips", s.fase is Fase.Viendo && !s.enLaTele) { abierto = true }
+        DropdownMenu(abierto, onDismissRequest = { abierto = false }) {
+            DropdownMenuItem(text = { Text("Guardar captura (C)") }, leadingIcon = { Icon(Icons.Filled.PhotoCamera, null) },
+                onClick = { abierto = false; s.capturar() })
+            HorizontalDivider()
+            Text("Guardar clip con lo último que viste", color = Colores.textoSuave, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+            listOf(10, CLIP_RAPIDO, 30, 60).forEach { n ->
+                DropdownMenuItem(text = { Text(if (n == 60) "1 minuto" else "$n segundos" + (if (n == CLIP_RAPIDO) " (G)" else "")) },
+                    leadingIcon = { Icon(Icons.Filled.ContentCut, null) }, onClick = { abierto = false; s.guardarClip(n) })
+            }
+        }
+    }
+}
+
 /** Menú con todos los servidores del episodio, para elegir uno a mano. */
 @Composable
-private fun MenuServidores(fuente: Fuente, urlEpisodio: String, alElegir: (VideoExtraido) -> Unit) {
+private fun MenuServidores(s: SesionReproductor, fuente: Fuente, urlEpisodio: String, alElegir: (VideoExtraido) -> Unit) {
     var abierto by remember { mutableStateOf(false) }
     var servidores by remember(urlEpisodio) { mutableStateOf<List<Servidor>?>(null) }
     var probando by remember { mutableStateOf<String?>(null) }
+    var noEsta by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(noEsta) { if (noEsta != null) { delay(4_000); noEsta = null } }
+    MantenerControles(s, abierto || probando != null)
     val alcance = rememberCoroutineScope()
     Box {
         TextButton(onClick = {
@@ -629,7 +1029,7 @@ private fun MenuServidores(fuente: Fuente, urlEpisodio: String, alElegir: (Video
         }) {
             Icon(Icons.Filled.Dns, null, tint = Color.White)
             Spacer(Modifier.width(6.dp))
-            Text(probando?.let { "Probando $it…" } ?: "Servidores", color = Color.White)
+            Text(probando?.let { "Probando $it…" } ?: noEsta?.let { "No está en $it" } ?: "Servidores", color = Color.White)
         }
         DropdownMenu(abierto, onDismissRequest = { abierto = false }) {
             val lista = servidores
@@ -651,7 +1051,28 @@ private fun MenuServidores(fuente: Fuente, urlEpisodio: String, alElegir: (Video
                             alcance.launch {
                                 val v = withContext(Dispatchers.IO) { Extractores.extraer(srv.url, nombre, urlEpisodio) }
                                 probando = null
-                                if (v != null) alElegir(v)
+                                if (v != null) { s.webElegida = null; alElegir(v) }
+                            }
+                        }
+                    )
+                }
+            }
+            val otras = remember { OtraWeb.otras(fuente) }
+            if (otras.isNotEmpty()) {
+                HorizontalDivider(color = Colores.borde)
+                TituloMenu("Ver en otra web")
+                otras.forEach { f ->
+                    DropdownMenuItem(
+                        text = { Text(f.nombre) },
+                        leadingIcon = { Elegido(s.webElegida == f.id) },
+                        onClick = {
+                            abierto = false
+                            probando = f.nombre
+                            val ep = s.episodio
+                            alcance.launch {
+                                val v = withContext(Dispatchers.IO) { s.buscarEn(listOf(f), ep) {} }
+                                probando = null
+                                if (v == null) noEsta = f.nombre else if (s.episodio == ep) alElegir(v)
                             }
                         }
                     )
@@ -675,6 +1096,7 @@ private fun formatoTiempo(ms: Long): String {
 private fun BotonTransmitir(s: SesionReproductor) {
     @Suppress("UNUSED_VARIABLE") val cambio = EstadoTransmision.version
     var abierto by remember { mutableStateOf(false) }
+    MantenerControles(s, abierto)
     IconButton(onClick = { abierto = true }, enabled = s.video != null || SesionTransmision.activa) {
         Icon(
             if (SesionTransmision.activa) Icons.Filled.CastConnected else Icons.Filled.Cast, "Transmitir a la TV",
@@ -686,5 +1108,267 @@ private fun BotonTransmitir(s: SesionReproductor) {
             // La tele sigue desde donde iba: en la PC se pausa
             if (s.vlc.reproduciendo) s.vlc.alternarPausa()
         })
+    }
+}
+
+// ===================================================================== velocidad, audio y subtítulos
+
+@Composable
+private fun Elegido(si: Boolean) {
+    if (si) Icon(Icons.Filled.Check, "Elegido", tint = Colores.naranja, modifier = Modifier.size(18.dp)) else Spacer(Modifier.size(18.dp))
+}
+
+@Composable
+private fun MenuVelocidad(s: SesionReproductor) {
+    var abierto by remember { mutableStateOf(false) }
+    MantenerControles(s, abierto)
+    Box {
+        TextButton(onClick = { abierto = true }) {
+            Text(ReglasReproductor.textoVelocidad(s.velocidad), color = if (s.velocidad == 1f) Color.White else Colores.naranja, fontWeight = FontWeight.SemiBold)
+        }
+        DropdownMenu(abierto, onDismissRequest = { abierto = false }) {
+            ReglasReproductor.VELOCIDADES.forEach { v ->
+                DropdownMenuItem(
+                    text = { Text(if (v == 1f) "Normal" else ReglasReproductor.textoVelocidad(v)) },
+                    leadingIcon = { Elegido(v == s.velocidad) },
+                    onClick = { abierto = false; s.cambiarVelocidad(v) }
+                )
+            }
+        }
+    }
+}
+
+/** Audio y subtítulos. La mayoría de las webs trae el video con los subtítulos pegados y un solo audio: ahí solo sirve cargar un archivo. */
+@Composable
+private fun MenuPistas(s: SesionReproductor) {
+    var abierto by remember { mutableStateOf(false) }
+    MantenerControles(s, abierto)
+    val ventanaApp = LocalVentanaAwt.current
+    Box {
+        BotonVideo(Icons.Filled.Subtitles, "Audio y subtítulos", s.fase is Fase.Viendo) { abierto = true }
+        DropdownMenu(abierto, onDismissRequest = { abierto = false }) {
+            val audios = remember { s.vlc.pistasAudio }
+            val audio = remember { s.vlc.pistaAudio }
+            val subtitulos = remember { s.vlc.pistasSubtitulos }
+            val subtitulo = remember { s.vlc.pistaSubtitulos }
+            if (audios.size > 1) {
+                TituloMenu("Audio")
+                audios.forEach { p ->
+                    DropdownMenuItem(text = { Text(p.nombre) }, leadingIcon = { Elegido(p.id == audio) }, onClick = { abierto = false; s.elegirAudio(p) })
+                }
+                HorizontalDivider(color = Colores.borde)
+            }
+            TituloMenu("Subtítulos")
+            if (subtitulos.isEmpty()) Text("Este video no trae subtítulos aparte", color = Colores.textoSuave, fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+            else {
+                DropdownMenuItem(text = { Text("Desactivados") }, leadingIcon = { Elegido(subtitulo < 0) }, onClick = { abierto = false; s.elegirSubtitulos(null) })
+                subtitulos.forEach { p ->
+                    DropdownMenuItem(text = { Text(p.nombre) }, leadingIcon = { Elegido(p.id == subtitulo) }, onClick = { abierto = false; s.elegirSubtitulos(p) })
+                }
+                var retraso by remember { mutableStateOf(s.vlc.retrasoSubtitulosMs) }
+                fun mover(ms: Long) { retraso += ms; s.vlc.retrasoSubtitulosMs = retraso }
+                Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Retraso", fontSize = 14.sp, modifier = Modifier.width(70.dp))
+                    IconButton(onClick = { mover(-250) }) { Icon(Icons.Filled.Remove, "Mostrarlos antes") }
+                    Text("%.2f s".format(retraso / 1000.0), fontSize = 14.sp)
+                    IconButton(onClick = { mover(250) }) { Icon(Icons.Filled.Add, "Mostrarlos después") }
+                }
+            }
+            DropdownMenuItem(
+                text = { Text("Cargar un archivo…") },
+                leadingIcon = { Icon(Icons.Filled.FolderOpen, null, Modifier.size(18.dp)) },
+                onClick = {
+                    abierto = false
+                    val dialogo = FileDialog(PantallaCompleta.ventana ?: ventanaApp, "Elegí el archivo de subtítulos", FileDialog.LOAD)
+                    dialogo.file = "*.srt;*.ass;*.ssa;*.vtt;*.sub"
+                    dialogo.isVisible = true
+                    val nombre = dialogo.file
+                    if (nombre != null) s.vlc.cargarSubtitulos(File(dialogo.directory, nombre))
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun TituloMenu(texto: String) =
+    Text(texto, color = Colores.naranja, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+
+// ===================================================================== ventana chica
+
+@Composable
+private fun BotonChica(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, alClick: () -> Unit) {
+    IconButton(onClick = alClick, modifier = Modifier.size(34.dp)) { Icon(icono, descripcion, tint = Color.White, modifier = Modifier.size(18.dp)) }
+}
+
+/** El video en una ventana chica sin bordes, siempre adelante. Se mueve arrastrándola y se agranda desde los bordes. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun VentanaChica(s: SesionReproductor, ventanaApp: java.awt.Window?) {
+    val inicial = remember {
+        // El espacio libre de cada monitor, sin la barra de tareas; primero el de la app
+        val propio = ventanaApp?.graphicsConfiguration?.device
+        val monitores = GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.sortedBy { if (it == propio) 0 else 1 }.map {
+            val c = it.defaultConfiguration
+            val margen = Toolkit.getDefaultToolkit().getScreenInsets(c)
+            Rectangle(c.bounds.x + margen.left, c.bounds.y + margen.top, c.bounds.width - margen.left - margen.right, c.bounds.height - margen.top - margen.bottom)
+        }
+        val o = Ajustes.objeto("ventana_chica")
+        val guardado = if (o.optInt("ancho") > 0) Rectangle(o.optInt("x"), o.optInt("y"), o.optInt("ancho"), o.optInt("alto")) else null
+        ReglasReproductor.lugar(monitores, guardado, s.vlc.cuadro?.let { it.width.toFloat() / it.height } ?: (16f / 9))
+    }
+    val estado = rememberWindowState(
+        placement = WindowPlacement.Floating,
+        position = WindowPosition(inicial.x.dp, inicial.y.dp),
+        size = DpSize(inicial.width.dp, inicial.height.dp)
+    )
+    Window(
+        onCloseRequest = { s.salir() },
+        state = estado,
+        undecorated = true,
+        alwaysOnTop = true,
+        resizable = true,
+        title = "NyAnime",
+        icon = painterResource("icono.png"),
+        onPreviewKeyEvent = { atajo(s, it) }
+    ) {
+        DisposableEffect(window) {
+            window.minimumSize = java.awt.Dimension(ReglasReproductor.ANCHO_MINIMO, ReglasReproductor.ANCHO_MINIMO * 9 / 16)
+            s.ventanaChica = window
+            onDispose {
+                s.ventanaChica = null
+                s.atravesar = false
+                Ajustes.poner("ventana_chica", org.json.JSONObject().put("x", window.x).put("y", window.y).put("ancho", window.width).put("alto", window.height))
+            }
+        }
+        LaunchedEffect(s.opacidadChica, s.atravesar) { VentanaAtravesable.aplicar(window, s.opacidadChica / 100f, s.atravesar) }
+        // Si algo falla hay que poder tocar "Reintentar"
+        LaunchedEffect(s.fase) { if (s.fase is Fase.Falla) s.atravesar = false }
+        if (s.atravesar) {
+            val color = java.awt.Color(Colores.naranja.toArgb())
+            LaunchedEffect(Unit) {
+                val candado = CandadoFlotante(color) { s.atravesar = false }
+                try {
+                    candado.seguir(window)
+                    candado.isVisible = true
+                    while (true) { delay(300); candado.seguir(window) }
+                } finally {
+                    candado.dispose()
+                }
+            }
+        }
+        // Al cambiar el tamaño, el alto se acomoda a la forma del video para que no queden franjas negras
+        LaunchedEffect(Unit) {
+            snapshotFlow { estado.size.width to (s.vlc.cuadro?.let { it.width.toFloat() / it.height } ?: 0f) }.collectLatest { (ancho, forma) ->
+                if (forma <= 0f) return@collectLatest
+                delay(300)
+                val alto = ReglasReproductor.alto(ancho.value.toInt(), forma)
+                if (kotlin.math.abs(estado.size.height.value - alto) > 2) estado.size = DpSize(ancho, alto.dp)
+            }
+        }
+        TemaNyAnime {
+            var encima by remember { mutableStateOf(false) }
+            var cambiandoOpacidad by remember { mutableStateOf(false) }
+            val controles = !s.atravesar && ((encima && s.controles) || !s.reproduciendo)
+            LaunchedEffect(controles) { if (!controles) cambiandoOpacidad = false }
+            Box(
+                Modifier.fillMaxSize().background(Color.Black)
+                    .esconderMouse(!s.controles && !s.controlesFijos)
+                    .onPointerEvent(PointerEventType.Enter) { encima = true; s.mostrarControles() }
+                    .onPointerEvent(PointerEventType.Move) { encima = true; s.mouseMovido(it) }
+                    .onPointerEvent(PointerEventType.Exit) { encima = false }
+            ) {
+                // Arrastrar mueve la ventana; un click pausa
+                Box(Modifier.fillMaxSize().pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown()
+                        val desde = MouseInfo.getPointerInfo()?.location ?: return@awaitEachGesture
+                        val origen = window.location
+                        var movida = false
+                        while (true) {
+                            val e = awaitPointerEvent()
+                            val ahora = MouseInfo.getPointerInfo()?.location ?: break
+                            val dx = ahora.x - desde.x
+                            val dy = ahora.y - desde.y
+                            if (movida || kotlin.math.abs(dx) + kotlin.math.abs(dy) > 5) {
+                                movida = true
+                                window.setLocation(origen.x + dx, origen.y + dy)
+                            }
+                            if (e.changes.none { it.pressed }) break
+                        }
+                        if (!movida) s.alternarPausa()
+                    }
+                }) {
+                    s.vlc.cuadro?.let { img -> Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+                }
+                when (val f = s.fase) {
+                    is Fase.Buscando -> CircularProgressIndicator(Modifier.align(Alignment.Center).size(32.dp))
+                    is Fase.Falla -> Column(Modifier.align(Alignment.Center).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(f.mensaje, color = Color.White, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        TextButton(onClick = { s.saltear.clear(); s.intento++ }) { Text("Reintentar") }
+                    }
+                    Fase.Viendo -> {}
+                }
+                ControlesVisibles(controles, Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize()) {
+                        Row(
+                            Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xCC000000), Color.Transparent))).padding(start = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("${s.p.tituloAnime} · Ep ${s.episodio.numero}", color = Color.White, fontSize = 12.sp, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            BotonChica(Icons.Filled.Opacity, "Transparencia") { cambiandoOpacidad = !cambiandoOpacidad }
+                            if (VentanaAtravesable.sePuede) BotonChica(Icons.Filled.TouchApp, "Tocar a través de la ventana") { encima = false; s.atravesar = true }
+                            BotonChica(Icons.Filled.OpenInFull, "Volver a la ventana grande") { s.agrandar() }
+                            BotonChica(Icons.Filled.Close, "Cerrar") { s.salir() }
+                        }
+                        if (cambiandoOpacidad) Row(
+                            Modifier.align(Alignment.TopCenter).padding(top = 38.dp, start = 12.dp, end = 12.dp).widthIn(max = 300.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(Color(0xDD20242D)).padding(horizontal = 12.dp).height(40.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Slider(
+                                value = s.opacidadChica.toFloat(), onValueChange = { s.opacidadChica = it.toInt(); s.mostrarControles() }, valueRange = 20f..100f,
+                                onValueChangeFinished = { Ajustes.poner("chica_opacidad", s.opacidadChica) }, modifier = Modifier.weight(1f),
+                                colors = SliderDefaults.colors(thumbColor = Colores.naranja, activeTrackColor = Colores.naranja, inactiveTrackColor = Color(0x55FFFFFF))
+                            )
+                            Text("${s.opacidadChica} %", color = Color.White, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 8.dp).width(38.dp))
+                        }
+                        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD000000))))) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                BotonVideo(Icons.Filled.SkipPrevious, "Anterior", s.indice > 0) { s.anterior() }
+                                BotonVideo(Icons.Filled.Replay10, "-10 s") { s.saltar(-10_000) }
+                                BotonVideo(if (s.reproduciendo) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Pausa") { s.alternarPausa() }
+                                BotonVideo(Icons.Filled.Forward10, "+10 s") { s.saltar(10_000) }
+                                BotonVideo(Icons.Filled.SkipNext, "Siguiente", s.haySiguiente) { s.siguiente() }
+                            }
+                            // Barra fina: un click salta a ese minuto
+                            Box(Modifier.fillMaxWidth().height(14.dp).pointerInput(Unit) {
+                                detectTapGestures { if (s.duracion > 0) s.irA((it.x / size.width * s.duracion).toLong()) }
+                            }, contentAlignment = Alignment.BottomStart) {
+                                Box(Modifier.fillMaxWidth().height(4.dp).background(Color(0x55FFFFFF)))
+                                Box(Modifier.fillMaxWidth((s.tiempo.toFloat() / s.duracion.coerceAtLeast(1)).coerceIn(0f, 1f)).height(4.dp).background(Colores.naranja))
+                            }
+                        }
+                    }
+                }
+                if (s.atravesar) {
+                    var ayuda by remember { mutableStateOf(true) }
+                    LaunchedEffect(Unit) { delay(5_000); ayuda = false }
+                    if (ayuda) Text(
+                        "Los clicks pasan de largo. Para volver, tocá el candado", color = Color.White, fontSize = 12.sp,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(Color(0xDD20242D)).padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+                // Saltar opening/ending y la cuenta para el siguiente
+                if (s.fase is Fase.Viendo && !s.atravesar) Column(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), horizontalAlignment = Alignment.End) {
+                    val cuenta = s.asistente.cuenta
+                    if (cuenta != null) FilledTonalButton(onClick = { s.asistente.cancelarCuenta() }) { Text("Siguiente en $cuenta… Cancelar", fontSize = 12.sp) }
+                    else s.asistente.salto?.let { x -> Button(onClick = { s.asistente.saltar() }) { Text(x.texto, fontSize = 12.sp) } }
+                }
+            }
+        }
     }
 }

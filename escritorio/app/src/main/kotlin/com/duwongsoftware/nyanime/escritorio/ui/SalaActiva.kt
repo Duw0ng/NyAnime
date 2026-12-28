@@ -224,6 +224,9 @@ object SalaActiva {
         avisar("Agregado a la cola: ${medio.descripcion}")
     }
 
+    /** Propone un anime para que la sala vote. No hace falta permiso. */
+    fun proponer(medio: Medio) { cliente?.proponer(medio) }
+
     fun reaccionar(emoji: String) { cliente?.reaccionar(emoji) }
     fun enviarChat(texto: String) { if (texto.isNotBlank()) cliente?.enviarChat(texto.trim()) }
 

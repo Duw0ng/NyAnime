@@ -19,6 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.WindowState
+import com.duwongsoftware.nyanime.escritorio.nucleo.WebPreferida
 import com.duwongsoftware.nyanime.api.EpisodioFuente
 
 /** Las pantallas de la app. */
@@ -28,7 +29,11 @@ sealed interface Pantalla {
     data object Biblioteca : Pantalla
     data object Ajustes : Pantalla
     data object Salas : Pantalla
-    data class Ficha(val url: String, val titulo: String = "", val imagen: String = "") : Pantalla
+    data object Descargas : Pantalla
+    data object QueMiro : Pantalla
+    data object Estrenos : Pantalla
+    /** [directa]: abrir justo esa, aunque para ese anime se prefiera otra web. */
+    data class Ficha(val url: String, val titulo: String = "", val imagen: String = "", val directa: Boolean = false) : Pantalla
     data class Reproducir(
         val fuenteId: String,
         val urlAnime: String,
@@ -45,10 +50,36 @@ class Navegacion {
     val actual: Pantalla get() = pila.last()
     val puedeVolver: Boolean get() = pila.size > 1
 
-    fun ir(p: Pantalla) { pila.add(p) }
-    fun reemplazar(p: Pantalla) { pila[pila.lastIndex] = p }
+    /** El episodio que se está viendo en la ventana chica, mientras la app queda libre para usarla. */
+    var chica by mutableStateOf<Pantalla.Reproducir?>(null)
+        private set
+    /** Lo que se está viendo, en grande o en la ventana chica. */
+    val reproductor: Pantalla.Reproducir? get() = chica ?: actual as? Pantalla.Reproducir
+
+    // Al abrir otro episodio se cierra el de la ventana chica: hay un solo reproductor
+    fun ir(p: Pantalla) {
+        if (p is Pantalla.Reproducir) chica = null
+        val otra = (p as? Pantalla.Ficha)?.takeIf { !it.directa }?.let { WebPreferida.para(it.url) }
+        pila.add(if (otra != null) Pantalla.Ficha(otra.url, otra.titulo, otra.imagen) else p)
+    }
+    fun reemplazar(p: Pantalla) { if (p is Pantalla.Reproducir) chica = null; pila[pila.lastIndex] = p }
     fun atras() { if (pila.size > 1) pila.removeAt(pila.lastIndex) }
     fun raiz(p: Pantalla) { pila.clear(); pila.add(p) }
+
+    /** Pasa el video a la ventana chica y muestra lo que había abajo. */
+    fun achicar() {
+        val p = actual as? Pantalla.Reproducir ?: return
+        atras()
+        chica = p
+    }
+
+    fun agrandar() {
+        val p = chica ?: return
+        chica = null
+        pila.add(p)
+    }
+
+    fun cerrarVideo() { if (chica != null) chica = null else if (actual is Pantalla.Reproducir) atras() }
 }
 
 val LocalNav = staticCompositionLocalOf<Navegacion> { error("Sin navegación") }
@@ -67,6 +98,7 @@ fun App() {
                 "nav:ajustes" -> nav.raiz(Pantalla.Ajustes)
                 "nav:salas" -> nav.raiz(Pantalla.Salas)
                 "nav:atras" -> nav.atras()
+                "cerrar-video" -> while (nav.reproductor != null) nav.cerrarVideo() // la ventana pasó a la bandeja
                 else -> when {
                     o.startsWith("ficha:") -> nav.ir(Pantalla.Ficha(o.removePrefix("ficha:")))
                     o.startsWith("sala:") -> SalaActiva.abrirLink(o.removePrefix("sala:"))
@@ -107,13 +139,19 @@ fun App() {
                         )
                         if (control) DialogoTransmitir(null, alCerrar = { control = false })
                     }
-                    if (actual is Pantalla.Reproducir) {
-                        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).bloquearClicks()) {
-                            key(actual) { PantallaReproductor(actual) }
-                        }
+                    val reproductor = nav.reproductor
+                    if (reproductor != null) {
+                        // Es siempre el mismo Box: así el video sigue sin cortarse al pasar a la ventana chica o volver
+                        val lugar = if (nav.chica != null) Modifier.size(0.dp)
+                            else Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).bloquearClicks()
+                        Box(lugar) { key(reproductor) { PantallaReproductor(reproductor) } }
                     }
                     AvisoTele(Modifier.align(Alignment.BottomCenter))
                     if (actual !is Pantalla.Reproducir) AvisosSala(Modifier.align(Alignment.TopCenter).padding(top = 12.dp))
+                    AvisoActualizacion(visible = actual !is Pantalla.Reproducir, Modifier.align(Alignment.TopEnd))
+                    AvisosCuentas(nav)
+                    if (actual !is Pantalla.Reproducir) AvisoCaptura(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
+                    AvisoLogro(visible = actual !is Pantalla.Reproducir, Modifier.align(Alignment.TopCenter).padding(top = 16.dp))
                     SeguirSala(nav)
                 }
             }
@@ -129,7 +167,11 @@ private fun Contenido(p: Pantalla) {
         Pantalla.Biblioteca -> PantallaBiblioteca()
         Pantalla.Ajustes -> PantallaAjustes()
         Pantalla.Salas -> PantallaSalas()
-        is Pantalla.Ficha -> PantallaFicha(p)
+        Pantalla.Descargas -> PantallaDescargas()
+        Pantalla.QueMiro -> PantallaQueMiro()
+        Pantalla.Estrenos -> PantallaEstrenos()
+        // Con key, al cambiar de web no queda ni un momento lo de la anterior
+        is Pantalla.Ficha -> key(p.url) { PantallaFicha(p) }
         is Pantalla.Reproducir -> {}
     }
 }
@@ -161,6 +203,7 @@ private fun BarraLateral(nav: Navegacion) {
         BotonLateral("Inicio", Icons.Filled.Home, Icons.Outlined.Home, raiz == Pantalla.Inicio) { nav.raiz(Pantalla.Inicio) }
         BotonLateral("Explorar", Icons.Filled.Explore, Icons.Outlined.Explore, raiz == Pantalla.Explorar) { nav.raiz(Pantalla.Explorar) }
         BotonLateral("Biblioteca", Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary, raiz == Pantalla.Biblioteca) { nav.raiz(Pantalla.Biblioteca) }
+        BotonLateral("Descargas", Icons.Filled.DownloadForOffline, Icons.Outlined.DownloadForOffline, raiz == Pantalla.Descargas) { nav.raiz(Pantalla.Descargas) }
         BotonLateral(if (SalaActiva.activa) "En sala" else "Salas", Icons.Filled.Groups, Icons.Outlined.Groups, raiz == Pantalla.Salas) { nav.raiz(Pantalla.Salas) }
         Spacer(Modifier.weight(1f))
         BotonLateral("Ajustes", Icons.Filled.Settings, Icons.Outlined.Settings, raiz == Pantalla.Ajustes) { nav.raiz(Pantalla.Ajustes) }
@@ -181,7 +224,7 @@ private fun BotonLateral(texto: String, lleno: ImageVector, vacio: ImageVector, 
             unselectedIconColor = Colores.textoSuave,
             unselectedTextColor = Colores.textoSuave
         ),
-        modifier = Modifier.padding(vertical = 4.dp)
+        modifier = Modifier.padding(vertical = 2.dp)
     )
 }
 

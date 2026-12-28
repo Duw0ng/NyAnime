@@ -16,7 +16,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.duwongsoftware.nyanime.escritorio.nucleo.AceleradorVideo
+import com.duwongsoftware.nyanime.escritorio.nucleo.Ajustes
 import com.duwongsoftware.nyanime.escritorio.nucleo.Datos
+import com.duwongsoftware.nyanime.escritorio.nucleo.DiscordEstado
 import com.duwongsoftware.nyanime.escritorio.nucleo.ExtensionInstalada
 import com.duwongsoftware.nyanime.escritorio.nucleo.Extensiones
 import com.duwongsoftware.nyanime.escritorio.nucleo.Fuentes
@@ -46,6 +49,10 @@ fun PantallaAjustes() {
         Text("Ajustes", fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(20.dp))
 
+        TituloSeccion("Apariencia")
+        AjustesTema()
+
+        Spacer(Modifier.height(24.dp))
         TituloSeccion("Extensiones") {
             TextButton(onClick = { recargar() }) { Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(4.dp)); Text("Recargar") }
             TextButton(onClick = { runCatching { Desktop.getDesktop().open(Extensiones.carpetaUsuario) } }) {
@@ -81,8 +88,59 @@ fun PantallaAjustes() {
         }
 
         Spacer(Modifier.height(24.dp))
+        TituloSeccion("Reproductor")
+        OpcionSiNo("auto_saltar_opening", false, "Saltar los openings automáticamente",
+            "Si está apagado, aparece un botón para saltarlos (o la tecla S). En una sala no se saltan solos.")
+        OpcionSiNo("auto_siguiente", true, "Pasar solo al siguiente episodio",
+            "Cuenta 10 segundos al empezar el ending. También vale para lo que se transmite a la tele.")
+        OpcionSiNo("otra_web", true, "Si una web falla, seguir en otra",
+            "Busca el mismo episodio en tus otras extensiones y sigue en el mismo minuto. Tu historial queda en el anime de siempre.")
+        OpcionSiNo(AceleradorVideo.CLAVE, true, "Usar la placa de video (GPU)",
+            "Alivia al procesador. Si la placa no sirve para un video, se usa el procesador. Los videos AV1 van siempre por procesador. Vale desde el próximo episodio.",
+            alCambiar = { AceleradorVideo.reiniciar() })
+        remember { AceleradorVideo.motivo?.let { "Se apagó sola: $it. Podés volver a prenderla." } ?: AceleradorVideo.nombre?.let { "Última que se usó: $it" } }?.let {
+            Text(it, color = Colores.textoSuave, fontSize = 13.sp)
+        }
+        OpcionSiNo("teclas_multimedia", true, "Usar las teclas multimedia",
+            "Pausa, siguiente y anterior funcionan aunque estés en otro programa. Mientras hay un episodio abierto, esas teclas no controlan la música.")
+
+        Spacer(Modifier.height(24.dp))
+        TituloSeccion("Avisos y recomendaciones")
+        AjustesAvisos()
+
+        Spacer(Modifier.height(24.dp))
+        TituloSeccion("Descargas")
+        AjustesDescargas()
+
+        Spacer(Modifier.height(24.dp))
+        TituloSeccion("Seguimiento")
+        AjustesCuentas()
+
+        Spacer(Modifier.height(24.dp))
+        TituloSeccion("Sincronización con el celular")
+        AjustesSincro()
+
+        Spacer(Modifier.height(24.dp))
+        TituloSeccion("Control remoto")
+        AjustesControl()
+
+        Spacer(Modifier.height(24.dp))
+        TituloSeccion("Discord")
+        OpcionSiNo(DiscordEstado.ACTIVO, false, "Mostrar en Discord lo que estoy viendo",
+            "El anime, el episodio y cuánto falta, con la portada. Lo ven tus amigos y la gente de tus servidores. Tiene que estar abierta la app de Discord en esta PC.")
+        OpcionSiNo(DiscordEstado.CON_SALA, false, "Agregar un botón para unirse a mi sala",
+            "Solo en salas en línea. Cualquiera que vea tu perfil puede entrar.")
+
+        Spacer(Modifier.height(24.dp))
+        TituloSeccion("Copia de seguridad")
+        AjustesRespaldo()
+
+        Spacer(Modifier.height(24.dp))
         TituloSeccion("Acerca de")
         Text("NyAnime para escritorio ${System.getProperty("nyanime.version") ?: "(desarrollo)"}")
+        Spacer(Modifier.height(8.dp))
+        BuscarActualizaciones()
+        OpcionSiNo("buscar_actualizaciones", true, "Avisarme cuando haya una versión nueva", "Se fija en GitHub una vez por día, al abrir la app.")
         Text("Datos guardados en: ${Datos.carpeta.absolutePath}", color = Colores.textoSuave, fontSize = 13.sp)
         Row {
             TextButton(onClick = { runCatching { Desktop.getDesktop().open(Datos.carpeta) } }) { Text("Abrir carpeta de datos") }
@@ -101,6 +159,20 @@ fun PantallaAjustes() {
             confirmButton = { Button(onClick = { Extensiones.confiar(ext); preguntar = null; recargar() }) { Text("Confiar") } },
             dismissButton = { TextButton(onClick = { preguntar = null }) { Text("Cancelar") } }
         )
+    }
+}
+
+/** Un ajuste de sí o no, que se guarda al tocarlo. */
+@Composable
+internal fun OpcionSiNo(clave: String, porDefecto: Boolean, titulo: String, detalle: String, alCambiar: (Boolean) -> Unit = {}) {
+    var activo by remember { mutableStateOf(Ajustes.booleano(clave, porDefecto)) }
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Switch(activo, { activo = it; Ajustes.poner(clave, it); alCambiar(it) })
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(titulo, fontSize = 15.sp)
+            Text(detalle, color = Colores.textoSuave, fontSize = 13.sp)
+        }
     }
 }
 

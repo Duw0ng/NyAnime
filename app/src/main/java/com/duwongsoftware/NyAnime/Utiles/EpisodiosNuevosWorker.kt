@@ -73,9 +73,14 @@ class EpisodiosNuevosWorker(contexto: Context, params: WorkerParameters) : Corou
             if (isStopped) break
             // Si falla uno (página caída, cambio en el sitio), se sigue con los demás
             try {
-                val nuevo = episodioNuevo(anime.animeUrl, anime.ultimoEpisodio)
+                val episodios = episodios(anime.animeUrl)
+                val ultimo = episodios.maxOfOrNull { it.numero } ?: continue
+                // Se había anotado de más (la web puede mostrar los que va a tener): sin esto no avisaría nunca
+                if (ultimo < anime.ultimoEpisodio) dao.updateLastEpisode(anime.animeUrl, ultimo)
+                val nuevo = ultimo.takeIf { it > anime.ultimoEpisodio }
                 if (nuevo != null) {
-                    notificar(anime, nuevo)
+                    val descarga = DescargaAutomatica.encolar(applicationContext, anime, episodios)
+                    notificar(anime, nuevo, descarga)
                     dao.updateLastEpisode(anime.animeUrl, nuevo)
                 }
             } catch (e: Throwable) {
@@ -86,19 +91,17 @@ class EpisodiosNuevosWorker(contexto: Context, params: WorkerParameters) : Corou
     }
 
     /**
-     * Devuelve el número del último episodio si es mayor al guardado, o null.
      * La lista de episodios la da la extensión de la web del anime (con su navegador interno si hace falta).
      */
-    private fun episodioNuevo(animeUrl: String, ultimoGuardado: Int): Int? {
+    private fun episodios(animeUrl: String): List<com.duwongsoftware.nyanime.api.EpisodioFuente> {
         if (Extensiones.fuentes.isEmpty()) Extensiones.cargar(applicationContext)
         val fuente = Fuentes.porUrl(animeUrl) ?: run {
-            Log.w(TAG, "Ninguna extensión reconoce $animeUrl"); return null
+            Log.w(TAG, "Ninguna extensión reconoce $animeUrl"); return emptyList()
         }
-        val ultimo = fuente.episodios(animeUrl).maxOfOrNull { it.numero } ?: return null
-        return if (ultimo > ultimoGuardado) ultimo else null
+        return fuente.episodios(animeUrl)
     }
 
-    private fun notificar(anime: AnimeNewEpisodeEntity, episodio: Int) {
+    private fun notificar(anime: AnimeNewEpisodeEntity, episodio: Int, descarga: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val canal = NotificationChannel(CANAL, "Episodios nuevos", NotificationManager.IMPORTANCE_HIGH)
             applicationContext.getSystemService(NotificationManager::class.java)?.createNotificationChannel(canal)
@@ -112,7 +115,9 @@ class EpisodiosNuevosWorker(contexto: Context, params: WorkerParameters) : Corou
         val notificacion = NotificationCompat.Builder(applicationContext, CANAL)
             .setSmallIcon(R.drawable.ic_stat_name)
             .setContentTitle("${anime.nombreAnime}: nuevo episodio")
-            .setContentText("El episodio $episodio ya está disponible para ver")
+            .setContentText(if (!descarga) "El episodio $episodio ya está disponible para ver"
+                else if (DescargaAutomatica.modo(applicationContext, anime.animeUrl) == DescargaAutomatica.SOLO_WIFI) "El episodio $episodio se descarga cuando haya wifi"
+                else "El episodio $episodio se está descargando")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendiente)
             .setAutoCancel(true)

@@ -112,6 +112,15 @@ class ConfiguracionPrincipal : AppCompatActivity() {
             val fecha = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
             elegirDestino.launch("NyAnime_respaldo_$fecha.json")
         }
+        findViewById<View>(R.id.BotonControlRemoto).setOnClickListener {
+            startActivity(Intent(this, com.duwongsoftware.NyAnime.Actividades.ControlRemotoActivity::class.java))
+        }
+        findViewById<View>(R.id.BotonEstadisticas).setOnClickListener {
+            startActivity(Intent(this, com.duwongsoftware.NyAnime.Actividades.Ajustes.EstadisticasActivity::class.java))
+        }
+        findViewById<View>(R.id.BotonSincronizacion).setOnClickListener {
+            startActivity(Intent(this, com.duwongsoftware.NyAnime.Actividades.Ajustes.SincroActivity::class.java))
+        }
         findViewById<View>(R.id.BotonImportarDatos).setOnClickListener {
             elegirOrigen.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*"))
         }

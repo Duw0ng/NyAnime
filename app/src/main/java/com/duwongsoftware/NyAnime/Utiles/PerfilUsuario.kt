@@ -81,7 +81,7 @@ object PerfilUsuario {
 
     @Synchronized
     fun registrar(context: Context, url: String, titulo: String, imagen: String, peso: Float,
-                  generos: Set<String> = emptySet(), tipo: String = "") {
+                  generos: Set<String> = emptySet(), tipo: String = "", cuando: Long = System.currentTimeMillis()) {
         val slug = IndiceAnimes.slugDe(url)
         if (slug.isEmpty()) return
         val mapa = cargar(context)
@@ -92,7 +92,7 @@ object PerfilUsuario {
             titulo = titulo.ifBlank { actual.titulo },
             imagen = imagen.ifBlank { actual.imagen },
             peso = (actual.peso + peso).coerceAtMost(PESO_MAXIMO),
-            ultimaVez = System.currentTimeMillis(),
+            ultimaVez = maxOf(actual.ultimaVez, cuando),
             generos = if (generos.isNotEmpty()) generos else actual.generos,
             tipo = tipo.ifBlank { actual.tipo }
         )

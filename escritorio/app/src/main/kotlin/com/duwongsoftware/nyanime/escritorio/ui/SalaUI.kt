@@ -68,8 +68,8 @@ fun SeguirSala(nav: Navegacion) {
     val pedido = SalaActiva.irAlMedio
     LaunchedEffect(medio?.urlEpisodio, pedido) {
         val m = medio ?: return@LaunchedEffect
-        val actual = nav.actual
-        if (actual is Pantalla.Reproducir && actual.urlAnime == m.urlAnime && actual.fuenteId == m.fuenteId) return@LaunchedEffect
+        val actual = nav.reproductor
+        if (actual != null && actual.urlAnime == m.urlAnime && actual.fuenteId == m.fuenteId) return@LaunchedEffect
         val fuente = Fuentes.porId(m.fuenteId)
         if (fuente == null) {
             SalaActiva.avisar("La sala está viendo ${m.descripcion} con la extensión ${m.fuenteNombre}, que no tenés activa", true)
@@ -342,6 +342,12 @@ private fun SalaActual() {
     }
     Spacer(Modifier.height(16.dp))
     Tarjeta {
+        Text("Votar qué ver", fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
+        Spacer(Modifier.height(8.dp))
+        Votacion()
+    }
+    Spacer(Modifier.height(16.dp))
+    Tarjeta {
         Text("Personas (${sala.miembros.size})", fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
         Spacer(Modifier.height(8.dp))
         ListaMiembros()
@@ -427,7 +433,7 @@ private fun Interruptor(texto: String, valor: Boolean, alCambiar: (Boolean) -> U
 
 // ===================================================================== panel de la sala en el reproductor
 
-private enum class Pestana { Chat, Personas, Cola }
+private enum class Pestana { Chat, Personas, Votar, Cola }
 
 /** Panel lateral del reproductor: chat, personas y cola. [siguienteEpisodio]: para el botón "agregar el próximo". */
 @Composable
@@ -465,7 +471,8 @@ fun PanelSala(modifier: Modifier, siguienteEpisodio: Medio?, alCerrar: () -> Uni
                     Text(
                         when (p) {
                             Pestana.Chat -> "Chat"
-                            Pestana.Personas -> "Personas (${sala?.miembros?.size ?: 0})"
+                            Pestana.Personas -> "Gente (${sala?.miembros?.size ?: 0})"
+                            Pestana.Votar -> "Votar (${sala?.opciones?.size ?: 0})"
                             Pestana.Cola -> "Cola (${sala?.cola?.size ?: 0})"
                         }, fontSize = 13.sp
                     )
@@ -484,6 +491,7 @@ fun PanelSala(modifier: Modifier, siguienteEpisodio: Medio?, alCerrar: () -> Uni
                     Spacer(Modifier.height(12.dp))
                     TextButton(onClick = { SalaActiva.salir() }) { Text("Salir de la sala", color = Colores.rojo) }
                 }
+                Pestana.Votar -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) { Votacion() }
                 Pestana.Cola -> Cola(siguienteEpisodio)
             }
         }
@@ -532,6 +540,51 @@ private fun Chat() {
             IconButton(onClick = { enviar() }, enabled = texto.isNotBlank()) {
                 Icon(Icons.AutoMirrored.Filled.Send, "Enviar", tint = if (texto.isNotBlank()) Colores.naranja else Colores.textoSuave)
             }
+        }
+    }
+}
+
+/** Las propuestas con sus votos: se toca una para votarla. Quien puede controlar pone la más votada. */
+@Composable
+private fun Votacion() {
+    val sala = SalaActiva.sala ?: return
+    val yo = SalaActiva.cliente?.miId
+    Column {
+        if (sala.opciones.isEmpty()) Text(
+            "Todavía no hay propuestas. Abrí la ficha de un anime y tocá \"Proponer\". Cualquiera puede proponer y votar.",
+            color = Colores.textoSuave, fontSize = 13.sp
+        )
+        val votaron = sala.opciones.sumOf { it.votos.size }
+        val maximo = sala.opciones.maxOfOrNull { it.votos.size } ?: 0
+        sala.opciones.forEach { o ->
+            val mio = yo in o.votos
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(Colores.superficie2)
+                    .border(1.dp, if (mio) Colores.naranja else Color.Transparent, RoundedCornerShape(10.dp))
+                    .clickable { SalaActiva.cliente?.votar(o.id) }.padding(10.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(o.medio.tituloAnime, color = Colores.texto, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        val quien = if (o.de == yo) "vos" else sala.miembros.firstOrNull { it.id == o.de }?.nombre
+                        Text("Episodio ${o.medio.numero}" + (quien?.let { " · propuesto por $it" } ?: ""), color = Colores.textoSuave, fontSize = 12.sp)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text("${o.votos.size}", color = if (maximo > 0 && o.votos.size == maximo) Colores.naranja else Colores.textoSuave, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(6.dp))
+                LinearProgressIndicator(
+                    progress = { if (votaron == 0) 0f else o.votos.size.toFloat() / votaron },
+                    modifier = Modifier.fillMaxWidth(), color = Colores.naranja, trackColor = Colores.borde
+                )
+            }
+        }
+        if (sala.opciones.isNotEmpty()) {
+            Text("Votaron $votaron de ${sala.miembros.size}", color = Colores.textoSuave, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+            if (SalaActiva.puedoControlar) Row {
+                Button(onClick = { SalaActiva.cliente?.cerrarVotacion() }) { Text("Ver la más votada") }
+                TextButton(onClick = { SalaActiva.cliente?.cancelarVotacion() }) { Text("Cancelar") }
+            } else Text("El anfitrión cierra la votación.", color = Colores.textoSuave, fontSize = 12.sp)
         }
     }
 }

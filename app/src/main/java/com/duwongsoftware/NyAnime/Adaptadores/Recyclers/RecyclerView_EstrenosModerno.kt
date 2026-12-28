@@ -5,7 +5,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.duwongsoftware.NyAnime.R
@@ -82,7 +81,9 @@ class RecyclerView_DiasEstreno(
 
 class RecyclerView_EstrenosModerno(
     private val context: Context,
-    private val lista: List<AnimeProgramacion>
+    private val lista: List<AnimeProgramacion>,
+    private val seguidos: Set<AnimeProgramacion>,
+    private val alTocar: (AnimeProgramacion) -> Unit
 ) : RecyclerView.Adapter<RecyclerView_EstrenosModerno.ViewHolder>() {
 
     private val formatoHora = SimpleDateFormat("HH:mm", Locale("es", "AR"))
@@ -103,7 +104,10 @@ class RecyclerView_EstrenosModerno(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val anime = lista[position]
-        holder.titulo.text = anime.Titulo
+        val sigue = anime in seguidos
+        holder.titulo.text = if (sigue) "★ ${anime.Titulo}" else anime.Titulo
+        holder.card.strokeColor = ContextCompat.getColor(context, R.color.color_primary)
+        holder.card.strokeWidth = if (sigue) (2 * context.resources.displayMetrics.density).toInt() else 0
         holder.episodio.text = anime.Episodio
         holder.hora.text = formatoHora.format(anime.timestamp)
 
@@ -128,12 +132,6 @@ class RecyclerView_EstrenosModerno(
             Picasso.get().load(anime.Imagen).fit().centerCrop().into(holder.portada)
         }
 
-        holder.itemView.setOnClickListener {
-            Toast.makeText(
-                context,
-                "${anime.Titulo}\n${anime.Episodio} · ${anime.Estreno}",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
+        holder.itemView.setOnClickListener { alTocar(anime) }
     }
 }

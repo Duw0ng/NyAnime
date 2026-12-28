@@ -25,7 +25,13 @@ class ServidorSalaLocal(
         const val PUERTO = 47900
         private const val MAX_MIEMBROS = 20
         private const val MAX_CHAT = 60
+        private const val MAX_OPCIONES = 10
+        private const val OPCIONES_POR_PERSONA = 3
+        /** Al abrir un episodio se espera a que todos lo carguen; si a alguien se le corta a mitad, menos. */
         private const val ESPERA_CARGA_MS = 25_000L
+        private const val ESPERA_CORTE_MS = 10_000L
+        /** Quien ya frenó a la sala hace poco no la vuelve a frenar: la alcanza solo. */
+        private const val ENTRE_FRENOS_MS = 60_000L
     }
 
     private val candado = Any()
@@ -43,6 +49,7 @@ class ServidorSalaLocal(
     private var medio: Medio? = null
     private var rep = Reproduccion(0, true, System.currentTimeMillis())
     private val cola = ArrayList<Medio>()
+    private var opciones: List<Opcion> = emptyList()
     private var esperando: String? = null
     private val chat = ArrayList<MensajeChat>()
     private val finesProcesados = ArrayList<String>()
@@ -141,7 +148,7 @@ setTimeout(function(){location.href=document.getElementById('abrir').href},300);
     }
 
     private data class MiembroLocal(val id: String, val nombre: String, val avatar: String, val cliente: String,
-                                    var cargando: Boolean, val unido: Long)
+                                    var cargando: Boolean, val unido: Long, var freno: Long = 0)
 
     // ---------------------------------------------------------------- lógica (igual que src/index.ts)
 
@@ -172,6 +179,24 @@ setTimeout(function(){location.href=document.getElementById('abrir').href},300);
                 revisarCarga(yo.nombre)
                 return todos(foto())
             }
+            "proponer" -> {
+                val nuevo = Medio.de(m.optJSONObject("medio")) ?: return error(c, "Episodio inválido")
+                // El mismo anime propuesto dos veces es un voto más, no otra opción
+                val mismo = opciones.firstOrNull { it.medio.urlEpisodio == nuevo.urlEpisodio || (nuevo.urlAnime.isNotEmpty() && it.medio.urlAnime == nuevo.urlAnime) }
+                if (mismo == null) {
+                    if (opciones.size >= MAX_OPCIONES) return error(c, "Ya hay muchas propuestas: votá alguna")
+                    if (opciones.count { it.de == yo.id } >= OPCIONES_POR_PERSONA) return error(c, "Podés proponer hasta 3 animes")
+                }
+                val opcion = mismo ?: Opcion(UUID.randomUUID().toString(), nuevo, yo.id, emptyList()).also { opciones = opciones + it }
+                votar(opcion.id, yo.id)
+                todos(aviso(if (mismo != null) "${yo.nombre} votó ${opcion.medio.tituloAnime}" else "${yo.nombre} propuso ${nuevo.tituloAnime}"))
+                return todos(foto())
+            }
+            "votar" -> {
+                if (opciones.none { it.id == m.optString("opcion") }) return error(c, "Esa propuesta ya no está")
+                votar(m.optString("opcion"), yo.id)
+                return todos(foto())
+            }
             "fin" -> {
                 val url = m.optString("urlEpisodio")
                 val actual = medio ?: return
@@ -184,7 +209,7 @@ setTimeout(function(){location.href=document.getElementById('abrir').href},300);
             }
         }
         val t = m.optString("t")
-        if (t in setOf("medio", "control", "cola_agregar", "cola_quitar", "cola_siguiente") && !puedeControlar(yo.id)) {
+        if (t in setOf("medio", "control", "cola_agregar", "cola_quitar", "cola_siguiente", "votacion_cerrar", "votacion_cancelar") && !puedeControlar(yo.id)) {
             return error(c, "El anfitrión no te dio permiso para controlar la reproducción")
         }
         when (t) {
@@ -215,6 +240,16 @@ setTimeout(function(){location.href=document.getElementById('abrir').href},300);
                 if (i in cola.indices) cola.removeAt(i)
                 return todos(foto())
             }
+            "votacion_cerrar" -> {
+                // Si hay empate gana la que se propuso primero
+                val gana = opciones.maxByOrNull { it.votos.size } ?: return error(c, "No hay ninguna propuesta")
+                val empate = opciones.count { it.votos.size == gana.votos.size } > 1
+                opciones = emptyList()
+                val votos = if (gana.votos.size == 1) "1 voto" else "${gana.votos.size} votos"
+                todos(aviso("Ganó ${gana.medio.tituloAnime} con $votos" + if (empate) " (empate: se propuso primero)" else ""))
+                return ponerMedio(gana.medio, 0, yo.nombre)
+            }
+            "votacion_cancelar" -> { opciones = emptyList(); return todos(foto()) }
             "cola_siguiente" -> {
                 if (cola.isEmpty()) return error(c, "La cola está vacía")
                 return ponerMedio(cola.removeAt(0), 0, yo.nombre)
@@ -290,13 +325,18 @@ setTimeout(function(){location.href=document.getElementById('abrir').href},300);
         todos(foto())
     }
 
+    /** Un voto por persona: elegir otra opción lo cambia. */
+    private fun votar(id: String, quien: String) {
+        opciones = opciones.map { o -> o.copy(votos = (o.votos - quien).let { if (o.id == id) it + quien else it }) }
+    }
+
     private fun ponerMedio(nuevo: Medio, pos: Long, por: String) {
         val ahora = System.currentTimeMillis()
         medio = nuevo
         rep = Reproduccion(pos, esperarATodos, ahora)
         esperando = if (esperarATodos) "todos" else null
         miembros().forEach { it.cargando = true }
-        if (esperarATodos) programarEspera()
+        if (esperarATodos) programarEspera(ESPERA_CARGA_MS)
         todos(aviso("$por puso ${nuevo.descripcion}"))
         todos(foto())
     }
@@ -305,10 +345,12 @@ setTimeout(function(){location.href=document.getElementById('abrir').href},300);
         if (!esperarATodos || medio == null) return
         val ahora = System.currentTimeMillis()
         val cargando = miembros().filter { it.cargando }
-        if (cargando.isNotEmpty() && !rep.pausado) {
+        val frenan = cargando.filter { ahora - it.freno > ENTRE_FRENOS_MS }
+        if (frenan.isNotEmpty() && !rep.pausado) {
+            cargando.forEach { it.freno = ahora }
             rep = rep.copy(pos = rep.posicionEn(ahora), pausado = true, actualizado = ahora)
-            esperando = nombreQueCarga ?: cargando.first().nombre
-            programarEspera()
+            esperando = nombreQueCarga?.takeIf { n -> frenan.any { it.nombre == n } } ?: frenan.first().nombre
+            programarEspera(ESPERA_CORTE_MS)
             todos(estado(esperando ?: "", "esperar"))
         } else if (cargando.isEmpty() && esperando != null) {
             reanudar(ahora)
@@ -317,7 +359,7 @@ setTimeout(function(){location.href=document.getElementById('abrir').href},300);
     }
 
     /** Si alguien tarda demasiado en cargar, se arranca igual. */
-    private fun programarEspera() {
+    private fun programarEspera(ms: Long) {
         esperaCarga?.cancel(false)
         esperaCarga = temporizador.schedule({
             synchronized(candado) {
@@ -326,7 +368,7 @@ setTimeout(function(){location.href=document.getElementById('abrir').href},300);
                     todos(estado("", "play"))
                 }
             }
-        }, ESPERA_CARGA_MS, TimeUnit.MILLISECONDS)
+        }, ms, TimeUnit.MILLISECONDS)
     }
 
     private fun reanudar(ahora: Long) {
@@ -350,7 +392,7 @@ setTimeout(function(){location.href=document.getElementById('abrir').href},300);
                 .put("cargando", it.cargando).put("anfitrion", it.id == anfitrion).put("puedeControlar", puedeControlar(it.id))
         }))
         .put("medio", medio?.json() ?: JSONObject.NULL).put("rep", rep.json())
-        .put("cola", JSONArray(cola.map { it.json() })).put("esperando", esperando ?: JSONObject.NULL)
+        .put("cola", JSONArray(cola.map { it.json() })).put("opciones", JSONArray(opciones.map { it.json() })).put("esperando", esperando ?: JSONObject.NULL)
         .put("ahora", System.currentTimeMillis())
 
     private fun todos(datos: JSONObject, excepto: Conexion? = null) {

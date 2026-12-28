@@ -80,10 +80,10 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
 
         fun nombreArchivo(cap: String): String = "${limpiar(cap)}.mp4"
 
-        fun encolar(context: Context, url: String, anime: String, cap: String) {
+        fun encolar(context: Context, url: String, anime: String, cap: String, soloWifi: Boolean = false) {
             val pedido = OneTimeWorkRequestBuilder<DescargaWorker>()
                 .setInputData(workDataOf(K_URL to url, K_ANIME to anime, K_CAP to cap))
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(if (soloWifi) NetworkType.UNMETERED else NetworkType.CONNECTED).build())
                 .addTag("descarga")
                 .build()
             // KEEP: si ya se está bajando ese mismo capítulo, no lo duplica

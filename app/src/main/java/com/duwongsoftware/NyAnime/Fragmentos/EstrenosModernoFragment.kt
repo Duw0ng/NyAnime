@@ -1,16 +1,19 @@
 package com.duwongsoftware.NyAnime.Fragmentos
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.duwongsoftware.NyAnime.Actividades.Animes_Info_Activity
 import com.duwongsoftware.NyAnime.Adaptadores.Recyclers.DiaCalendario
 import com.duwongsoftware.NyAnime.Adaptadores.Recyclers.RecyclerView_DiasEstreno
 import com.duwongsoftware.NyAnime.Adaptadores.Recyclers.RecyclerView_EstrenosModerno
@@ -18,6 +21,7 @@ import com.duwongsoftware.NyAnime.R
 import com.duwongsoftware.NyAnime.Utiles.AnimeProgramacion
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import com.duwongsoftware.NyAnime.Utiles.HorarioAnime
+import com.duwongsoftware.NyAnime.Utiles.LoQueSigo
 import com.facebook.shimmer.ShimmerFrameLayout
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.launch
@@ -46,6 +50,12 @@ class EstrenosModernoFragment : Fragment() {
     private lateinit var botonReintentar: MaterialButton
     private lateinit var tituloDia: TextView
     private lateinit var cantidadDia: TextView
+    private lateinit var soloSigo: TextView
+
+    /** Los estrenos de animes que se siguen, con el link de su ficha. */
+    private var seguidos: Map<AnimeProgramacion, String> = emptyMap()
+    private var filtrar = false
+    private var elegido = 0
 
     private var porDia: Map<Long, List<AnimeProgramacion>> = emptyMap()
     private var dias: List<DiaCalendario> = emptyList()
@@ -63,6 +73,12 @@ class EstrenosModernoFragment : Fragment() {
         botonReintentar = view.findViewById(R.id.BotonReintentar)
         tituloDia = view.findViewById(R.id.TituloDia)
         cantidadDia = view.findViewById(R.id.CantidadDia)
+        soloSigo = view.findViewById(R.id.SoloLoQueSigo)
+        soloSigo.setOnClickListener {
+            filtrar = !filtrar
+            soloSigo.text = if (filtrar) "★ Solo lo que sigo" else "☆ Solo lo que sigo"
+            mostrarDia(elegido)
+        }
 
         recyclerDias.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         recyclerEstrenos.layoutManager = LinearLayoutManager(requireContext())
@@ -82,6 +98,7 @@ class EstrenosModernoFragment : Fragment() {
                 e.printStackTrace()
                 emptyList()
             }
+            seguidos = LoQueSigo.en(context?.applicationContext ?: return@launch, lista)
             if (!isAdded) return@launch
             mostrarCargando(false)
 
@@ -92,6 +109,7 @@ class EstrenosModernoFragment : Fragment() {
                 return@launch
             }
 
+            soloSigo.isVisible = seguidos.isNotEmpty()
             porDia = lista.groupBy { inicioDelDia(it.timestamp) }
             dias = armarDias()
             val hoy = dias.indexOfFirst { it.esHoy }.coerceAtLeast(0)
@@ -104,7 +122,8 @@ class EstrenosModernoFragment : Fragment() {
 
     private fun mostrarDia(posicion: Int) {
         val dia = dias.getOrNull(posicion) ?: return
-        val estrenos = porDia[dia.inicioMs].orEmpty().sortedBy { it.timestamp }
+        elegido = posicion
+        val estrenos = porDia[dia.inicioMs].orEmpty().filter { !filtrar || it in seguidos }.sortedBy { it.timestamp }
 
         tituloDia.text = if (dia.esHoy) "Hoy · ${dia.largo}" else dia.largo
         cantidadDia.text = when (estrenos.size) {
@@ -113,9 +132,9 @@ class EstrenosModernoFragment : Fragment() {
             else -> "${estrenos.size} estrenos"
         }
 
-        recyclerEstrenos.adapter = RecyclerView_EstrenosModerno(requireContext(), estrenos)
+        recyclerEstrenos.adapter = RecyclerView_EstrenosModerno(requireContext(), estrenos, seguidos.keys) { abrir(it) }
         if (estrenos.isEmpty()) {
-            mostrarVacio("No hay estrenos para este día", reintentar = false)
+            mostrarVacio(if (filtrar) "Este día no sale nada de lo que seguís" else "No hay estrenos para este día", reintentar = false)
         } else {
             estadoVacio.isVisible = false
             recyclerEstrenos.isVisible = true
@@ -126,6 +145,29 @@ class EstrenosModernoFragment : Fragment() {
                     .scrollToPositionWithOffset(proximo, 0)
             }
         }
+    }
+
+    private var abriendo = false
+
+    /** Abre la ficha: la que se sigue o, si no, la que se encuentre por el título en la web elegida. */
+    private fun abrir(e: AnimeProgramacion) {
+        if (abriendo) return
+        val conocida = seguidos[e]
+        if (conocida != null) return abrirFicha(conocida, e.Titulo)
+        val ctx = context?.applicationContext ?: return
+        abriendo = true
+        Toast.makeText(ctx, "Buscando ${e.Titulo}…", Toast.LENGTH_SHORT).show()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val r = try { LoQueSigo.buscar(e) } catch (x: kotlinx.coroutines.CancellationException) { throw x } catch (x: Throwable) { null } finally { abriendo = false }
+            if (r != null) abrirFicha(r.urlAnime, r.titulo)
+            else Toast.makeText(ctx, "Todavía no está en ${com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes.principal()?.nombre ?: "tu web"}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun abrirFicha(url: String, titulo: String) {
+        Animes_Info_Activity.url = url
+        Animes_Info_Activity.TituloSecundario = titulo
+        startActivity(Intent(requireContext(), Animes_Info_Activity::class.java))
     }
 
     /** Hoy y los días siguientes hasta completar las semanas pedidas. */

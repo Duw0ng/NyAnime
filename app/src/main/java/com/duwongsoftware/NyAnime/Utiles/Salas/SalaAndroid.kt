@@ -248,6 +248,9 @@ object SalaAndroid {
         return true
     }
 
+    /** Propone un anime para que la sala vote. No hace falta permiso. */
+    fun proponer(medio: Medio) { cliente?.proponer(medio) }
+
     fun agregarACola(medio: Medio) {
         val c = cliente ?: return
         if (!puedoControlar) { aviso("No tenés permiso para armar la cola"); return }
