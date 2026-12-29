@@ -147,13 +147,13 @@ Además de lo de arriba, la versión de PC tiene:
 - **Ventana chica** siempre a la vista, con transparencia y un modo para tocar lo que está atrás.
 - **Estado en Discord**, con un botón para unirse a tu sala.
 
-La lista completa, con las teclas del reproductor, está en [`NOVEDADES-1.3.0.txt`](escritorio/NOVEDADES-1.3.0.txt).
+La lista completa, con las teclas del reproductor, está en [`NOVEDADES-1.3.1.txt`](escritorio/NOVEDADES-1.3.1.txt).
 
 ## 🔌 Extensiones
 
 | Web | Versión | Estado |
 |---|:---:|---|
-| [JKAnime](https://jkanime.net) | 4 | ✅ Lista |
+| [JKAnime](https://jkanime.net) | 5 | ✅ Lista |
 | [AnimeAV1](https://animeav1.com) | 5 | ✅ Lista |
 | [AnimeFLV](https://animeflv.or.at) | 1 | ✅ Lista |
 | [Henaojara](https://ww1.henaojara.net) | 2 | ✅ Lista |
@@ -243,15 +243,12 @@ NyAnime/
 </details>
 
 <details>
-<summary><b>🔗 Configurar AniList / MyAnimeList</b></summary>
+<summary><b>🔗 Conectar AniList / MyAnimeList</b></summary>
 
-Cada usuario carga su propio *Client ID* al primer inicio (se puede omitir) o en **Ajustes → Seguimiento**.
-Queda guardado en su celular: el APK no lleva el de nadie. AniList trae uno por defecto.
+En **Ajustes → Seguimiento** tocá **Conectar** e iniciá sesión en la página de cada servicio. La app nunca ve tu contraseña.
 
-| Servicio | Dónde se crea | Redirect URL |
-|---|---|---|
-| AniList | [anilist.co/settings/developer](https://anilist.co/settings/developer) → *Create New Client* | `nyanime://anilist` |
-| MyAnimeList | [myanimelist.net/apiconfig](https://myanimelist.net/apiconfig) → *Create ID* (tipo *android*) | `nyanime://mal` |
+En MyAnimeList también podés usar un *Client ID* propio: se crea en [myanimelist.net/apiconfig](https://myanimelist.net/apiconfig),
+con tipo *android* y `nyanime://mal` como *App Redirect URL*.
 
 </details>
 

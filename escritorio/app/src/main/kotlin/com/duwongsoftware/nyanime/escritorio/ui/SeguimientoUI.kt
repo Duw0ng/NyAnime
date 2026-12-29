@@ -82,14 +82,15 @@ fun AjustesCuentas() {
                 Text(
                     when {
                         conectado -> tr("Conectado") + remember(cambios) { r.usuario }?.let { tr(" como {0}", it) }.orEmpty()
-                        CuentasUI.esperando == r.id -> tr("Terminá de autorizar en el navegador…")
+                        CuentasUI.esperando == r.id -> tr("Autorizá en el navegador y, cuando pregunte, aceptá abrir NyAnime…")
                         !remember(cambios) { r.configurado } -> tr("Falta el Client ID (gratis, se crea una sola vez)")
                         else -> tr("Sin conectar")
                     },
                     color = if (conectado) Colores.verde else Colores.textoSuave, fontSize = 13.sp
                 )
             }
-            TextButton(onClick = { pedirId = r }) { Text("Client ID") }
+            // Solo hace falta iniciar sesión; el Client ID propio es para quien lo quiera
+            if (r.paginaClientId != null) TextButton(onClick = { pedirId = r }) { Text(tr("Usar mi Client ID")) }
             Spacer(Modifier.width(6.dp))
             if (conectado) OutlinedButton(onClick = { r.desconectar() }) { Text(tr("Desconectar")) }
             else Button(onClick = { if (r.configurado) CuentasUI.conectar(r) else pedirId = r }) { Text(tr("Conectar")) }
@@ -102,22 +103,21 @@ fun AjustesCuentas() {
 @Composable
 private fun DialogoClientId(r: Rastreador, alCerrar: () -> Unit) {
     var valor by remember { mutableStateOf(CuentasGuardadas.clientePropio(r.id)) }
-    val esAniList = r == AniList
+    val pagina = r.paginaClientId ?: return
     AlertDialog(
         onDismissRequest = alCerrar,
         title = { Text(tr("Client ID de {0}", r.nombre)) },
         text = {
             Column {
-                if (esAniList) Text(tr("Ya viene uno cargado: dejalo vacío para usarlo, o poné el tuyo.\n"), color = Colores.textoSuave)
                 SelectionContainer {
-                    Text(tr("1. Entrá a {0} con tu cuenta\n", r.paginaClientId) +
-                        tr("2. Creá una app: nombre NyAnime") + (if (esAniList) "" else tr(", tipo android")) + "\n" +
+                    Text(tr("1. Entrá a {0} con tu cuenta\n", pagina) +
+                        tr("2. Creá una app: nombre NyAnime") + tr(", tipo android") + "\n" +
                         "3. Redirect URL: ${r.redireccion}\n" +
-                        tr("4. Copiá el ") + (if (esAniList) tr("ID (número)") else "Client ID") + tr(" y pegalo acá"))
+                        tr("4. Copiá el ") + "Client ID" + tr(" y pegalo acá") +
+                        (if (MyAnimeList.CLIENTE.isNotBlank()) tr("\n\nDejalo vacío para usar el que viene con NyAnime.") else ""))
                 }
-                TextButton(onClick = { abrirPagina(r.paginaClientId) }) { Text(tr("Abrir la página")) }
-                OutlinedTextField(valor, { valor = it.trim() }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    label = { Text(if (esAniList) tr("Por defecto: {0}", AniList.CLIENTE_POR_DEFECTO) else "Client ID") })
+                TextButton(onClick = { abrirPagina(pagina) }) { Text(tr("Abrir la página")) }
+                OutlinedTextField(valor, { valor = it.trim() }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text("Client ID") })
             }
         },
         confirmButton = { Button(onClick = { CuentasGuardadas.ponerCliente(r, valor); alCerrar() }) { Text(tr("Guardar")) } },

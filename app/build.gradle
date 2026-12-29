@@ -13,8 +13,15 @@ android {
         applicationId "com.duwongsoftware.NyAnime"
         minSdk 24
         targetSdk 35
-        versionCode 20
-        versionName "V1.3.0"
+        versionCode 21
+        versionName "V1.3.1"
+
+        // Client ID de MyAnimeList: MyAnimeList pide no publicarlo, así que va en local.properties (que no se sube a GitHub)
+        // como mal.clientId=... Sin esa línea la app compila igual y cada usuario carga el suyo.
+        def locales = new Properties()
+        def archivoLocal = rootProject.file('local.properties')
+        if (archivoLocal.exists()) archivoLocal.withInputStream { locales.load(it) }
+        resValue 'string', 'mal_client_id', (locales.getProperty('mal.clientId') ?: '').trim()
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -12,7 +12,7 @@ object MyAnimeList : Rastreador {
     override val id = "mal"
     override val nombre = "MyAnimeList"
     override fun configurado(context: Context) = ClavesSeguimiento.mal(context).isNotBlank()
-    override val paginaClientId = "https://myanimelist.net/apiconfig"
+    override val paginaClientId: String? = "https://myanimelist.net/apiconfig"
     override val redireccion = "nyanime://mal"
 
     private const val API = "https://api.myanimelist.net/v2"

@@ -40,7 +40,7 @@ data class Vinculo(val animeId: Long, val titulo: String, val total: Int?)
 interface Rastreador {
     val id: String
     val nombre: String
-    val paginaClientId: String
+    val paginaClientId: String?
     val redireccion: String
     /** Tiene Client ID (el del usuario o uno por defecto). */
     val configurado: Boolean
@@ -131,7 +131,7 @@ object CuentasGuardadas {
 
     // ---- Client ID
 
-    /** El que cargó el usuario (vacío = el de por defecto / ninguno). */
+    /** El que cargó el usuario (vacío = el de NyAnime). */
     fun clientePropio(id: String): String = leer("clientes", id).orEmpty()
 
     /** Guarda el Client ID. Si cambió y la cuenta estaba conectada, hay que volver a iniciar sesión. */
@@ -189,17 +189,16 @@ object LinkCuenta {
 
 /** AniList por su API GraphQL. El acceso vuelve en nyanime://anilist#access_token=… */
 object AniList : Rastreador {
-    /** Client ID de AniList de NyAnime (AniList no pide ocultarlo). Es el mismo que usa Android. */
-    const val CLIENTE_POR_DEFECTO = "59202"
+    /** Client ID de NyAnime. Es público y es el mismo que usa Android (ClavesSeguimiento.kt). */
+    private const val CLIENTE = "59202"
     override val id = "anilist"
     override val nombre = "AniList"
-    override val paginaClientId = "https://anilist.co/settings/developer"
+    override val paginaClientId: String? = null
     override val redireccion = "nyanime://anilist"
     override val configurado = true
 
-    private val cliente get() = CuentasGuardadas.clientePropio(id).ifBlank { CLIENTE_POR_DEFECTO }
 
-    override fun urlLogin() = "https://anilist.co/api/v2/oauth/authorize?client_id=${Api.codificar(cliente)}&response_type=token"
+    override fun urlLogin() = "https://anilist.co/api/v2/oauth/authorize?client_id=$CLIENTE&response_type=token"
 
     override fun completarLogin(link: String) {
         val token = LinkCuenta.datos(link)["access_token"]?.takeIf { it.isNotBlank() } ?: throw IllegalStateException(tr("AniList no devolvió el acceso"))
@@ -255,14 +254,16 @@ object AniList : Rastreador {
 object MyAnimeList : Rastreador {
     override val id = "mal"
     override val nombre = "MyAnimeList"
-    override val paginaClientId = "https://myanimelist.net/apiconfig"
+    /** El de NyAnime: sale de local.properties al compilar (ver build.gradle.kts). Si está vacío, cada usuario carga el suyo. */
+    val CLIENTE: String = System.getProperty("nyanime.mal").orEmpty()
+    override val paginaClientId: String? = "https://myanimelist.net/apiconfig"
     override val redireccion = "nyanime://mal"
     override val configurado get() = cliente.isNotBlank()
 
     private const val API = "https://api.myanimelist.net/v2"
     private const val TOKEN = "https://myanimelist.net/v1/oauth2/token"
     private const val FORMULARIO = "application/x-www-form-urlencoded"
-    private val cliente get() = CuentasGuardadas.clientePropio(id)
+    private val cliente get() = CuentasGuardadas.clientePropio(id).ifBlank { CLIENTE }
 
     private fun azar(bytes: Int) = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(bytes).also { SecureRandom().nextBytes(it) })
 

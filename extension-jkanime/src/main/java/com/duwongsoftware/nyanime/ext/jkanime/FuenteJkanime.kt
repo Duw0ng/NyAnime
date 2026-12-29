@@ -185,10 +185,10 @@ object FuenteJkanime : Fuente {
 
     override fun ficha(urlAnime: String): FichaAnime {
         val doc = pedir(urlAnime)
-        val info = doc.select(".anime__details__content")
-        val titulo = info.select("h3").first()?.text()
+        val info = cabecera(doc)
+        val titulo = titulo(info)
             ?: throw IOException("No se encontró el anime en la página (¿cambió jkanime?)")
-        val datos = datosDeFicha(info)
+        val datos = datosDeFicha(doc)
         return FichaAnime(
             titulo = titulo,
             urlAnime = urlAnime,
@@ -199,7 +199,7 @@ object FuenteJkanime : Fuente {
             totalEpisodios = totalEpisodios(doc, datos, urlAnime),
             fuente = id,
             datos = datosLegibles(datos),
-            relacionados = relacionados(info)
+            relacionados = relacionados(doc)
         )
     }
 
@@ -220,9 +220,11 @@ object FuenteJkanime : Fuente {
         return mapa
     }
 
-    /** Animes relacionados (bloque .aninfo): se abre cada uno para tener su portada y estado. */
-    private fun relacionados(info: Elements): List<ResultadoBusqueda> {
-        val bloque = info.select(".aninfo").last() ?: return emptyList()
+    /** Animes relacionados: se abre cada uno para tener su portada y estado. */
+    private fun relacionados(doc: Document): List<ResultadoBusqueda> {
+        // Desde el rediseño de diciembre de 2026 están debajo de títulos "Secuela", "Derivado"... (todos con el id "aditional")
+        val bloque = doc.selectFirst("h5#aditional")?.parent()
+            ?: doc.select(".anime__details__content .aninfo").last() ?: return emptyList()
         val links = bloque.select("a").toList().filter {
             val href = it.absUrl("href")
             href.startsWith("http") && href.contains("jkanime.net") && !href.contains("/ajax/") && !href.contains("#")
@@ -236,9 +238,9 @@ object FuenteJkanime : Fuente {
             ResultadoBusqueda(
                 titulo = a.text().substringBefore("(").trim(),
                 urlAnime = link,
-                imagen = portada(pagina.select(".anime__details__content"), pagina),
+                imagen = portada(cabecera(pagina), pagina),
                 tipo = tipo,
-                estado = estadoLegible(pagina.select(".enemision").text()),
+                estado = estadoLegible(dato(datosDeFicha(pagina), "Estado").ifBlank { pagina.select(".enemision").text() }),
                 fuente = id
             )
         }
@@ -267,15 +269,14 @@ object FuenteJkanime : Fuente {
             }
         }
         val doc = pedir(urlAnime)
-        val total = cuantosSalieron(doc, datosDeFicha(doc.select(".anime__details__content")), urlAnime)
+        val total = cuantosSalieron(doc, datosDeFicha(doc), urlAnime)
             ?: throw IOException("No se encontró la cantidad de episodios")
         return (1..total).map { EpisodioFuente(it, "$base$it/") }
     }
 
     private fun episodiosDesdeNavegador(pagina: Document, urlAnime: String, base: String): List<EpisodioFuente> {
-        val info = pagina.select(".anime__details__content")
-        val titulo = info.select("h3").first()?.text().orEmpty()
-        val datos = datosDeFicha(info)
+        val titulo = titulo(cabecera(pagina)).orEmpty()
+        val datos = datosDeFicha(pagina)
         val slug = Regex.escape(slugDe(urlAnime))
         val numeroDeLink = Regex("""jkanime\.net/$slug/(\d+)""")
 
@@ -416,15 +417,34 @@ object FuenteJkanime : Fuente {
         }
     }
 
-    /** Los datos (Tipo, Estado, Episodios...) están en .anime_data; en el diseño viejo, en .col-md-6. */
-    private fun datosDeFicha(info: Elements): Elements =
-        info.select(".anime_data.pc li").ifEmpty { info.select(".col-md-6 li") }
+    /** El encabezado de la ficha: .anime-hero desde el rediseño de diciembre de 2026; antes, .anime__details__content. */
+    private fun cabecera(doc: Document): Elements = doc.select(".anime-hero").ifEmpty { doc.select(".anime__details__content") }
+
+    private fun titulo(info: Elements): String? =
+        (info.select("h1").first() ?: info.select("h3").first())?.text()?.takeIf { it.isNotBlank() }
+
+    /**
+     * Los datos (Tipo, Estado, Episodios...), cada uno como un renglón "Clave: valor". En el diseño nuevo vienen en
+     * pares dt/dd y se arman acá; en los viejos ya eran <li>.
+     */
+    internal fun datosDeFicha(doc: Document): Elements {
+        val pares = doc.select("dl.anime-meta-list dt")
+        if (pares.isNotEmpty()) return Elements(pares.mapNotNull { dt ->
+            val dd = dt.nextElementSibling()?.takeIf { it.tagName() == "dd" } ?: return@mapNotNull null
+            // Algunos valores terminan con una coma suelta ("Japones,")
+            val valor = dd.html().trim().removeSuffix(",")
+            org.jsoup.Jsoup.parseBodyFragment("<li>${dt.html().trim()}: $valor</li>", dd.baseUri()).selectFirst("li")
+        })
+        val info = doc.select(".anime__details__content")
+        return info.select(".anime_data.pc li").ifEmpty { info.select(".col-md-6 li") }
+    }
 
     /** Texto después de "Clave:" en la lista de datos. */
     private fun dato(datos: Elements, clave: String): String =
         datos.firstOrNull { it.text().startsWith(clave) }?.text()?.substringAfter(":")?.trim().orEmpty()
 
     private fun sinopsis(doc: Document, info: Elements): String {
+        info.select("p.anime-synopsis").first()?.text()?.takeIf { it.isNotBlank() }?.let { return it }
         val alternativa = doc.select(".anime__details__text p").first()?.text()
         val s = info.select("p.scroll").first()?.text() ?: alternativa ?: info.select("p").first()?.text() ?: ""
         return if (s == "Me gusta" || s == "Votar anime") alternativa.orEmpty() else s

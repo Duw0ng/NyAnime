@@ -154,6 +154,7 @@ Atrás	Back
 Audio	Audio
 Audio y subtítulos	Audio and subtitles
 Automático	Automatic
+Autorizá en el navegador y, cuando pregunte, aceptá abrir NyAnime…	Authorize it in your browser and, when asked, allow it to open NyAnime…
 Autos	Cars
 Aventura	Adventure
 Aventuras	Adventure
@@ -219,7 +220,6 @@ Cada extensión suma una web a NyAnime. Las de NyAnime se instalan desde acá co
 Calendario de estrenos	Release calendar
 Calidad	Quality
 Cambiar	Change
-Cambiar Client ID	Change Client ID
 Cambiar carpeta	Change folder
 Cambiar cómo ocupa la pantalla el video	Change how the video fits the screen
 Cambiar nombre	Rename
@@ -663,7 +663,6 @@ Histórico	Historical
 Horario de emisión	Airing schedule
 Hoy	Today
 Hoy · {0}	Today · {0}
-ID (número)	ID (number)
 INFORMACIÓN	DETAILS
 INFORMACIÓN ADICIONAL	ADDITIONAL DETAILS
 IP del televisor LG	LG TV IP address
@@ -740,10 +739,10 @@ La tele rechazó {0} (error {1}{2})	The TV rejected {0} (error {1}{2})
 La tele siguió con {0}	The TV moved on to {0}
 La tele y el celular tienen que estar en la misma red Wi‑Fi. Los LG aparecen dos veces (webOS y DLNA): podés usar cualquiera.	The TV and your phone must be on the same Wi‑Fi network. LG TVs appear twice (webOS and DLNA): you can use either.
 La ves en la tele en Configuración → Red → Estado de la red.	You'll find it on the TV under Settings → Network → Network status.
-La web está limitando los pedidos. Probá de nuevo en un minuto.	The site is limiting requests. Try again in a minute.
 """
 
 private val PARTE_1 get() = """
+La web está limitando los pedidos. Probá de nuevo en un minuto.	The site is limiting requests. Try again in a minute.
 La web no devolvió animes	The site returned no anime
 Las extensiones están al día	Your extensions are up to date
 Las extensiones que vienen con NyAnime ya están activas. Las que agregues vos no se usan hasta que las marques como confiables: 	The extensions that come with NyAnime are already active. The ones you add aren't used until you mark them as trusted: 
@@ -1072,7 +1071,6 @@ Popular en {0}	Popular in {0}
 Populares	Popular
 Populares en JKAnime	Popular on JKAnime
 Populares en {0}	Popular on {0}
-Por defecto: {0}	Default: {0}
 Por día	By day
 Por estrenar	Upcoming
 Por fecha de estreno.	By release date.
@@ -1317,7 +1315,6 @@ Tenés la última versión	You have the latest version
 Tenés todo actualizado	Everything is up to date
 Terminá 10 animes	Finish 10 anime
 Terminá 50 animes	Finish 50 anime
-Terminá de autorizar en el navegador…	Finish authorising in your browser…
 Terminá un anime	Finish an anime
 Terminó el episodio	The episode ended
 Terror	Horror
@@ -1395,6 +1392,7 @@ Usar la placa de video (GPU)	Use the graphics card (GPU)
 
 private val PARTE_2 get() = """
 Usar las teclas multimedia	Use media keys
+Usar mi Client ID	Use my own Client ID
 Uva	Grape
 VIE	FRI
 VIERNES	FRIDAY
@@ -1472,7 +1470,6 @@ Ya se está guardando un clip	A clip is already being saved
 Ya tengo un código	I have a code
 Ya tenés {0} con otra firma. Desinstalala y probá de nuevo	You already have {0} with a different signature. Uninstall it and try again
 Ya tenés {0} logros por lo que viste. Están en Biblioteca → Logros	You already have {0} achievements for what you've watched. Find them in Library → Achievements
-Ya viene uno cargado: dejalo vacío para usarlo, o poné el tuyo.\n	One is already set: leave it empty to use it, or enter your own.\n
 anime distinto	different anime
 animes distintos	different anime
 aun iniciado	just started

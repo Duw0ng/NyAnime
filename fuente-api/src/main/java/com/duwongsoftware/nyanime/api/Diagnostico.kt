@@ -58,6 +58,8 @@ object Diagnostico {
             for (texto in BUSQUEDAS) {
                 val animes = paso("buscar") { f.buscar(texto) }
                 for (a in animes.take(2)) {
+                    // La ficha puede cambiar sola, con la búsqueda y los videos andando
+                    if (paso("ficha") { listOf(f.ficha(a.urlAnime)) }.isEmpty()) continue
                     val caps = paso("episodios") { f.episodios(a.urlAnime) }
                     // El primero y el último: a veces falta el video de uno solo
                     for (c in listOfNotNull(caps.firstOrNull(), caps.lastOrNull()).distinct()) {

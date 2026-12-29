@@ -216,25 +216,25 @@ class ConfiguracionPrincipal : AppCompatActivity() {
                 .setTitle(tr("Desconectar {0}", r.nombre))
                 .setMessage(tr("Los episodios que veas ya no se van a anotar en {0}. Lo que ya está en tu lista queda igual.", r.nombre))
                 .setPositiveButton(tr("Desconectar")) { _, _ -> r.desconectar(this); mostrarCuentas() }
-                .setNeutralButton(tr("Cambiar Client ID")) { _, _ ->
-                    com.duwongsoftware.NyAnime.Utiles.Seguimiento.DialogoClientId.pedir(this, r) { mostrarCuentas() }
-                }
+                .apply { if (r.paginaClientId != null) setNeutralButton(tr("Usar mi Client ID")) { _, _ -> com.duwongsoftware.NyAnime.Utiles.Seguimiento.DialogoClientId.pedir(this@ConfiguracionPrincipal, r) { mostrarCuentas() } } }
                 .setNegativeButton(tr("Cancelar"), null)
                 .show()
+            // Solo hace falta iniciar sesión; el Client ID propio es para quien lo quiera
+            r.paginaClientId == null -> iniciarSesion(r)
             else -> AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
                 .setTitle(r.nombre)
-                .setItems(arrayOf(tr("Iniciar sesión"), tr("Cambiar Client ID"))) { _, i ->
-                    if (i == 0) {
-                        try {
-                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.urlLogin(this))))
-                        } catch (e: Exception) {
-                            Toast.makeText(this, tr("No hay un navegador para iniciar sesión"), Toast.LENGTH_SHORT).show()
-                        }
-                    } else {
-                        com.duwongsoftware.NyAnime.Utiles.Seguimiento.DialogoClientId.pedir(this, r) { mostrarCuentas() }
-                    }
+                .setItems(arrayOf(tr("Iniciar sesión"), tr("Usar mi Client ID"))) { _, i ->
+                    if (i == 0) iniciarSesion(r) else com.duwongsoftware.NyAnime.Utiles.Seguimiento.DialogoClientId.pedir(this, r) { mostrarCuentas() }
                 }
                 .show()
+        }
+    }
+
+    private fun iniciarSesion(r: com.duwongsoftware.NyAnime.Utiles.Seguimiento.Rastreador) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.urlLogin(this))))
+        } catch (e: Exception) {
+            Toast.makeText(this, tr("No hay un navegador para iniciar sesión"), Toast.LENGTH_SHORT).show()
         }
     }
 

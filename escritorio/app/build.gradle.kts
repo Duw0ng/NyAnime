@@ -3,6 +3,7 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.security.MessageDigest
+import java.util.Properties
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -18,7 +19,13 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
-val versionApp = "1.3.0"
+val versionApp = "1.3.1"
+
+// Client ID de MyAnimeList: está en el local.properties de Android, que no se sube a GitHub (ver app/build.gradle)
+val clienteMal = Properties().apply {
+    val archivo = rootDir.resolve("../local.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
+}.getProperty("mal.clientId").orEmpty().trim()
 
 dependencies {
     implementation(compose.desktop.currentOs)
@@ -130,7 +137,7 @@ compose.desktop {
     application {
         mainClass = "com.duwongsoftware.nyanime.escritorio.MainKt"
         javaHome = jdkEmpaquetado.get().metadata.installationPath.asFile.absolutePath
-        jvmArgs += listOf("-Dfile.encoding=UTF-8", "-Dnyanime.version=$versionApp")
+        jvmArgs += listOf("-Dfile.encoding=UTF-8", "-Dnyanime.version=$versionApp", "-Dnyanime.mal=$clienteMal")
 
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi, TargetFormat.Deb)

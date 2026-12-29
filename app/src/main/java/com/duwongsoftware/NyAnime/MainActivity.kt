@@ -135,7 +135,7 @@ class MainActivity : AppCompatActivity() {
                 )
         }.attach()
 
-        // Primer inicio: cargar (u omitir) el Client ID de AniList / MyAnimeList
+        // Primer inicio: cuenta que se puede conectar AniList o MyAnimeList
         com.duwongsoftware.NyAnime.Utiles.Seguimiento.DialogoClientId.bienvenida(this)
         // ¿Hay una versión nueva de la app o de las extensiones en GitHub? (una vez por día)
         com.duwongsoftware.NyAnime.Utiles.Actualizaciones.revisarAlIniciar(this)

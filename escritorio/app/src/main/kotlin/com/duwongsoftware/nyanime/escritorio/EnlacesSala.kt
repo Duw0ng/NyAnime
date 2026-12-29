@@ -75,18 +75,21 @@ object EnlacesSala {
         if (!File(exe).name.equals("NyAnime.exe", true)) return
         thread(isDaemon = true, name = "registrar-protocolo") {
             val clave = "HKCU\\Software\\Classes\\nyanime"
-            val comando = "\"$exe\" \"%1\""
+            // Las comillas van escapadas a mano: Java pasa tal cual lo que empieza y termina con comillas, y reg lo partiría en dos
+            val icono = "\"\\\"$exe\\\",0\""
+            val comando = "\"\\\"$exe\\\" \\\"%1\\\"\""
             val ordenes = listOf(
                 listOf("reg", "add", clave, "/ve", "/d", "URL:NyAnime", "/f"),
                 listOf("reg", "add", clave, "/v", "URL Protocol", "/d", "", "/f"),
-                listOf("reg", "add", "$clave\\DefaultIcon", "/ve", "/d", "\"$exe\",0", "/f"),
+                listOf("reg", "add", "$clave\\DefaultIcon", "/ve", "/d", icono, "/f"),
                 listOf("reg", "add", "$clave\\shell\\open\\command", "/ve", "/d", comando, "/f")
             )
             for (o in ordenes) {
                 runCatching {
                     val p = ProcessBuilder(o).redirectErrorStream(true).start()
-                    p.inputStream.readBytes()
-                    p.waitFor()
+                    p.outputStream.close()
+                    val salida = p.inputStream.readBytes().decodeToString().trim()
+                    check(p.waitFor() == 0) { salida }
                 }.onFailure { Log.w(TAG, "No se pudo registrar nyanime://", it); return@thread }
             }
             Log.i(TAG, "Protocolo nyanime:// registrado para $exe")
