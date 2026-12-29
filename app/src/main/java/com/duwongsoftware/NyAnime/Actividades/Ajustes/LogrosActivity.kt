@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Actividades.Ajustes
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
@@ -32,10 +33,10 @@ class LogrosActivity : AppCompatActivity() {
             setPadding(dp(context, 18), dp(context, 24), dp(context, 18), dp(context, 24))
         }
         setContentView(ScrollView(this).apply { setBackgroundColor(EstiloSala.FONDO); isFillViewport = true; addView(contenido) })
-        contenido.addView(EstiloSala.texto(this, "Logros", 28f, negrita = true))
+        contenido.addView(EstiloSala.texto(this, tr("Logros"), 28f, negrita = true))
         lifecycleScope.launch {
             val l = withContext(Dispatchers.IO) { runCatching { Logros.estado() }.onFailure { Log.w("Logros", "No se pudieron leer", it) }.getOrNull() }
-            if (l == null) contenido.addView(EstiloSala.texto(this@LogrosActivity, "No se pudieron leer los logros.", 15f, EstiloSala.SUAVE)) else armar(l)
+            if (l == null) contenido.addView(EstiloSala.texto(this@LogrosActivity, tr("No se pudieron leer los logros."), 15f, EstiloSala.SUAVE)) else armar(l)
         }
     }
 
@@ -46,7 +47,7 @@ class LogrosActivity : AppCompatActivity() {
 
     private fun armar(l: List<EstadoLogro>) {
         val listos = l.count { it.conseguido }
-        contenido.addView(EstiloSala.texto(this, "$listos de ${l.size} conseguidos", 15f, EstiloSala.SUAVE))
+        contenido.addView(EstiloSala.texto(this, tr("{0} de {1} conseguidos", listos, l.size), 15f, EstiloSala.SUAVE))
         contenido.addView(barra(listos.toFloat() / l.size), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(this, 7)).apply { topMargin = dp(this@LogrosActivity, 8); bottomMargin = dp(this@LogrosActivity, 18) })
         // Primero los conseguidos, del más nuevo al más viejo; después los que están más cerca
         (l.filter { it.conseguido }.sortedByDescending { it.fecha } + l.filter { !it.conseguido }.sortedByDescending { it.parte })
@@ -79,7 +80,7 @@ class LogrosActivity : AppCompatActivity() {
             addView(EstiloSala.texto(context, e.logro.nombre, 16f, if (e.conseguido) EstiloSala.TEXTO else EstiloSala.SUAVE, true))
             addView(EstiloSala.texto(context, e.logro.detalle, 13f, EstiloSala.SUAVE))
             val fecha = e.fecha
-            if (fecha != null) addView(EstiloSala.texto(context, Dias.de(fecha).let { "${Dias.texto(it)} de ${it / 10000}" }, 12f, EstiloSala.NARANJA))
+            if (fecha != null) addView(EstiloSala.texto(context, Dias.de(fecha).let { Dias.conAnio(it) }, 12f, EstiloSala.NARANJA))
             else if (e.logro.meta > 1) addView(LinearLayout(context).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(context, 5), 0, 0)

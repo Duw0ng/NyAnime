@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.sincro
 
+import com.duwongsoftware.nyanime.idioma.Idioma
 import org.json.JSONObject
 import java.io.File
 import java.text.Normalizer
@@ -206,8 +207,12 @@ class Estadisticas(private val archivo: File, private val reloj: () -> Long = { 
 
 /** Días como números: 20261227. */
 object Dias {
-    val MESES = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
-    val SEMANA = listOf("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+    private val MESES_ES = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+    private val MESES_EN = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+    val MESES get() = if (Idioma.ingles) MESES_EN else MESES_ES
+    private val SEMANA_ES = listOf("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+    private val SEMANA_EN = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    val SEMANA get() = if (Idioma.ingles) SEMANA_EN else SEMANA_ES
 
     fun de(ms: Long): Int = Calendar.getInstance().run { timeInMillis = ms; get(Calendar.YEAR) * 10000 + (get(Calendar.MONTH) + 1) * 100 + get(Calendar.DAY_OF_MONTH) }
 
@@ -223,6 +228,7 @@ object Dias {
 
     /** 0 = lunes. */
     fun deSemana(dia: Int): Int = Math.floorMod(numero(dia) + 3, 7)
-    fun texto(dia: Int) = "${dia % 100} de ${MESES[dia / 100 % 100 - 1]}"
+    fun texto(dia: Int) = MESES[dia / 100 % 100 - 1].let { mes -> if (Idioma.ingles) "$mes ${dia % 100}" else "${dia % 100} de $mes" }
+    fun conAnio(dia: Int) = texto(dia) + (if (Idioma.ingles) ", " else " de ") + dia / 10000
     fun delMes(anio: Int, mes: Int): Int = when (mes) { 2 -> if (anio % 4 == 0 && (anio % 100 != 0 || anio % 400 == 0)) 29 else 28; 4, 6, 9, 11 -> 30; else -> 31 }
 }

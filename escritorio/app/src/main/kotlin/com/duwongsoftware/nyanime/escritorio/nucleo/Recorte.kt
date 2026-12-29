@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import java.io.File
 import java.io.IOException
 import java.net.URI
@@ -22,7 +23,7 @@ class Recorte(private val vlc: String, private val carpeta: File, private val le
     fun hacer(url: String, desdeMs: Long, hastaMs: Long, alto: Int, destino: File) {
         val desde = desdeMs.coerceAtLeast(0)
         val dura = hastaMs - desde
-        if (dura < 500) throw IOException("El pedazo es demasiado corto")
+        if (dura < 500) throw IOException(tr("El pedazo es demasiado corto"))
         carpeta.mkdirs()
         val lista = File(carpeta, "partes.m3u8")
         val crudo = File(carpeta, "crudo.mp4")
@@ -60,7 +61,7 @@ class Recorte(private val vlc: String, private val carpeta: File, private val le
 
     /** Pasa [entrada] a [salida] (el nombre va suelto, y no la ruta, para que no molesten los espacios ni los acentos). */
     private fun correr(entrada: String, salida: File, escala: String, desde: Long? = null, hasta: Long? = null) {
-        if (cancelado) throw IOException("Cancelado")
+        if (cancelado) throw IOException(tr("Cancelado"))
         val orden = buildList {
             add(vlc)
             addAll(listOf("-I", "dummy"))
@@ -79,12 +80,12 @@ class Recorte(private val vlc: String, private val carpeta: File, private val le
         proceso = p
         try {
             p.outputStream.close()
-            if (!p.waitFor(ESPERA_S, TimeUnit.SECONDS)) throw IOException("Tardó demasiado")
+            if (!p.waitFor(ESPERA_S, TimeUnit.SECONDS)) throw IOException(tr("Tardó demasiado"))
         } finally {
             if (p.isAlive) { p.destroyForcibly(); p.waitFor(5, TimeUnit.SECONDS) }
             proceso = null
         }
-        if (cancelado) throw IOException("Cancelado")
+        if (cancelado) throw IOException(tr("Cancelado"))
     }
 
     /** Un pedazo de una lista HLS y en qué minuto del video empieza. */

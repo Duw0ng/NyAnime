@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Actividades
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -55,31 +56,31 @@ class BienvenidaActivity : AppCompatActivity() {
         })
         contenido.addView(texto("Bienvenido a NyAnime", 26f, negrita = true, centro = true))
         contenido.addView(texto(
-            "NyAnime funciona con extensiones: cada una suma una web de anime. " +
-            "Para empezar, instalá al menos una y marcala como confiable.",
+            tr("NyAnime funciona con extensiones: cada una suma una web de anime. ") +
+            tr("Para empezar, instalá al menos una."),
             15f, alfa = 0.75f, centro = true).apply { setPadding(0, dp(8), 0, dp(20)) })
 
         listOf(
-            "1" to "Instalá el APK de una extensión (por ejemplo, NyAnime: JKAnime).",
-            "2" to "Entrá a Extensiones y tocá Confiar en la que instalaste.",
-            "3" to "Volvé acá y tocá Empezar."
+            "1" to tr("Tocá Extensiones."),
+            "2" to tr("Elegí una web de la lista y tocá Instalar."),
+            "3" to tr("Volvé acá y tocá Empezar.")
         ).forEach { (n, t) -> contenido.addView(paso(n, t)) }
 
         estado = texto("", 13f, alfa = 0.7f, centro = true).apply { setPadding(0, dp(14), 0, dp(4)) }
         contenido.addView(estado)
 
-        empezar = botonLleno("Empezar") {
+        empezar = botonLleno(tr("Empezar")) {
             startActivity(Intent(this, ExtractCookiesActivity::class.java))
             finish()
         }.apply { visibility = View.GONE }
         contenido.addView(empezar)
-        contenido.addView(botonLleno("Extensiones") {
+        contenido.addView(botonLleno(tr("Extensiones")) {
             startActivity(Intent(this, ExtensionesActivity::class.java))
         })
-        contenido.addView(botonSimple("Mis descargas") {
+        contenido.addView(botonSimple(tr("Mis descargas")) {
             startActivity(Intent(this, DescargasActivity::class.java))
         })
-        contenido.addView(botonSimple("Ajustes") {
+        contenido.addView(botonSimple(tr("Ajustes")) {
             startActivity(Intent(this, ConfiguracionPrincipal::class.java))
         })
 
@@ -98,9 +99,9 @@ class BienvenidaActivity : AppCompatActivity() {
             val hay = Fuentes.hayAlguna
             empezar.visibility = if (hay) View.VISIBLE else View.GONE
             estado.text = when {
-                hay -> "Listo: ya hay ${Fuentes.todas.size} fuente(s) para usar."
-                extensiones.isNotEmpty() -> "Hay ${extensiones.size} extensión(es) instalada(s) sin confirmar o con error. Revisalas en Extensiones."
-                else -> "Todavía no hay extensiones instaladas."
+                hay -> tr("Listo: ya hay {0} fuente(s) para usar.", Fuentes.todas.size)
+                extensiones.isNotEmpty() -> tr("Hay {0} extensión(es) instalada(s) sin confirmar o con error. Revisalas en Extensiones.", extensiones.size)
+                else -> tr("Todavía no hay extensiones instaladas.")
             }
         }
     }

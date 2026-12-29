@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Actividades
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
@@ -98,7 +99,7 @@ class ControlRemotoActivity : AppCompatActivity() {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = if (e is ErrorRemoto) e.message else "Algo salió mal con la conexión"
+            error = if (e is ErrorRemoto) e.message else tr("Algo salió mal con la conexión")
             estado = JSONObject()
         }
         mostrar()
@@ -128,7 +129,7 @@ class ControlRemotoActivity : AppCompatActivity() {
     private fun armar() {
         contenido.removeAllViews()
         panel = null
-        contenido.addView(EstiloSala.texto(this, "Control remoto", 28f, negrita = true))
+        contenido.addView(EstiloSala.texto(this, tr("Control remoto"), 28f, negrita = true))
         when {
             confirmando -> desvincular()
             cliente.vinculada -> { panel = Panel(); mostrar() }
@@ -138,9 +139,9 @@ class ControlRemotoActivity : AppCompatActivity() {
 
     private fun vincular() {
         val c = this
-        contenido.addView(EstiloSala.texto(c, "Pausá, adelantá y cambiá de episodio en la PC desde acá. Los dos tienen que estar en el mismo wifi.", 14f, EstiloSala.SUAVE))
+        contenido.addView(EstiloSala.texto(c, tr("Pausá, adelantá y cambiá de episodio en la PC desde acá. Los dos tienen que estar en el mismo wifi."), 14f, EstiloSala.SUAVE))
         contenido.espacio(16)
-        contenido.addView(EstiloSala.texto(c, "En NyAnime de la PC: Ajustes → Control remoto. Activalo, tocá \"Vincular un celular\" y escribí acá el código que muestra.", 15f))
+        contenido.addView(EstiloSala.texto(c, tr("En NyAnime de la PC: Ajustes → Control remoto. Activalo, tocá \"Vincular un celular\" y escribí acá el código que muestra."), 15f))
         contenido.espacio(14)
         val campo = EstiloSala.campo(c, "ABCD-2345").apply {
             textSize = 24f
@@ -150,11 +151,11 @@ class ControlRemotoActivity : AppCompatActivity() {
             setText(escrito)
         }
         contenido.addView(campo)
-        val ip = EstiloSala.campo(c, "Dirección de la PC, ej. 192.168.0.5").apply { setText(ipEscrita) }
+        val ip = EstiloSala.campo(c, tr("Dirección de la PC, ej. 192.168.0.5")).apply { setText(ipEscrita) }
         contenido.espacio()
         if (conIp) { contenido.addView(ip); contenido.espacio() }
         error?.let { contenido.addView(EstiloSala.texto(c, it, 14f, EstiloSala.ROJO)); contenido.espacio() }
-        contenido.addView(EstiloSala.boton(c, if (ocupado) "Buscando la PC…" else "Vincular") {
+        contenido.addView(EstiloSala.boton(c, if (ocupado) tr("Buscando la PC…") else tr("Vincular")) {
             if (ocupado) return@boton
             ocupado = true
             error = null
@@ -168,7 +169,7 @@ class ControlRemotoActivity : AppCompatActivity() {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    error = if (e is ErrorRemoto) e.message else "Algo salió mal. Probá de nuevo"
+                    error = if (e is ErrorRemoto) e.message else tr("Algo salió mal. Probá de nuevo")
                 } finally {
                     ocupado = false
                 }
@@ -178,19 +179,19 @@ class ControlRemotoActivity : AppCompatActivity() {
         })
         if (!conIp && error != null) {
             contenido.espacio()
-            contenido.addView(EstiloSala.boton(c, "Escribir la dirección de la PC", lleno = false) { escrito = campo.text.toString(); conIp = true; armar() })
+            contenido.addView(EstiloSala.boton(c, tr("Escribir la dirección de la PC"), lleno = false) { escrito = campo.text.toString(); conIp = true; armar() })
         }
     }
 
     private fun desvincular() {
-        contenido.addView(EstiloSala.texto(this, "¿Desvincular de ${cliente.nombrePC}? Para volver a usarlo vas a necesitar un código nuevo.", 15f))
+        contenido.addView(EstiloSala.texto(this, tr("¿Desvincular de {0}? Para volver a usarlo vas a necesitar un código nuevo.", cliente.nombrePC), 15f))
         contenido.espacio(14)
-        contenido.addView(EstiloSala.boton(this, "Desvincular") {
+        contenido.addView(EstiloSala.boton(this, tr("Desvincular")) {
             trabajo?.cancel()
             lifecycleScope.launch { withContext(Dispatchers.IO) { cliente.desvincular() }; confirmando = false; error = null; armar() }
         })
         contenido.espacio()
-        contenido.addView(EstiloSala.boton(this, "Cancelar", lleno = false) { confirmando = false; armar() })
+        contenido.addView(EstiloSala.boton(this, tr("Cancelar"), lleno = false) { confirmando = false; armar() })
     }
 
     private fun mostrar() { panel?.mostrar(estado, error) }
@@ -200,7 +201,7 @@ class ControlRemotoActivity : AppCompatActivity() {
         private var arrastrando = false
         private var portada = ""
         private var duracion = 0L
-        private val donde = EstiloSala.texto(c, "Conectando con ${cliente.nombrePC}…", 14f, EstiloSala.SUAVE)
+        private val donde = EstiloSala.texto(c, tr("Conectando con {0}…", cliente.nombrePC), 14f, EstiloSala.SUAVE)
         private val zona = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; visibility = View.GONE }
         private val imagen = ImageView(c).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = EstiloSala.fondo(EstiloSala.SUPERFICIE2, 14, c); clipToOutline = true }
         private val titulo = EstiloSala.texto(c, "", 20f, negrita = true).apply { gravity = Gravity.CENTER; maxLines = 2 }
@@ -212,7 +213,7 @@ class ControlRemotoActivity : AppCompatActivity() {
         private val anterior = redondo("⏮", 52, 18f) { orden(Ordenes.ANTERIOR) }
         private val siguiente = redondo("⏭", 52, 18f) { orden(Ordenes.SIGUIENTE) }
         private val volumen = EstiloSala.texto(c, "", 15f).apply { gravity = Gravity.CENTER }
-        private val saltar = EstiloSala.boton(c, "Saltar") { orden(Ordenes.SALTAR) }
+        private val saltar = EstiloSala.boton(c, tr("Saltar")) { orden(Ordenes.SALTAR) }
 
         init {
             contenido.addView(donde)
@@ -236,9 +237,9 @@ class ControlRemotoActivity : AppCompatActivity() {
             zona.espacio(14)
             zona.addView(fila(redondo("–", 48, 20f) { orden(Ordenes.VOLUMEN, -5) }, volumen, redondo("+", 48, 20f) { orden(Ordenes.VOLUMEN, 5) }))
             zona.espacio(14)
-            zona.addView(EstiloSala.boton(c, "Pantalla completa", lleno = false) { orden(Ordenes.PANTALLA) })
+            zona.addView(EstiloSala.boton(c, tr("Pantalla completa"), lleno = false) { orden(Ordenes.PANTALLA) })
             contenido.espacio(28)
-            contenido.addView(EstiloSala.texto(c, "Desvincular", 14f, EstiloSala.SUAVE).apply {
+            contenido.addView(EstiloSala.texto(c, tr("Desvincular"), 14f, EstiloSala.SUAVE).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(c, 10), 0, dp(c, 10))
                 setOnClickListener { confirmando = true; armar() }
@@ -281,13 +282,13 @@ class ControlRemotoActivity : AppCompatActivity() {
             donde.setTextColor(if (error != null) EstiloSala.ROJO else EstiloSala.SUAVE)
             donde.text = when {
                 error != null -> error
-                viendo -> if (e.optBoolean("tele")) "${cliente.nombrePC} lo está pasando a la tele" else "Reproduciendo en ${cliente.nombrePC}"
-                e.length() == 0 -> "Conectando con ${cliente.nombrePC}…"
-                else -> "Conectado con ${cliente.nombrePC}. Abrí un episodio en la PC para controlarlo desde acá."
+                viendo -> if (e.optBoolean("tele")) tr("{0} lo está pasando a la tele", cliente.nombrePC) else tr("Reproduciendo en {0}", cliente.nombrePC)
+                e.length() == 0 -> tr("Conectando con {0}…", cliente.nombrePC)
+                else -> tr("Conectado con {0}. Abrí un episodio en la PC para controlarlo desde acá.", cliente.nombrePC)
             }
             if (!viendo) return
             titulo.text = e.optString("titulo")
-            episodio.text = "Episodio ${e.optInt("episodio")}" + (e.optInt("total").let { if (it > 0) " de $it" else "" }) + e.optString("mensaje").let { if (it.isBlank()) "" else "\n$it" }
+            episodio.text = tr("Episodio {0}", e.optInt("episodio")) + (e.optInt("total").let { if (it > 0) tr(" de {0}", it) else "" }) + e.optString("mensaje").let { if (it.isBlank()) "" else "\n$it" }
             val i = e.optString("imagen")
             if (i != portada) {
                 portada = i
@@ -303,7 +304,7 @@ class ControlRemotoActivity : AppCompatActivity() {
             pausa.text = if (e.optBoolean("reproduciendo")) "❚❚" else "▶"
             anterior.alpha = if (e.optBoolean("hayAnterior")) 1f else 0.35f
             siguiente.alpha = if (e.optBoolean("haySiguiente")) 1f else 0.35f
-            volumen.text = if (e.has("volumen")) "Volumen ${e.optInt("volumen")} %" else "Volumen"
+            volumen.text = if (e.has("volumen")) tr("Volumen {0} %", e.optInt("volumen")) else tr("Volumen")
             saltar.text = e.optString("saltar")
             saltar.visibility = if (e.optString("saltar").isBlank()) View.GONE else View.VISIBLE
         }

@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.transmision
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import uk.co.caprica.vlcj.factory.MediaPlayerFactory
 import uk.co.caprica.vlcj.player.base.MediaPlayer
@@ -45,7 +46,7 @@ object ConversorVlc {
         Log.i(TAG, "Convirtiendo para la tele desde ${desdeMs / 1000}s (puerto $puerto)")
         if (!j.media().play(urlLocal, *opciones.toTypedArray())) {
             detener()
-            throw IOException("VLC no pudo abrir el video para convertirlo")
+            throw IOException(tr("VLC no pudo abrir el video para convertirlo"))
         }
         // VLC tarda un par de segundos en arrancar la salida: se reintenta hasta que conteste
         val fin = System.currentTimeMillis() + 20_000
@@ -72,7 +73,7 @@ object ConversorVlc {
             Thread.sleep(400)
         }
         detener()
-        throw IOException("VLC no empezó a convertir el video: ${ultimo?.message ?: "sin respuesta"}")
+        throw IOException(tr("VLC no empezó a convertir el video: {0}", ultimo?.message ?: tr("sin respuesta")))
     }
 
     @Synchronized

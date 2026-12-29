@@ -1,5 +1,7 @@
 package com.duwongsoftware.NyAnime.Actividades
 
+import com.duwongsoftware.nyanime.idioma.tr
+import com.duwongsoftware.nyanime.idioma.trFrase
 import android.widget.Toast
 import com.duwongsoftware.NyAnime.Utiles.Red
 import com.duwongsoftware.NyAnime.Utiles.Diseno
@@ -143,7 +145,7 @@ class Animes_Info_Activity : AppCompatActivity() {
         val LoadingPage = findViewById<ConstraintLayout>(id.Loading)
         val PrincipalAnimeInfo = findViewById<ConstraintLayout>(id.PrincipalAnimeInfo)
         PrincipalAnimeInfo.isVisible = false
-        LoadingAnime.text ="Cargando información del anime, espere..."
+        LoadingAnime.text =tr("Cargando información del anime, espere...")
         ProgressBar.progress =10
 
         database = AnimeNewEpisodeDatabase.getInstance(applicationContext)
@@ -180,7 +182,7 @@ class Animes_Info_Activity : AppCompatActivity() {
             when (position) {
                 0 -> {
                     tab.setCustomView(Diseno.layout(layout.custom_item_tab_anime, layout.custom_item_tab_anime_moderno))
-                    tab.customView?.findViewById<TextView>(id.tabTitle)?.setText("INFORMACIÓN")
+                    tab.customView?.findViewById<TextView>(id.tabTitle)?.setText(tr("INFORMACIÓN"))
 
                 }
                 1 -> {
@@ -211,12 +213,12 @@ class Animes_Info_Activity : AppCompatActivity() {
             // Solo la extensión de la web del link: la principal no sabe abrir fichas de otra web
             val fuente = Fuentes.paraFicha(url)
             if (fuente == null) {
-                val web = Fuentes.webDe(url).ifBlank { "esa web" }
+                val web = Fuentes.webDe(url).ifBlank { tr("esa web") }
                 Log.w("Animes_Info", "Ninguna extensión activa abre $url")
                 fichaLista.completeExceptionally(IllegalStateException("Sin extensión para $url"))
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@Animes_Info_Activity,
-                        "Este anime es de $web. Instalá o activá su extensión para abrirlo.", Toast.LENGTH_LONG).show()
+                        tr("Este anime es de {0}. Instalá o activá su extensión para abrirlo.", web), Toast.LENGTH_LONG).show()
                     finish()
                 }
                 return@launch
@@ -227,7 +229,7 @@ class Animes_Info_Activity : AppCompatActivity() {
                 Log.e("Animes_Info", "No se pudo cargar $url", e)
                 fichaLista.completeExceptionally(e)
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@Animes_Info_Activity, "No se pudo cargar el anime. Revisá tu conexión.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@Animes_Info_Activity, tr("No se pudo cargar el anime. Revisá tu conexión."), Toast.LENGTH_LONG).show()
                     finish()
                 }
                 return@launch
@@ -258,7 +260,7 @@ class Animes_Info_Activity : AppCompatActivity() {
             AnimeAdicional_list = ficha.relacionados.map { r ->
                 Animes_Agregados().apply {
                     Titulo = r.titulo; Imagen = r.imagen; Tipo = r.tipo; Link = r.urlAnime
-                    Estado = if (r.estado.isNotBlank()) "Estado: ${r.estado}" else ""
+                    Estado = if (r.estado.isNotBlank()) tr("Estado: {0}", trFrase(r.estado)) else ""
                 }
             }
             runOnUiThread { ProgressBar.progress = 88 }
@@ -344,7 +346,7 @@ class Animes_Info_Activity : AppCompatActivity() {
                 ShortcutButton.isChecked = ShortCutGuardado
                 ShortcutButton.setOnClickListener {
                     CreateShortcut()
-                    Toast.makeText(this@Animes_Info_Activity,"Se Agrego o se Actualizo un acceso directo del anime",Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@Animes_Info_Activity,tr("Se Agrego o se Actualizo un acceso directo del anime"),Toast.LENGTH_SHORT).show()
                     val editor: SharedPreferences.Editor = preferences.edit()
                     editor.putBoolean("$Anime_Titulo Shortcut", ShortcutButton.isChecked) // value to store
                     editor.apply()
@@ -368,6 +370,13 @@ class Animes_Info_Activity : AppCompatActivity() {
                 // Mostrar TODA la información adicional (antes solo 2 y el resto en un diálogo al tocar)
                 info_anime.recyclerView.isNestedScrollingEnabled = false
                 info_anime.recyclerView.adapter =RecyclerView_InfoExtraAnime(this@Animes_Info_Activity,ExtraInfoAnime,ExtraInfoAnime.size)
+                findViewById<View>(id.ProponerEnSala)?.let { boton ->
+                    val direccion = url
+                    boton.isVisible = com.duwongsoftware.NyAnime.Utiles.Salas.SalaAndroid.activa
+                    boton.setOnClickListener {
+                        com.duwongsoftware.NyAnime.Utiles.Salas.ProponerAnime.deAnime(this@Animes_Info_Activity, direccion, ficha.titulo, ficha.imagen)
+                    }
+                }
                 findViewById<View>(id.OrdenSaga)?.let { boton ->
                     val direccion = url
                     boton.setOnClickListener { SagaActivity.abrir(this@Animes_Info_Activity, direccion, ficha.titulo, ficha.relacionados) }
@@ -423,13 +432,13 @@ class Animes_Info_Activity : AppCompatActivity() {
                     editor.putBoolean(Anime_Titulo, FavoritoButton.isChecked) // value to store
                     editor.apply()
                     if (FavoritoButton.isChecked == true){
-                        Toast.makeText(this@Animes_Info_Activity,"Agregado a Favoritos",Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@Animes_Info_Activity,tr("Agregado a Favoritos"),Toast.LENGTH_SHORT).show()
                         addTask(FavoritosEntity(name = Anime_Titulo,url = url, img = Anime_Imagen))
                         PerfilUsuario.favorito(applicationContext, url, Anime_Titulo, Anime_Imagen, agregado = true)
 
                     }
                     if (FavoritoButton.isChecked == false){
-                        Toast.makeText(this@Animes_Info_Activity,"Se ha eliminado de Favoritos",Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@Animes_Info_Activity,tr("Se ha eliminado de Favoritos"),Toast.LENGTH_SHORT).show()
                         EliminarFavorito(Anime_Titulo)
                         PerfilUsuario.favorito(applicationContext, url, Anime_Titulo, Anime_Imagen, agregado = false)
                     }
@@ -479,7 +488,7 @@ class Animes_Info_Activity : AppCompatActivity() {
         EpisodiosActuales.guardar(Companion.url, episodios)
         com.duwongsoftware.NyAnime.Utiles.VerEn.anime.let { a -> a.value = a.value?.copy(cuantos = episodios.size) }
         if (episodios.isEmpty()) {
-            Toast.makeText(this, "Sin Episodios/Anime Nuevo", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr("Sin Episodios/Anime Nuevo"), Toast.LENGTH_SHORT).show()
             return
         }
         Capitulos_anime.mostrar(episodios)   // lista completa estilo Mihon (pestaña Capítulos)
@@ -492,13 +501,13 @@ class Animes_Info_Activity : AppCompatActivity() {
         val spinnerValue: Int = prefs.getInt(Companion.url, -1)
         val ultimovisto = findViewById<TextView>(id.ultimovisto)
         val ultvist = spinnerValue + 1
-        ultimovisto.text = if (ultvist == 0) "" else "Ultimo Episodio Visto: $ultvist"
+        ultimovisto.text = if (ultvist == 0) "" else tr("Ultimo Episodio Visto: {0}", ultvist)
         ultimovisto.isVisible = true
         if (spinnerValue != -1 && spinnerValue < episodios.size) Ultimo.setSelection(spinnerValue)
         Ultimo.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p0: AdapterView<*>?, p1: View?, p2: Int, p3: Long) {
                 prefs.edit().putInt(Companion.url, Ultimo.selectedItemPosition).apply()
-                ultimovisto.text = "Ultimo Episodio Visto: $ultvist"
+                ultimovisto.text = tr("Ultimo Episodio Visto: {0}", ultvist)
             }
             override fun onNothingSelected(p0: AdapterView<*>?) {}
         }
@@ -547,7 +556,7 @@ class Animes_Info_Activity : AppCompatActivity() {
             }
             else {
 
-                Toast.makeText(baseContext, "Presione otra vez para salir", Toast.LENGTH_SHORT).show()
+                Toast.makeText(baseContext, tr("Presione otra vez para salir"), Toast.LENGTH_SHORT).show()
             }
             com.duwongsoftware.NyAnime.pressedTime = System.currentTimeMillis()
         }
@@ -713,7 +722,7 @@ class Animes_Info_Activity : AppCompatActivity() {
             val episodios = try { fuente.episodios(url) } catch (e: Throwable) {
                 Log.e("Animes_Info", "No se pudieron cargar los episodios de $url", e)
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@Animes_Info_Activity, "No se pudieron cargar los episodios", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@Animes_Info_Activity, tr("No se pudieron cargar los episodios"), Toast.LENGTH_SHORT).show()
                 }
                 return@launch
             }

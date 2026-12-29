@@ -33,4 +33,9 @@
     <color name="VioletaKiddleDark">#480175</color>
     <color name="Transparente">#00000000</color>
 
+    <!-- Solo valores de relleno: los de verdad los elige el usuario (Tema.kt). No repetirlos en values-night -->
+    <color name="ny_propio_acento">#EA6A00</color>
+    <color name="ny_propio_acento_oscuro">#B75300</color>
+    <color name="ny_propio_fondo">#101217</color>
+    <color name="ny_propio_superficie">#1E222B</color>
 </resources>

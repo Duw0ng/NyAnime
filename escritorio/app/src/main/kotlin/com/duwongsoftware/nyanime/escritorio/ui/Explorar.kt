@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -69,7 +70,7 @@ fun PantallaExplorar() {
     val definiciones by rememberCarga(f.id) {
         if (f is FuenteConFiltros) f.filtros()
         else f.generos().takeIf { it.isNotEmpty() }?.let { g ->
-            listOf(FiltroFuente("genero", "Género", g.map { com.duwongsoftware.nyanime.api.OpcionFiltro(it.id, it.nombre) }))
+            listOf(FiltroFuente("genero", tr("Género"), g.map { com.duwongsoftware.nyanime.api.OpcionFiltro(it.id, it.nombre) }))
         }.orEmpty()
     }
 
@@ -122,7 +123,7 @@ fun PantallaExplorar() {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Explorar", fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(tr("Explorar"), fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             SelectorFuente(f) { fuente = it }
         }
         Spacer(Modifier.height(16.dp))
@@ -130,10 +131,10 @@ fun PantallaExplorar() {
             OutlinedTextField(
                 value = texto,
                 onValueChange = { texto = it },
-                placeholder = { Text("Buscar en ${f.nombre}…") },
+                placeholder = { Text(tr("Buscar en {0}…", f.nombre)) },
                 leadingIcon = { Icon(Icons.Filled.Search, null) },
                 trailingIcon = {
-                    if (texto.isNotEmpty()) IconButton(onClick = { texto = ""; buscado = "" }) { Icon(Icons.Filled.Close, "Borrar") }
+                    if (texto.isNotEmpty()) IconButton(onClick = { texto = ""; buscado = "" }) { Icon(Icons.Filled.Close, tr("Borrar")) }
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -143,7 +144,7 @@ fun PantallaExplorar() {
                 }
             )
             Spacer(Modifier.width(12.dp))
-            Button(onClick = { buscado = texto.trim() }, modifier = Modifier.height(52.dp)) { Text("Buscar") }
+            Button(onClick = { buscado = texto.trim() }, modifier = Modifier.height(52.dp)) { Text(tr("Buscar")) }
             val defs = (definiciones as? Carga.Listo)?.valor.orEmpty()
             if (defs.isNotEmpty()) {
                 Spacer(Modifier.width(8.dp))
@@ -151,7 +152,7 @@ fun PantallaExplorar() {
                 FilledTonalButton(onClick = { mostrarFiltros = !mostrarFiltros }, modifier = Modifier.height(52.dp)) {
                     Icon(Icons.Filled.FilterList, null)
                     Spacer(Modifier.width(6.dp))
-                    Text(if (cuantos > 0) "Filtros ($cuantos)" else "Filtros")
+                    Text(if (cuantos > 0) tr("Filtros ({0})", cuantos) else tr("Filtros"))
                 }
             }
         }
@@ -184,7 +185,7 @@ fun PantallaExplorar() {
                         }
                         resultados.isEmpty() && pagina > 0 -> Column {
                             val conFiltros = filtros.values.any { it.isNotEmpty() }
-                            Text(if (buscado.isBlank()) "No se encontró nada." else "\"$buscado\" no está en ${f.nombre}" + if (conFiltros) " con esos filtros." else ".",
+                            Text(if (buscado.isBlank()) tr("No se encontró nada.") else tr("\"{0}\" no está en {1}", buscado, f.nombre) + if (conFiltros) tr(" con esos filtros.") else ".",
                                 color = Colores.textoSuave, modifier = Modifier.padding(24.dp))
                             if (!conFiltros) EnOtrasWebs(f, buscado) { fuente = it }
                         }
@@ -229,7 +230,7 @@ private fun PanelFiltros(
                 }
                 Spacer(Modifier.height(12.dp))
             }
-            TextButton(onClick = alLimpiar) { Text("Quitar filtros") }
+            TextButton(onClick = alLimpiar) { Text(tr("Quitar filtros")) }
         }
     }
 }

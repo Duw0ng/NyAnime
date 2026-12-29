@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
@@ -57,7 +58,7 @@ class ExtractCookiesActivity : AppCompatActivity() {
     private lateinit var reintentar: Button
     private var latido: Animator? = null
 
-    private val pasos = listOf("Preparando la app", "Cargando extensiones", "Comprobando conexión", "Conectando con la fuente")
+    private val pasos = listOf(tr("Preparando la app"), tr("Cargando extensiones"), tr("Comprobando conexión"), tr("Conectando con la fuente"))
     private val filas = mutableListOf<Pair<TextView, TextView>>()   // (símbolo, texto)
     private var animSimbolo: ValueAnimator? = null
 
@@ -98,8 +99,8 @@ class ExtractCookiesActivity : AppCompatActivity() {
             val extensiones = withContext(Dispatchers.IO) { Extensiones.cargar(this@ExtractCookiesActivity) }
             val fuente = Fuentes.principal(this@ExtractCookiesActivity)
             if (fuente == null) {
-                estado.text = if (extensiones.isEmpty()) "No hay extensiones instaladas"
-                else "Hay extensiones sin confirmar"
+                estado.text = if (extensiones.isEmpty()) tr("No hay extensiones instaladas")
+                else tr("Hay extensiones sin confirmar")
                 completarYIr(Intent(this@ExtractCookiesActivity, BienvenidaActivity::class.java))
                 return@launch
             }
@@ -109,12 +110,12 @@ class ExtractCookiesActivity : AppCompatActivity() {
             marcarPaso(2)
             val internet = withContext(Dispatchers.IO) { hayInternet() }
             if (!internet) {
-                marcarError(2, "Sin conexión a internet. Revisá el Wi-Fi o los datos.")
+                marcarError(2, tr("Sin conexión a internet. Revisá el Wi-Fi o los datos."))
                 return@launch
             }
 
             // 4. Fuente principal (como mucho 12 s: si tarda más, se sigue igual)
-            marcarPaso(3, "Conectando con ${fuente.nombre}")
+            marcarPaso(3, tr("Conectando con {0}", fuente.nombre))
             val preparar = async(Dispatchers.IO) { runCatching { fuente.preparar() } }
             withTimeoutOrNull(12_000) { preparar.await() }
 

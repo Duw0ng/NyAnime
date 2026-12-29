@@ -18,7 +18,7 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
-val versionApp = "1.2.0"
+val versionApp = "1.3.0"
 
 dependencies {
     implementation(compose.desktop.currentOs)

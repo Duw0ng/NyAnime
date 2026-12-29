@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import com.duwongsoftware.NyAnime.inicio.RoomInicio
 import com.duwongsoftware.nyanime.logros.DatosLogros
@@ -54,9 +55,9 @@ object Logros {
         val r = libro.revisar(datos())
         return when {
             r.nuevos.isEmpty() -> null
-            r.nuevos.size == 1 -> "🏆 Logro conseguido: ${r.nuevos[0].nombre}"
-            r.primeraVez -> "🏆 Ya tenés ${r.nuevos.size} logros por lo que viste. Están en Ajustes → Configuración general"
-            else -> "🏆 Conseguiste ${r.nuevos.size} logros: ${r.nuevos.joinToString { it.nombre }}"
+            r.nuevos.size == 1 -> tr("🏆 Logro conseguido: {0}", r.nuevos[0].nombre)
+            r.primeraVez -> tr("🏆 Ya tenés {0} logros por lo que viste. Están en Ajustes → Configuración general", r.nuevos.size)
+            else -> tr("🏆 Conseguiste {0} logros: {1}", r.nuevos.size, r.nuevos.joinToString { it.nombre })
         }
     }
 }

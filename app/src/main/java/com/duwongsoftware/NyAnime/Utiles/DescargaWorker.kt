@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -72,7 +73,7 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
         private const val REINTENTOS_SEGMENTO = 4
 
         fun limpiar(nombre: String): String =
-            nombre.replace(Regex("[^A-Za-z0-9 ]"), "").trim().ifEmpty { "Anime" }
+            nombre.replace(Regex("[^A-Za-z0-9 ]"), "").trim().ifEmpty { tr("Anime") }
 
         /** Carpeta dentro del almacenamiento compartido (visible en la galería). */
         fun carpetaRelativa(anime: String): String =
@@ -182,11 +183,11 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
         } else {
             listOf((inputData.getString(K_URL) ?: return@withContext Result.failure()) to inputData.getString(K_CAP).orEmpty())
         }
-        titulo = if (esLote) "$anime - ${lista.size} episodios" else "$anime - ${lista.first().second}"
+        titulo = if (esLote) tr("{0} - {1} episodios", anime, lista.size) else "$anime - ${lista.first().second}"
 
         crearCanal()
         try {
-            setForeground(infoForeground("Preparando descarga…", 0, true))
+            setForeground(infoForeground(tr("Preparando descarga…"), 0, true))
         } catch (e: Exception) {
             // Android 12+ no deja pasar a primer plano si la app está en segundo plano; seguimos igual
             Log.w(TAG, "No se pudo pasar a primer plano", e)
@@ -210,15 +211,15 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
                 Log.e(TAG, "Falló la descarga de $titulo ($url)", e)
                 if (!esLote) {
                     return@withContext if (runAttemptCount < 2) {
-                        progreso("Error, se reintentará…", 0, true)
+                        progreso(tr("Error, se reintentará…"), 0, true)
                         Result.retry()
                     } else {
-                        notificarError(e.message ?: "Error desconocido")
+                        notificarError(e.message ?: tr("Error desconocido"))
                         Result.failure()
                     }
                 }
                 fallidos += cap
-                notificarError(e.message ?: "Error desconocido")
+                notificarError(e.message ?: tr("Error desconocido"))
             }
         }
         if (esLote) {
@@ -239,15 +240,15 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
         val fuente = Fuentes.porUrl(url)
         var esHls = false
         val linkVideo = if (fuente != null) {
-            progreso("Buscando el video…", 0, true)
+            progreso(tr("Buscando el video…"), 0, true)
             // Igual que el reproductor: link de la extensión y, si no hay, cada servidor alternativo
             val video = ResolverEpisodio.resolver(fuente, url) { nombre ->
                 try {
                     NotificationManagerCompat.from(applicationContext)
-                        .notify(notifId, notificacionProgreso("Probando $nombre…", 0, true))
+                        .notify(notifId, notificacionProgreso(tr("Probando {0}…", nombre), 0, true))
                 } catch (e: SecurityException) { }
             }
-                ?: throw IOException("Ningún servidor de ${fuente.nombre} dio el video de este episodio")
+                ?: throw IOException(tr("Ningún servidor de {0} dio el video de este episodio", fuente.nombre))
             encabezados = video.encabezados
             esHls = video.esHls
             video.url
@@ -262,13 +263,13 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
         try {
             if (esHls || linkVideo.contains("m3u8", ignoreCase = true)) descargarHls(linkVideo, crudo) else descargarDirecto(linkVideo, crudo)
 
-            progreso("Convirtiendo a MP4…", 100, true)
+            progreso(tr("Convirtiendo a MP4…"), 100, true)
             val esMp4 = remuxearAMp4(crudo, mp4) && mp4.length() > crudo.length() / 2
             val archivo = if (esMp4) mp4 else crudo
             val nombre = if (esMp4) nombreArchivo(cap) else "${limpiar(cap)}.ts"
             val mime = if (esMp4) "video/mp4" else "video/mp2t"
 
-            progreso("Guardando en la galería…", 100, true)
+            progreso(tr("Guardando en la galería…"), 100, true)
             val uri = guardarEnGaleria(archivo, anime, nombre, mime)
             notificarFin(uri, mime)
         } finally {
@@ -292,7 +293,7 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
             val codigo = c.responseCode
             if (codigo in 300..399) {
                 // HttpURLConnection no sigue redirecciones http <-> https solo
-                val destino = c.getHeaderField("Location") ?: throw IOException("Redirección sin destino")
+                val destino = c.getHeaderField("Location") ?: throw IOException(tr("Redirección sin destino"))
                 c.disconnect()
                 actual = URL(URL(actual), destino).toString()
                 return@repeat
@@ -302,7 +303,7 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
             }
             return c
         }
-        throw IOException("Demasiadas redirecciones: $url")
+        throw IOException(tr("Demasiadas redirecciones: {0}", url))
     }
 
     private fun bajarBytes(url: String): ByteArray {
@@ -319,14 +320,14 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
     private suspend fun <T> conReintentos(accion: () -> T): T {
         var ultimoError: Exception? = null
         for (intento in 1..REINTENTOS_SEGMENTO) {
-            if (isStopped) throw CancellationException("Descarga cancelada")
+            if (isStopped) throw CancellationException(tr("Descarga cancelada"))
             try { return accion() } catch (e: IOException) {
                 ultimoError = e
                 Log.w(TAG, "Intento $intento falló", e)
                 delay(1500L * intento)
             }
         }
-        throw ultimoError ?: IOException("Error de red")
+        throw ultimoError ?: IOException(tr("Error de red"))
     }
 
     // ---------------------------------------------------------------- HLS
@@ -359,7 +360,7 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
                     if (uri != null && bw > mejorBw) { mejorBw = bw; mejor = uri }
                 }
             }
-            val variante = resolver(base, mejor ?: throw IOException("La lista maestra no tiene calidades"))
+            val variante = resolver(base, mejor ?: throw IOException(tr("La lista maestra no tiene calidades")))
             val r = conReintentos { bajarTexto(variante) }
             texto = r.first; base = r.second
         }
@@ -375,10 +376,10 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
                     claveActual = when (val metodo = atributo(l, "METHOD")) {
                         null, "NONE" -> null
                         "AES-128" -> Clave(
-                            resolver(base, atributo(l, "URI") ?: throw IOException("Clave sin URI")),
+                            resolver(base, atributo(l, "URI") ?: throw IOException(tr("Clave sin URI"))),
                             atributo(l, "IV")?.let { hexAIv(it) }
                         )
-                        else -> throw IOException("Cifrado no soportado: $metodo")
+                        else -> throw IOException(tr("Cifrado no soportado: {0}", metodo))
                     }
                 }
                 l.startsWith("#EXT-X-MAP") -> init = atributo(l, "URI")?.let { resolver(base, it) }
@@ -388,14 +389,14 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
                 }
             }
         }
-        if (segmentos.isEmpty()) throw IOException("La lista no tiene segmentos")
+        if (segmentos.isEmpty()) throw IOException(tr("La lista no tiene segmentos"))
         val esTs = init == null
 
         val claves = HashMap<String, ByteArray>()
         FileOutputStream(destino).use { salida ->
             init?.let { u -> salida.write(conReintentos { bajarBytes(u) }) }
             segmentos.forEachIndexed { i, s ->
-                if (isStopped) throw CancellationException("Descarga cancelada")
+                if (isStopped) throw CancellationException(tr("Descarga cancelada"))
                 var datos = conReintentos { bajarBytes(s.url) }
                 s.clave?.let { k ->
                     val clave = claves.getOrPut(k.url) { conReintentos { bajarBytes(k.url) } }
@@ -407,7 +408,7 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
                 }
                 if (esTs) datos = quitarPrefijoFalso(datos)
                 salida.write(datos)
-                progreso("Descargando… ${i + 1}/${segmentos.size}", (i + 1) * 100 / segmentos.size, false)
+                progreso(tr("Descargando… {0}/{1}", i + 1, segmentos.size), (i + 1) * 100 / segmentos.size, false)
             }
         }
     }
@@ -439,12 +440,12 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
                     FileOutputStream(destino).use { salida ->
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
-                            if (isStopped) throw CancellationException("Descarga cancelada")
+                            if (isStopped) throw CancellationException(tr("Descarga cancelada"))
                             val n = entrada.read(buffer)
                             if (n < 0) break
                             salida.write(buffer, 0, n)
                             bajado += n
-                            if (total > 0) progresoSync("Descargando…", (bajado * 100 / total).toInt())
+                            if (total > 0) progresoSync(tr("Descargando…"), (bajado * 100 / total).toInt())
                         }
                     }
                 }
@@ -479,7 +480,7 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
             val buffer = ByteBuffer.allocate(tamBuffer)
             val info = MediaCodec.BufferInfo()
             while (true) {
-                if (isStopped) throw CancellationException("Descarga cancelada")
+                if (isStopped) throw CancellationException(tr("Descarga cancelada"))
                 val pista = extractor.sampleTrackIndex
                 if (pista < 0) break
                 info.offset = 0
@@ -517,11 +518,11 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
                 put(MediaStore.Video.Media.IS_PENDING, 1)
             }
             val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, valores)
-                ?: throw IOException("No se pudo crear el archivo en la galería")
+                ?: throw IOException(tr("No se pudo crear el archivo en la galería"))
             try {
                 resolver.openOutputStream(uri)?.use { salida ->
                     archivo.inputStream().use { it.copyTo(salida, 256 * 1024) }
-                } ?: throw IOException("No se pudo escribir el archivo")
+                } ?: throw IOException(tr("No se pudo escribir el archivo"))
                 valores.clear()
                 valores.put(MediaStore.Video.Media.IS_PENDING, 0)
                 resolver.update(uri, valores, null, null)
@@ -550,8 +551,8 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
 
     private fun crearCanal() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val canal = NotificationChannel(CANAL, "Descargas", NotificationManager.IMPORTANCE_LOW)
-            canal.description = "Progreso de los episodios que se están descargando"
+            val canal = NotificationChannel(CANAL, tr("Descargas"), NotificationManager.IMPORTANCE_LOW)
+            canal.description = tr("Progreso de los episodios que se están descargando")
             applicationContext.getSystemService(NotificationManager::class.java)?.createNotificationChannel(canal)
         }
     }
@@ -564,7 +565,7 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
             .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setProgress(100, porcentaje, indeterminado)
-            .addAction(0, "Cancelar", WorkManager.getInstance(applicationContext).createCancelPendingIntent(id))
+            .addAction(0, tr("Cancelar"), WorkManager.getInstance(applicationContext).createCancelPendingIntent(id))
             .build()
 
     private fun infoForeground(texto: String, porcentaje: Int, indeterminado: Boolean): ForegroundInfo {
@@ -595,8 +596,8 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
     private fun notificarFin(uri: Uri?, mime: String) {
         val builder = NotificationCompat.Builder(applicationContext, CANAL)
             .setSmallIcon(R.drawable.ic_stat_name)
-            .setContentTitle("Descarga completa")
-            .setContentText("$titulo · tocá para verlo")
+            .setContentTitle(tr("Descarga completa"))
+            .setContentText(tr("{0} · tocá para verlo", titulo))
             .setAutoCancel(true)
         if (uri != null) {
             val ver = Intent(Intent.ACTION_VIEW).apply {
@@ -612,19 +613,19 @@ class DescargaWorker(contexto: Context, params: WorkerParameters) : CoroutineWor
     private fun notificarError(motivo: String) {
         mostrarFinal(NotificationCompat.Builder(applicationContext, CANAL)
             .setSmallIcon(R.drawable.ic_stat_name)
-            .setContentTitle("No se pudo descargar")
+            .setContentTitle(tr("No se pudo descargar"))
             .setContentText("$titulo · $motivo")
             .setAutoCancel(true))
     }
 
     private fun notificarResumen(anime: String, bajados: Int, yaEstaban: Int, fallidos: List<String>) {
         val partes = mutableListOf("$bajados descargados")
-        if (yaEstaban > 0) partes += "$yaEstaban ya estaban"
+        if (yaEstaban > 0) partes += tr("{0} ya estaban", yaEstaban)
         if (fallidos.isNotEmpty()) partes += "${fallidos.size} fallaron"
-        val detalle = if (fallidos.isNotEmpty()) "\nFallaron: ${fallidos.joinToString()}" else ""
+        val detalle = if (fallidos.isNotEmpty()) tr("\nFallaron: {0}", fallidos.joinToString()) else ""
         mostrarFinal(NotificationCompat.Builder(applicationContext, CANAL)
             .setSmallIcon(R.drawable.ic_stat_name)
-            .setContentTitle("$anime: descargas terminadas")
+            .setContentTitle(tr("{0}: descargas terminadas", anime))
             .setContentText(partes.joinToString(" · "))
             .setStyle(NotificationCompat.BigTextStyle().bigText(partes.joinToString(" · ") + detalle))
             .setAutoCancel(true), id = "resumen|$anime".hashCode())

@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Fragmentos.FavoritosFragments
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import android.app.Activity
 import android.app.AlertDialog
@@ -47,12 +48,12 @@ class Animes_YaVistos : Fragment() {
         fab.setOnClickListener {
             val builder = AlertDialog.Builder(context,R.style.CustomAlertDialogStyle)
 
-            builder.setTitle("Refrescar")
+            builder.setTitle(tr("Refrescar"))
 
-            builder.setMessage("¿Quieres Refrescar la lista de Animes ya vistos?")
+            builder.setMessage(tr("¿Quieres Refrescar la lista de Animes ya vistos?"))
 
             builder.setPositiveButton("Si"){ _, _ ->
-                Toast.makeText(context, "En 3 Segundos Se Volveran a Cargar Los Favoritos", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr("En 3 Segundos Se Volveran a Cargar Los Favoritos"), Toast.LENGTH_SHORT).show()
                 Handler(Looper.getMainLooper()).postDelayed({
                     requireActivity().finish()
                     requireActivity().overridePendingTransition(0, 0)
@@ -93,7 +94,7 @@ class Animes_YaVistos : Fragment() {
 //                toast("delete ${tasks[position].name}")
 
 
-                Toast.makeText(context, "En 3 Segundos se eliminara el episodio seleccionado", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr("En 3 Segundos se eliminara el episodio seleccionado"), Toast.LENGTH_SHORT).show()
 
                 delay(2500) // se cancela solo si se sale de la pantalla
                     adapter.notifyItemRemoved(position)

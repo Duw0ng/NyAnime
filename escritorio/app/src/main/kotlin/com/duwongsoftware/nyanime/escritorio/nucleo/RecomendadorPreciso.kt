@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.nyanime.sugerir.Titulos
 import java.text.Normalizer
 import kotlin.math.ln
@@ -82,10 +83,10 @@ object RecomendadorPreciso {
         val paraVos = puntuados.map { p ->
             val comunes = top.filter { it in generos(p.a) }.take(2)
             Candidato(p.a, when {
-                p.sinopsis > 0.2 -> "Parecido a ${p.semilla}"
-                comunes.isNotEmpty() -> "Porque te gusta " + comunes.joinToString(" y ") { nombre(it) }
-                p.sinopsis > 0.08 -> "Parecido a ${p.semilla}"
-                else -> "Te puede gustar"
+                p.sinopsis > 0.2 -> tr("Parecido a {0}", p.semilla)
+                comunes.isNotEmpty() -> tr("Porque te gusta ") + comunes.joinToString(" y ") { nombre(it) }
+                p.sinopsis > 0.08 -> tr("Parecido a {0}", p.semilla)
+                else -> tr("Te puede gustar")
             })
         }
 

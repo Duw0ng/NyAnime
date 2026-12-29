@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Adaptadores
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Fragmentos.FavoritosFragments.DescargasFragment
 import com.duwongsoftware.NyAnime.Fragmentos.FavoritosFragments.ListasFragment
 import android.os.Bundle
@@ -21,7 +22,7 @@ class Menu_Favoritos(fm: FragmentManager, lifecycle: Lifecycle, private var numb
             0 -> {
                 // # Music Fragment
                 val bundle = Bundle()
-                bundle.putString("fragmentName", "Favoritos")
+                bundle.putString("fragmentName", tr("Favoritos"))
                 val musicFragment = FavoritoFragment()
                 musicFragment.arguments = bundle
                 return musicFragment
@@ -30,7 +31,7 @@ class Menu_Favoritos(fm: FragmentManager, lifecycle: Lifecycle, private var numb
             2 -> {
                 // # Movies Fragment
                 val bundle = Bundle()
-                bundle.putString("fragmentName", "Animes Vistos")
+                bundle.putString("fragmentName", tr("Animes Vistos"))
                 val VistoFragment = Animes_YaVistos()
                 VistoFragment.arguments = bundle
                 return VistoFragment
@@ -38,7 +39,7 @@ class Menu_Favoritos(fm: FragmentManager, lifecycle: Lifecycle, private var numb
             3 -> {
                 // # Movies Fragment
                 val bundle = Bundle()
-                bundle.putString("fragmentName", "Episodios Vistos")
+                bundle.putString("fragmentName", tr("Episodios Vistos"))
                 val moviesFragment = Historial_Animes()
                 moviesFragment.arguments = bundle
                 return moviesFragment

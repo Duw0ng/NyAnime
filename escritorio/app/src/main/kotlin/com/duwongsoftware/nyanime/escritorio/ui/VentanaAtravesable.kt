@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.User32
@@ -69,7 +70,7 @@ internal class CandadoFlotante(private val color: Color, alTocar: () -> Unit) : 
             override fun getPreferredSize() = Dimension(LADO, LADO)
             override fun paintComponent(g: Graphics) = dibujar(g as Graphics2D, color)
         }.apply {
-            toolTipText = "Volver a tocar la ventana"
+            toolTipText = tr("Volver a tocar la ventana")
             cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
             addMouseListener(object : MouseAdapter() { override fun mousePressed(e: MouseEvent) = alTocar() })
         }

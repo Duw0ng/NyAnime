@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.remoto
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.nyanime.sincro.Cifrado
 import com.duwongsoftware.nyanime.sincro.deHex
 import com.duwongsoftware.nyanime.sincro.hex
@@ -212,7 +213,7 @@ class ServidorRemoto(private val archivo: File, private val nombre: String, priv
             val secreto = o.optString("secreto")
             if (id.isBlank() || id.length > 64 || !secreto.matches(Regex("[0-9a-f]{64}"))) return no("codigo")
             oferta = null
-            Celular(id, o.optString("nombre").take(40).ifBlank { "Celular" }, secreto.deHex()).also { celulares[id] = it; cuentas.remove(id); guardar() }
+            Celular(id, o.optString("nombre").take(40).ifBlank { tr("Celular") }, secreto.deHex()).also { celulares[id] = it; cuentas.remove(id); guardar() }
         }
         alCambiar()
         return JSONObject().put("v", Cifrado.cifrar(nuevo.secreto, JSONObject().put("nombre", nombre).put("s", sesion).toString().toByteArray(), "vinculado$id"))
@@ -246,34 +247,34 @@ class ClienteRemoto(private val archivo: File, private val puerto: Int = PUERTO_
     // Sin @Synchronized: se leen desde la pantalla, que no puede esperar a la red
     @Volatile var vinculada = false
         private set
-    @Volatile var nombrePC = "la PC"
+    @Volatile var nombrePC = tr("la PC")
         private set
 
     init { anotar() }
 
     private fun anotar() {
         vinculada = datos.has("secreto")
-        nombrePC = datos.optString("nombre").ifBlank { "la PC" }
+        nombrePC = datos.optString("nombre").ifBlank { tr("la PC") }
     }
 
     /** [ip]: solo si no la encuentra sola ("192.168.0.5" o "192.168.0.5:47902"). */
     @Synchronized fun vincular(escrito: String, nombreCelular: String, ip: String = "") {
-        val codigo = Cifrado.limpiarCodigo(escrito) ?: throw ErrorRemoto("El código tiene 8 letras y números")
+        val codigo = Cifrado.limpiarCodigo(escrito) ?: throw ErrorRemoto(tr("El código tiene 8 letras y números"))
         val (idCodigo, llave) = Cifrado.deCodigo(codigo)
         val id = Cifrado.azar(12).hex()
         val secreto = Cifrado.azar(32)
-        val pcs = if (ip.isNotBlank()) listOf(direccion(ip) ?: throw ErrorRemoto("Esa dirección no es válida. Es algo como 192.168.0.5")) else buscar()
-        if (pcs.isEmpty()) throw ErrorRemoto("No encontré ninguna PC. Fijate que estén en el mismo wifi y que la opción esté activada en NyAnime de la PC")
+        val pcs = if (ip.isNotBlank()) listOf(direccion(ip) ?: throw ErrorRemoto(tr("Esa dirección no es válida. Es algo como 192.168.0.5"))) else buscar()
+        if (pcs.isEmpty()) throw ErrorRemoto(tr("No encontré ninguna PC. Fijate que estén en el mismo wifi y que la opción esté activada en NyAnime de la PC"))
         val v = Cifrado.cifrar(llave, JSONObject().put("secreto", secreto.hex()).put("nombre", nombreCelular).toString().toByteArray(Charsets.UTF_8), idCodigo + id)
-        var motivo = "No se pudo conectar con la PC. Puede que el firewall de Windows la esté bloqueando"
+        var motivo = tr("No se pudo conectar con la PC. Puede que el firewall de Windows la esté bloqueando")
         for (pc in pcs) {
             cerrar()
             try {
                 conectar(pc)
                 val r = mandar(JSONObject().put("vincular", true).put("id", id).put("v", v))
                 when (r.optString("e")) {
-                    "espera" -> { motivo = "La PC no está mostrando un código. Tocá \"Vincular un celular\" en la PC"; continue }
-                    "codigo" -> { motivo = "El código no es el que muestra la PC"; continue }
+                    "espera" -> { motivo = tr("La PC no está mostrando un código. Tocá \"Vincular un celular\" en la PC"); continue }
+                    "codigo" -> { motivo = tr("El código no es el que muestra la PC"); continue }
                 }
                 val claro = Cifrado.descifrar(secreto, r.optString("v"), "vinculado$id") ?: continue
                 val o = JSONObject(String(claro, Charsets.UTF_8))
@@ -305,18 +306,18 @@ class ClienteRemoto(private val archivo: File, private val puerto: Int = PUERTO_
 
     /** Manda una orden y devuelve cómo está la PC. */
     @Synchronized fun pedir(orden: String, numero: Long = 0): JSONObject {
-        if (!vinculada) throw ErrorRemoto("Este celular no está vinculado", sinVincular = true)
+        if (!vinculada) throw ErrorRemoto(tr("Este celular no está vinculado"), sinVincular = true)
         val nueva = conexion == null
         return try {
             if (nueva) reconectar()
             conversar(orden, numero)
         } catch (e: IOException) {
             cerrar()
-            if (nueva) throw ErrorRemoto("No encuentro $nombrePC. ¿Está prendida, con NyAnime abierta y en el mismo wifi?")
+            if (nueva) throw ErrorRemoto(tr("No encuentro {0}. ¿Está prendida, con NyAnime abierta y en el mismo wifi?", nombrePC))
             // La conexión se había cortado: se prueba una vez más. Una orden no se repite, porque pudo haber llegado
             try { reconectar(); conversar(Ordenes.ESTADO, 0) } catch (e2: IOException) {
                 cerrar()
-                throw ErrorRemoto("Se perdió la conexión con $nombrePC")
+                throw ErrorRemoto(tr("Se perdió la conexión con {0}", nombrePC))
             }
         }
     }
@@ -328,7 +329,7 @@ class ClienteRemoto(private val archivo: File, private val puerto: Int = PUERTO_
             cuenta = maxOf(cuenta + 1, System.currentTimeMillis())
             val m = JSONObject().put("c", orden).put("n", numero).put("k", cuenta).put("s", sesion)
             val r = mandar(JSONObject().put("id", id).put("v", Cifrado.cifrar(secreto, m.toString().toByteArray(Charsets.UTF_8), "orden$id")))
-            if (r.has("e")) { cerrar(); throw ErrorRemoto("$nombrePC ya no tiene vinculado este celular", sinVincular = true) }
+            if (r.has("e")) { cerrar(); throw ErrorRemoto(tr("{0} ya no tiene vinculado este celular", nombrePC), sinVincular = true) }
             val claro = Cifrado.descifrar(secreto, r.optString("v"), "estado$id") ?: throw IOException("respuesta ajena")
             val o = JSONObject(String(claro, Charsets.UTF_8))
             if (o.optLong("k") != cuenta) throw IOException("respuesta vieja")
@@ -336,11 +337,11 @@ class ClienteRemoto(private val archivo: File, private val puerto: Int = PUERTO_
             if (o.optBoolean("vale")) return o
             // Se volvió a abrir la PC: con la sesión nueva sí vale
         }
-        throw IOException("la PC no aceptó la orden")
+        throw IOException(tr("la PC no aceptó la orden"))
     }
 
     private fun mandar(o: JSONObject): JSONObject {
-        val c = conexion ?: throw IOException("sin conexión")
+        val c = conexion ?: throw IOException(tr("sin conexión"))
         c.getOutputStream().run { write((o.toString() + "\n").toByteArray()); flush() }
         return runCatching { JSONObject(leerRenglon(entrada!!) ?: throw IOException("se cortó")) }.getOrElse { throw if (it is IOException) it else IOException("respuesta rara") }
     }

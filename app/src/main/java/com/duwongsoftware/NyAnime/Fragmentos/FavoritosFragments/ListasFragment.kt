@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Fragmentos.FavoritosFragments
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
@@ -71,8 +72,8 @@ class ListasFragment : Fragment() {
             val n = listas.en(l.id).size
             agregar(EstiloSala.boton(c, if (n > 0) "${l.nombre} ($n)" else l.nombre, lleno = l.id == lista.id) { elegida = l.id; armar() })
         }
-        agregar(EstiloSala.boton(c, "+ Nueva", lleno = false) {
-            DialogoListas.pedirNombre(requireActivity(), "Nueva lista", "") { n -> listas.crear(n)?.let { elegida = it.id; armar() } }
+        agregar(EstiloSala.boton(c, tr("+ Nueva"), lleno = false) {
+            DialogoListas.pedirNombre(requireActivity(), tr("Nueva lista"), "") { n -> listas.crear(n)?.let { elegida = it.id; armar() } }
         })
 
         acciones.removeAllViews()
@@ -80,27 +81,27 @@ class ListasFragment : Fragment() {
             setPadding(0, dp(c, 8), dp(c, 24), dp(c, 8))
             setOnClickListener { alTocar() }
         })
-        if (lista.id == Listas.PARA_VER) accion("🎲 ¿Qué miro?") { startActivity(Intent(c, com.duwongsoftware.NyAnime.Actividades.QueMiroActivity::class.java)) }
+        if (lista.id == Listas.PARA_VER) accion(tr("🎲 ¿Qué miro?")) { startActivity(Intent(c, com.duwongsoftware.NyAnime.Actividades.QueMiroActivity::class.java)) }
         if (!lista.fija) {
-            accion("Cambiar nombre") {
-                DialogoListas.pedirNombre(requireActivity(), "Cambiar nombre", lista.nombre) { n ->
-                    if (!listas.renombrar(lista.id, n)) Toast.makeText(c, "Ya hay una lista con ese nombre", Toast.LENGTH_SHORT).show()
+            accion(tr("Cambiar nombre")) {
+                DialogoListas.pedirNombre(requireActivity(), tr("Cambiar nombre"), lista.nombre) { n ->
+                    if (!listas.renombrar(lista.id, n)) Toast.makeText(c, tr("Ya hay una lista con ese nombre"), Toast.LENGTH_SHORT).show()
                 }
             }
-            accion("Borrar lista") {
-                AlertDialog.Builder(c, R.style.CustomAlertDialogStyle).setTitle("¿Borrar \"${lista.nombre}\"?")
-                    .setMessage("Se borra la lista, también en tus equipos vinculados. No cambia nada en favoritos, vistos ni descargas.")
-                    .setPositiveButton("Borrar") { _, _ -> listas.borrar(lista.id) }
-                    .setNegativeButton("Cancelar", null).show()
+            accion(tr("Borrar lista")) {
+                AlertDialog.Builder(c, R.style.CustomAlertDialogStyle).setTitle(tr("¿Borrar \"{0}\"?", lista.nombre))
+                    .setMessage(tr("Se borra la lista, también en tus equipos vinculados. No cambia nada en favoritos, vistos ni descargas."))
+                    .setPositiveButton(tr("Borrar")) { _, _ -> listas.borrar(lista.id) }
+                    .setNegativeButton(tr("Cancelar"), null).show()
             }
         }
 
         val animes = listas.en(lista.id)
-        vacio.text = if (animes.isNotEmpty()) "Mantené apretado un anime para cambiarlo de lista" else when (lista.id) {
-            Listas.PARA_VER -> "Guardá acá lo que querés ver después, con el botón de listas en la ficha de un anime. Cuando termines su primer episodio, sale solo."
-            Listas.PAUSADOS -> "Lo que dejaste para más adelante. Cuando vuelvas a ver un episodio, sale solo de acá."
-            Listas.ABANDONADOS -> "Lo que no vas a seguir viendo."
-            else -> "Esta lista está vacía. Agregá animes con el botón de listas en su ficha."
+        vacio.text = if (animes.isNotEmpty()) tr("Mantené apretado un anime para cambiarlo de lista") else when (lista.id) {
+            Listas.PARA_VER -> tr("Guardá acá lo que querés ver después, con el botón de listas en la ficha de un anime. Cuando termines su primer episodio, sale solo.")
+            Listas.PAUSADOS -> tr("Lo que dejaste para más adelante. Cuando vuelvas a ver un episodio, sale solo de acá.")
+            Listas.ABANDONADOS -> tr("Lo que no vas a seguir viendo.")
+            else -> tr("Esta lista está vacía. Agregá animes con el botón de listas en su ficha.")
         }
         vacio.textSize = if (animes.isNotEmpty()) 12f else 15f
         adaptador.animes = animes

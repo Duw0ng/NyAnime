@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import com.duwongsoftware.nyanime.api.Fuente
 import com.duwongsoftware.nyanime.api.ResultadoBusqueda
@@ -72,7 +73,7 @@ object Estrenos {
             c.setRequestProperty("Accept", "application/json")
             c.setRequestProperty("User-Agent", "NyAnime-App")
             c.outputStream.use { it.write(cuerpo.toByteArray()) }
-            if (c.responseCode !in 200..299) throw IOException("AniList contestó ${c.responseCode}")
+            if (c.responseCode !in 200..299) throw IOException(tr("AniList contestó {0}", c.responseCode))
             return c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
         } finally {
             c.disconnect()

@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles.Salas
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -56,7 +57,7 @@ object SalaAndroid {
 
     fun perfil(): Perfil {
         val id = prefs.getString("id", null) ?: UUID.randomUUID().toString().also { prefs.edit().putString("id", it).apply() }
-        return Perfil(id, prefs.getString("nombre", null) ?: "Anónimo", prefs.getString("avatar", null) ?: "🐱", "android")
+        return Perfil(id, prefs.getString("nombre", null) ?: tr("Anónimo"), prefs.getString("avatar", null) ?: "🐱", "android")
     }
 
     fun guardarPerfil(nombre: String, avatar: String) {
@@ -153,7 +154,7 @@ object SalaAndroid {
         salir()
         try {
             val codigo = codigoAleatorio()
-            val servidor = ServidorSalaLocal(codigo, nombreSala.ifBlank { "Sala de ${perfil().nombre}" })
+            val servidor = ServidorSalaLocal(codigo, nombreSala.ifBlank { tr("Sala de {0}", perfil().nombre) })
             tomarMulticast()
             servidor.iniciar()
             servidorLocal = servidor
@@ -162,7 +163,7 @@ object SalaAndroid {
         } catch (e: Throwable) {
             Log.w(TAG, "No se pudo crear la sala local", e)
             soltarMulticast()
-            ultimoError = "No se pudo crear la sala en tu wifi: ${e.message}"
+            ultimoError = tr("No se pudo crear la sala en tu wifi: {0}", e.message)
             avisarCambio()
         }
     }
@@ -185,7 +186,7 @@ object SalaAndroid {
                     conectando = false
                     cliente = null
                     cerrarServidorLocal()
-                    ultimoError = "No se pudo conectar con el servidor de salas: ${e.message}"
+                    ultimoError = tr("No se pudo conectar con el servidor de salas: {0}", e.message)
                     avisarCambio()
                 }
             }
@@ -195,7 +196,7 @@ object SalaAndroid {
     private fun pedirCodigoNuevo(servidor: String): String {
         OkHttpClient().newCall(Request.Builder().url("${servidor.trimEnd('/')}/nuevo").build()).execute().use {
             val cuerpo = it.body?.string().orEmpty()
-            if (!it.isSuccessful) throw IllegalStateException("el servidor respondió ${it.code}")
+            if (!it.isSuccessful) throw IllegalStateException(tr("el servidor respondió {0}", it.code))
             return JSONObject(cuerpo).getString("codigo")
         }
     }
@@ -243,7 +244,7 @@ object SalaAndroid {
 
     fun ponerEpisodio(medio: Medio): Boolean {
         val c = cliente ?: return false
-        if (!puedoControlar) { aviso("Solo el anfitrión (o quien tenga permiso) elige el episodio"); return false }
+        if (!puedoControlar) { aviso(tr("Solo el anfitrión (o quien tenga permiso) elige el episodio")); return false }
         c.ponerMedio(medio, 0)
         return true
     }
@@ -253,9 +254,9 @@ object SalaAndroid {
 
     fun agregarACola(medio: Medio) {
         val c = cliente ?: return
-        if (!puedoControlar) { aviso("No tenés permiso para armar la cola"); return }
+        if (!puedoControlar) { aviso(tr("No tenés permiso para armar la cola")); return }
         c.colaAgregar(medio)
-        aviso("Agregado a la cola: ${medio.descripcion}")
+        aviso(tr("Agregado a la cola: {0}", medio.descripcion))
     }
 
     // ---------------------------------------------------------------- el reproductor abierto
@@ -280,7 +281,7 @@ object SalaAndroid {
         if (linkReproductor.trimEnd('/') == m.urlEpisodio.trimEnd('/')) return
         val fuente = Fuentes.porId(m.fuenteId) ?: Fuentes.porUrl(m.urlEpisodio)
         if (fuente == null) {
-            aviso("La sala está viendo ${m.descripcion} con ${m.fuenteNombre}: instalá esa extensión para verlo")
+            aviso(tr("La sala está viendo {0} con {1}: instalá esa extensión para verlo", m.descripcion, m.fuenteNombre))
             return
         }
         val pedido = m.urlEpisodio
@@ -336,8 +337,8 @@ object SalaAndroid {
             sala = cliente?.sala
             val yo = perfil().nombre
             if (por.isNotBlank() && por != yo) when (accion) {
-                "play" -> aviso("$por puso play")
-                "pausa" -> aviso("$por pausó")
+                "play" -> aviso(tr("{0} puso play", por))
+                "pausa" -> aviso(tr("{0} pausó", por))
                 "ir" -> aviso("$por adelantó/atrasó")
             }
             avisarCambio()
@@ -375,6 +376,6 @@ object SalaAndroid {
             avisarCambio()
         }
 
-        override fun alReconectar(intento: Int) = enPrincipal { aviso("Reconectando con la sala… ($intento)") }
+        override fun alReconectar(intento: Int) = enPrincipal { aviso(tr("Reconectando con la sala… ({0})", intento)) }
     }
 }

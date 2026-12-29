@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Fragmentos
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.AlertDialog
 import android.content.Context
 import android.os.Bundle
@@ -159,21 +160,21 @@ class Capitulos_anime : Fragment() {
             prefs().edit().putBoolean(K_DESC, a.descendente).apply()
             recyclerView.scrollToPosition(0)
             Toast.makeText(requireContext(),
-                if (a.descendente) "Del último al primero" else "Del primero al último", Toast.LENGTH_SHORT).show()
+                if (a.descendente) tr("Del último al primero") else tr("Del primero al último"), Toast.LENGTH_SHORT).show()
         }
 
         view.findViewById<ImageButton>(R.id.EpFiltro).setOnClickListener {
             val a = adaptador ?: return@setOnClickListener
             val marcados = booleanArrayOf(a.ocultarVistos, a.soloDescargados)
             AlertDialog.Builder(requireContext(), R.style.CustomAlertDialogStyle)
-                .setTitle("Filtrar episodios")
-                .setMultiChoiceItems(arrayOf("Ocultar los vistos", "Solo los descargados"), marcados) { _, i, valor -> marcados[i] = valor }
-                .setPositiveButton("Aplicar") { _, _ ->
+                .setTitle(tr("Filtrar episodios"))
+                .setMultiChoiceItems(arrayOf(tr("Ocultar los vistos"), tr("Solo los descargados")), marcados) { _, i, valor -> marcados[i] = valor }
+                .setPositiveButton(tr("Aplicar")) { _, _ ->
                     a.ocultarVistos = marcados[0]
                     a.soloDescargados = marcados[1]
                     prefs().edit().putBoolean(K_OCULTAR_VISTOS, marcados[0]).putBoolean(K_SOLO_DESCARGADOS, marcados[1]).apply()
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr("Cancelar"), null)
                 .show()
         }
 
@@ -193,7 +194,7 @@ class Capitulos_anime : Fragment() {
     private fun mostrarSeleccion(cantidad: Int) {
         barraSeleccion.isVisible = cantidad > 0
         barraNormal.isVisible = cantidad == 0
-        cantidadSeleccion.text = if (cantidad == 1) "1 seleccionado" else "$cantidad seleccionados"
+        cantidadSeleccion.text = if (cantidad == 1) tr("1 seleccionado") else tr("{0} seleccionados", cantidad)
         salirDeSeleccion.isEnabled = cantidad > 0
         actualizarCabecera()
     }
@@ -203,20 +204,20 @@ class Capitulos_anime : Fragment() {
         val total = a.list.size
         val visibles = a.cantidadVisibles
         titulo.text = when {
-            visibles == total -> if (total == 1) "1 episodio" else "$total episodios"
-            else -> "$visibles de $total episodios"
+            visibles == total -> if (total == 1) tr("1 episodio") else tr("{0} episodios", total)
+            else -> tr("{0} de {1} episodios", visibles, total)
         }
         vacio.isVisible = visibles == 0
-        vacio.text = if (total == 0) "Este anime todavía no tiene episodios" else "No hay episodios con ese filtro"
+        vacio.text = if (total == 0) tr("Este anime todavía no tiene episodios") else tr("No hay episodios con ese filtro")
 
         val siguiente = a.siguienteParaVer()
         continuar.isVisible = siguiente != null && !a.enSeleccion
         if (siguiente != null) {
             val numero = EpisodiosVistos.numeroDe(siguiente.Cap)
             continuar.text = when {
-                !a.hayVistos -> "Empezar"
-                numero != null -> "Continuar · Ep. $numero"
-                else -> "Continuar"
+                !a.hayVistos -> tr("Empezar")
+                numero != null -> tr("Continuar · Ep. {0}", numero)
+                else -> tr("Continuar")
             }
         }
     }

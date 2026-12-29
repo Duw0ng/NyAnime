@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import com.sun.jna.platform.win32.Crypt32Util
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -201,7 +202,7 @@ object AniList : Rastreador {
     override fun urlLogin() = "https://anilist.co/api/v2/oauth/authorize?client_id=${Api.codificar(cliente)}&response_type=token"
 
     override fun completarLogin(link: String) {
-        val token = LinkCuenta.datos(link)["access_token"]?.takeIf { it.isNotBlank() } ?: throw IllegalStateException("AniList no devolvió el acceso")
+        val token = LinkCuenta.datos(link)["access_token"]?.takeIf { it.isNotBlank() } ?: throw IllegalStateException(tr("AniList no devolvió el acceso"))
         CuentasGuardadas.guardarTokens(id, token, null)
         val nombre = runCatching { consulta("query { Viewer { name } }").optJSONObject("Viewer")?.optString("name") }.getOrNull()
         CuentasGuardadas.poner(id, "usuario" to nombre)
@@ -277,9 +278,9 @@ object MyAnimeList : Rastreador {
 
     override fun completarLogin(link: String) {
         val d = LinkCuenta.datos(link)
-        val codigo = d["code"]?.takeIf { it.isNotBlank() } ?: throw IllegalStateException(d["error"] ?: "MyAnimeList no devolvió el acceso")
+        val codigo = d["code"]?.takeIf { it.isNotBlank() } ?: throw IllegalStateException(d["error"] ?: tr("MyAnimeList no devolvió el acceso"))
         val verificador = CuentasGuardadas.leer("login_mal", "verificador")
-        if (verificador == null || d["state"] != CuentasGuardadas.leer("login_mal", "estado")) throw IllegalStateException("volvé a tocar Conectar")
+        if (verificador == null || d["state"] != CuentasGuardadas.leer("login_mal", "estado")) throw IllegalStateException(tr("volvé a tocar Conectar"))
         guardarTokens(Api.pedir(TOKEN, "POST", Api.formulario("client_id" to cliente, "grant_type" to "authorization_code",
             "code" to codigo, "code_verifier" to verificador, "redirect_uri" to redireccion), FORMULARIO))
         CuentasGuardadas.olvidar("login_mal")
@@ -425,7 +426,7 @@ object Seguimiento {
         if (!forzar && episodios <= (CuentasGuardadas.leer(ENVIADOS, k)?.toIntOrNull() ?: 0)) return v
         if (v.total != null && episodios > v.total) {
             // La web sigue la numeración de la temporada anterior, o el vínculo no es el correcto
-            throw IllegalStateException("${v.titulo} tiene ${v.total} episodios y viste el $episodios: revisá el vínculo en la ficha")
+            throw IllegalStateException(tr("{0} tiene {1} episodios y viste el {2}: revisá el vínculo en la ficha", v.titulo, v.total, episodios))
         }
         val actual = r.estado(v.animeId)
         if (episodios > (actual?.progreso ?: 0)) {
@@ -469,7 +470,7 @@ object Seguimiento {
         val r = rastreadores.first { it.id == LinkCuenta.destino(link) }
         val desde = CuentasGuardadas.leer("login", "desde")?.toLongOrNull() ?: 0
         if (CuentasGuardadas.leer("login", "cual") != r.id || System.currentTimeMillis() - desde !in 0..20 * 60_000L) {
-            throw IllegalStateException("el pedido venció, volvé a tocar Conectar en Ajustes")
+            throw IllegalStateException(tr("el pedido venció, volvé a tocar Conectar en Ajustes"))
         }
         CuentasGuardadas.olvidar("login")
         r.completarLogin(link)

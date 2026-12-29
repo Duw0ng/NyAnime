@@ -21,6 +21,9 @@
     <!-- Para el botón "Desinstalar" de Ajustes > Extensiones -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- Para instalar extensiones y actualizaciones desde la app (Android siempre pregunta antes) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- Android 11+: poder ver las extensiones instaladas (APKs que declaran esta acción) -->
     <queries>
         <intent>
@@ -174,6 +177,34 @@
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
+
+        <!-- Android avisa acá cómo salió una instalación pedida desde la app -->
+        <receiver
+            android:name=".Utiles.InstaladorReceptor"
+            android:exported="false" />
+
+        <!-- Widget "Continuar viendo" -->
+        <receiver
+            android:name=".Widget.WidgetContinuar"
+            android:exported="false"
+            android:label="@string/widget_continuar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_continuar_info" />
+        </receiver>
+        <service
+            android:name=".Widget.WidgetContinuarServicio"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <activity
+            android:name=".Widget.WidgetAbrirActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- WorkManager: las descargas corren como servicio en primer plano de tipo dataSync -->
         <service

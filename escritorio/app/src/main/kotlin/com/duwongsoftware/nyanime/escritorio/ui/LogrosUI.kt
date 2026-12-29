@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -54,7 +55,7 @@ fun PanelLogros() {
     val orden = remember(l) { l.filter { it.conseguido }.sortedByDescending { it.fecha } + l.filter { !it.conseguido }.sortedByDescending { it.parte } }
     val listos = l.count { it.conseguido }
     Column(Modifier.fillMaxSize()) {
-        Text("$listos de ${l.size} conseguidos", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("{0} de {1} conseguidos", listos, l.size), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(10.dp))
         Box(Modifier.widthIn(max = 420.dp).fillMaxWidth()) { Avance(listos.toFloat() / l.size) }
         Spacer(Modifier.height(20.dp))
@@ -78,7 +79,7 @@ private fun TarjetaLogro(e: EstadoLogro) {
                 color = if (e.conseguido) Colores.texto else Colores.textoSuave)
             Text(e.logro.detalle, fontSize = 13.sp, color = Colores.textoSuave, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp)
             val fecha = e.fecha
-            if (fecha != null) Dias.de(fecha).let { Text("${Dias.texto(it)} de ${it / 10000}", fontSize = 12.sp, color = Colores.naranja, maxLines = 1) }
+            if (fecha != null) Dias.de(fecha).let { Text(Dias.conAnio(it), fontSize = 12.sp, color = Colores.naranja, maxLines = 1) }
             else if (e.logro.meta > 1) Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { Avance(e.parte) }
                 Text("${minOf(e.valor, e.logro.meta)} / ${e.logro.meta}", fontSize = 12.sp, color = Colores.textoSuave, modifier = Modifier.padding(start = 10.dp))

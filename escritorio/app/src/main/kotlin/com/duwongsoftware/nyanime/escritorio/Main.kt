@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +41,8 @@ fun main(args: Array<String>) {
     if (Desarrollo.carpeta != null) args.firstOrNull { it.startsWith("nyanime:", true) }?.let { EnlacesSala.pendiente = it }
     Datos.activarRegistro(Desarrollo.carpeta?.let { java.io.File(it, "nyanime-dev.log") })
     Log.i("NyAnime", "Iniciando NyAnime para escritorio ${System.getProperty("nyanime.version") ?: "(desarrollo)"}")
+    // Antes que nada: muchos textos quedan fijos la primera vez que se usan
+    com.duwongsoftware.nyanime.idioma.Idioma.iniciar(com.duwongsoftware.nyanime.escritorio.nucleo.Ajustes.texto("idioma"))
     // Lo que falle sin que nadie lo atienda queda en el registro (sirve para "Reportar un problema")
     Thread.setDefaultUncaughtExceptionHandler { hilo, e -> Log.e("Falla", "Error sin atender en ${hilo.name}", e) }
     com.duwongsoftware.nyanime.escritorio.nucleo.AceleradorVideo.revisarArranque()
@@ -80,10 +83,10 @@ fun main(args: Array<String>) {
                     Avisos.tomarAvisado()?.let { Desarrollo.ordenes.tryEmit("ficha:$it") }
                 },
                 menu = {
-                    Item("Abrir NyAnime", onClick = { EnlacesSala.alMostrar?.invoke() })
-                    if (avisos.isNotEmpty()) Item("Buscar episodios nuevos", onClick = { Avisos.revisarAhora() })
+                    Item(tr("Abrir NyAnime"), onClick = { EnlacesSala.alMostrar?.invoke() })
+                    if (avisos.isNotEmpty()) Item(tr("Buscar episodios nuevos"), onClick = { Avisos.revisarAhora() })
                     Separator()
-                    Item("Salir", onClick = ::exitApplication)
+                    Item(tr("Salir"), onClick = ::exitApplication)
                 }
             )
         }

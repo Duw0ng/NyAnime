@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -24,7 +25,7 @@ import java.net.URI
 @Composable
 fun BotonReporte() {
     var abierto by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { abierto = true }) { Text("Reportar un problema") }
+    OutlinedButton(onClick = { abierto = true }) { Text(tr("Reportar un problema")) }
     if (abierto) DialogoReporte { abierto = false }
 }
 
@@ -41,24 +42,24 @@ private fun DialogoReporte(alCerrar: () -> Unit) {
                 val f = withContext(Dispatchers.IO) { ReporteProblema.guardar(ReporteProblema.armar(problema)) }
                 mostrarEnCarpeta(f)
                 if (enGitHub) Desktop.getDesktop().browse(URI(ReporteProblema.link(problema)))
-                "Guardado en Descargas: ${f.name}"
+                tr("Guardado en Descargas: {0}", f.name)
             } catch (e: Exception) {
                 android.util.Log.w("Reporte", "No se pudo guardar el informe", e)
-                "No se pudo guardar: ${e.message}"
+                tr("No se pudo guardar: {0}", e.message)
             }
         }
     }
 
     AlertDialog(
         onDismissRequest = alCerrar,
-        title = { Text("Reportar un problema") },
+        title = { Text(tr("Reportar un problema")) },
         text = {
             Column(Modifier.width(560.dp)) {
-                OutlinedTextField(problema, { problema = it }, label = { Text("¿Qué pasó? ¿Qué estabas haciendo?") }, minLines = 3, maxLines = 5, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(problema, { problema = it }, label = { Text(tr("¿Qué pasó? ¿Qué estabas haciendo?")) }, minLines = 3, maxLines = 5, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Se arma un archivo con la versión, tu equipo, el estado de las webs y lo último del registro. No lleva tu nombre de usuario, cuentas, claves ni links, " +
-                        "pero puede nombrar algún anime que hayas abierto. No se envía nada solo: lo ves, lo guardás y lo mandás vos.",
+                    tr("Se arma un archivo con la versión, tu equipo, el estado de las webs y lo último del registro. No lleva tu nombre de usuario, cuentas, claves ni links, ") +
+                        tr("pero puede nombrar algún anime que hayas abierto. No se envía nada solo: lo ves, lo guardás y lo mandás vos."),
                     color = Colores.textoSuave, fontSize = 13.sp
                 )
                 vista?.let { t ->
@@ -68,16 +69,16 @@ private fun DialogoReporte(alCerrar: () -> Unit) {
                     }
                 } ?: TextButton(onClick = {
                     alcance.launch { vista = withContext(Dispatchers.IO) { ReporteProblema.armar(problema) }.let { if (it.length > 20_000) it.take(4_000) + "\n\n[…]\n\n" + it.takeLast(16_000) else it } }
-                }) { Text("Ver qué se incluye") }
+                }) { Text(tr("Ver qué se incluye")) }
                 mensaje?.let { Text(it, color = Colores.naranja, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
             }
         },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { guardar(false) }) { Text("Guardar archivo") }
-                Button(onClick = { guardar(true) }) { Text("Reportar en GitHub") }
+                OutlinedButton(onClick = { guardar(false) }) { Text(tr("Guardar archivo")) }
+                Button(onClick = { guardar(true) }) { Text(tr("Reportar en GitHub")) }
             }
         },
-        dismissButton = { TextButton(onClick = alCerrar) { Text("Cerrar") } }
+        dismissButton = { TextButton(onClick = alCerrar) { Text(tr("Cerrar")) } }
     )
 }

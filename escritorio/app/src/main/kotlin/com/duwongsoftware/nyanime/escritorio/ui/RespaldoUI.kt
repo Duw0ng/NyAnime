@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -37,7 +38,7 @@ fun AjustesRespaldo() {
                 throw e
             } catch (e: Exception) {
                 Log.w("Respaldo", "Falló el respaldo", e)
-                mensaje = "No se pudo completar: ${e.message ?: "error desconocido"}"
+                mensaje = tr("No se pudo completar: {0}", e.message ?: tr("error desconocido"))
             } finally {
                 ocupado = false
             }
@@ -51,20 +52,20 @@ fun AjustesRespaldo() {
         return dialogo.file?.let { File(dialogo.directory, it) }
     }
 
-    Text("Favoritos, historial con el minuto visto, episodios vistos, avisos y vínculos de seguimiento. El archivo sirve también en la app de Android " +
-        "(Ajustes → Respaldo). Importar suma lo del archivo: no borra nada. No incluye tus cuentas ni los ajustes.",
+    Text(tr("Favoritos, historial con el minuto visto, episodios vistos, avisos y vínculos de seguimiento. El archivo sirve también en la app de Android ") +
+        tr("(Ajustes → Respaldo). Importar suma lo del archivo: no borra nada. No incluye tus cuentas ni los ajustes."),
         color = Colores.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(bottom = 10.dp))
     Row {
         Button(enabled = !ocupado, onClick = {
-            elegir(FileDialog.SAVE, "Guardar respaldo")?.let { f ->
+            elegir(FileDialog.SAVE, tr("Guardar respaldo"))?.let { f ->
                 val destino = if (f.name.endsWith(".json", true)) f else File(f.path + ".json")
-                hacer { destino.writeText(Respaldo.exportar(), Charsets.UTF_8); "Respaldo guardado en ${destino.path}" }
+                hacer { destino.writeText(Respaldo.exportar(), Charsets.UTF_8); tr("Respaldo guardado en {0}", destino.path) }
             }
-        }) { Icon(Icons.Filled.FileUpload, null); Spacer(Modifier.width(6.dp)); Text("Exportar") }
+        }) { Icon(Icons.Filled.FileUpload, null); Spacer(Modifier.width(6.dp)); Text(tr("Exportar")) }
         Spacer(Modifier.width(10.dp))
         OutlinedButton(enabled = !ocupado, onClick = {
-            elegir(FileDialog.LOAD, "Elegí un respaldo de NyAnime")?.let { f -> hacer { Respaldo.importar(f.readText(Charsets.UTF_8)) } }
-        }) { Icon(Icons.Filled.FileDownload, null); Spacer(Modifier.width(6.dp)); Text("Importar") }
+            elegir(FileDialog.LOAD, tr("Elegí un respaldo de NyAnime"))?.let { f -> hacer { Respaldo.importar(f.readText(Charsets.UTF_8)) } }
+        }) { Icon(Icons.Filled.FileDownload, null); Spacer(Modifier.width(6.dp)); Text(tr("Importar")) }
     }
     if (ocupado) LinearProgressIndicator(Modifier.width(260.dp).padding(top = 10.dp))
     mensaje?.let { Text(it, color = Colores.naranja, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp)) }

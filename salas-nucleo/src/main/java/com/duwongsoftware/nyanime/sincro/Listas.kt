@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.sincro
 
+import com.duwongsoftware.nyanime.idioma.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -152,7 +153,7 @@ class Listas(private val archivo: File, private val alCambiar: () -> Unit = {}) 
         const val PARA_VER = "ver"
         const val PAUSADOS = "pausa"
         const val ABANDONADOS = "dejado"
-        private val NOMBRES = linkedMapOf(PARA_VER to "Para ver", PAUSADOS to "Pausados", ABANDONADOS to "Abandonados")
+        private val NOMBRES = linkedMapOf(PARA_VER to tr("Para ver"), PAUSADOS to tr("Pausados"), ABANDONADOS to tr("Abandonados"))
         val ESTADOS: Set<String> = NOMBRES.keys
 
         internal fun texto(l: Set<String>) = l.sorted().joinToString(",")

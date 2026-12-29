@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import com.duwongsoftware.nyanime.api.EpisodioFuente
 import com.duwongsoftware.nyanime.api.Fuente
@@ -161,10 +162,10 @@ object Avisos {
         if (animes.isNotEmpty() && fallaron < animes.size) Ajustes.poner(ULTIMA, System.currentTimeMillis())
         Log.i(TAG, "Revisados ${animes.size} animes: ${nuevos.size} con episodio nuevo")
         when {
-            nuevos.size in 1..3 -> nuevos.forEach { notificar("${it.titulo}: nuevo episodio", if (it.descargar) "El episodio ${it.nuevo} se está descargando" else "El episodio ${it.nuevo} ya está disponible para ver", it.urlAnime) }
-            nuevos.isNotEmpty() -> notificar("${nuevos.size} animes con episodio nuevo", nuevos.joinToString { it.titulo }.take(180), null)
-            aMano && animes.isNotEmpty() && fallaron == animes.size -> notificar("No se pudo revisar", "Fijate si hay conexión a internet", null)
-            aMano -> notificar("Sin novedades", "No hay episodios nuevos por ahora", null)
+            nuevos.size in 1..3 -> nuevos.forEach { notificar(tr("{0}: nuevo episodio", it.titulo), if (it.descargar) tr("El episodio {0} se está descargando", it.nuevo) else tr("El episodio {0} ya está disponible para ver", it.nuevo), it.urlAnime) }
+            nuevos.isNotEmpty() -> notificar(tr("{0} animes con episodio nuevo", nuevos.size), nuevos.joinToString { it.titulo }.take(180), null)
+            aMano && animes.isNotEmpty() && fallaron == animes.size -> notificar(tr("No se pudo revisar"), tr("Fijate si hay conexión a internet"), null)
+            aMano -> notificar(tr("Sin novedades"), tr("No hay episodios nuevos por ahora"), null)
         }
     }
 

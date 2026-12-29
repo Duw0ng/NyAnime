@@ -1,5 +1,7 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.trFrase
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -117,7 +119,7 @@ fun MensajeError(mensaje: String, modifier: Modifier = Modifier, reintentar: (()
         Icon(Icons.Outlined.ErrorOutline, null, tint = Colores.rojo)
         Spacer(Modifier.width(12.dp))
         Text(mensaje, Modifier.weight(1f), color = Colores.textoSuave, fontSize = 14.sp)
-        if (reintentar != null) TextButton(onClick = reintentar) { Text("Reintentar") }
+        if (reintentar != null) TextButton(onClick = reintentar) { Text(tr("Reintentar")) }
     }
 }
 
@@ -154,7 +156,7 @@ fun TarjetaAnime(
             ImagenRemota(imagen, Modifier.fillMaxSize().scale(if (encima) 1.05f else 1f))
             if (etiqueta != null) {
                 Text(
-                    etiqueta, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Black,
+                    trFrase(etiqueta), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Black,
                     modifier = Modifier.padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Colores.naranja)
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 )

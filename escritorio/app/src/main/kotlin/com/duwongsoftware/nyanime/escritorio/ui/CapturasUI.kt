@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,10 +45,10 @@ fun AvisoCaptura(modifier: Modifier) {
             TextButton(onClick = {
                 copiado = runCatching {
                     Toolkit.getDefaultToolkit().systemClipboard.setContents(a.imagen?.let { ImagenCopiada(it) } ?: ArchivoCopiado(f), null)
-                    "Listo: pegalo en Discord con Ctrl+V"
-                }.getOrElse { "No se pudo copiar. Abrí la carpeta y arrastralo" }
-            }) { Text("Copiar") }
-            TextButton(onClick = { mostrarEnCarpeta(f) }) { Text("Ver carpeta") }
+                    tr("Listo: pegalo en Discord con Ctrl+V")
+                }.getOrElse { tr("No se pudo copiar. Abrí la carpeta y arrastralo") }
+            }) { Text(tr("Copiar")) }
+            TextButton(onClick = { mostrarEnCarpeta(f) }) { Text(tr("Ver carpeta")) }
         }
     }
 }

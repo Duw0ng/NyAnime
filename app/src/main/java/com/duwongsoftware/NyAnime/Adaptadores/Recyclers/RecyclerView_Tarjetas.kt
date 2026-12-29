@@ -1,5 +1,7 @@
 package com.duwongsoftware.NyAnime.Adaptadores.Recyclers
 
+import com.duwongsoftware.nyanime.idioma.trDato
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
@@ -51,9 +53,9 @@ class RecyclerView_Tarjetas(
     override fun onBindViewHolder(h: ViewHolder, position: Int) {
         val t = lista[position]
         h.titulo.text = t.titulo
-        h.subtitulo.text = t.subtitulo
+        h.subtitulo.text = trDato(t.subtitulo)
         h.subtitulo.isVisible = t.subtitulo.isNotBlank()
-        h.etiqueta.text = t.etiqueta
+        h.etiqueta.text = trDato(t.etiqueta)
         h.etiqueta.isVisible = t.etiqueta.isNotBlank()
         h.progreso.isVisible = t.progreso >= 0
         if (t.progreso >= 0) h.progreso.progress = t.progreso
@@ -76,7 +78,7 @@ class RecyclerView_Tarjetas(
     private fun abrirFicha(t: Tarjeta) {
             if (t.url.isBlank()) {
                 // Ej. "Continuar viendo" de un anime cuya ficha nunca se abrió en esta web
-                Toast.makeText(context, "No se conoce la ficha de este anime. Buscalo en Explorar.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr("No se conoce la ficha de este anime. Buscalo en Explorar."), Toast.LENGTH_SHORT).show()
                 return
             }
             Animes_Info_Activity.url = t.url
@@ -87,8 +89,8 @@ class RecyclerView_Tarjetas(
     private fun mostrarOcultar(t: Tarjeta) {
             AlertDialog.Builder(context)
                 .setTitle(t.titulo)
-                .setMessage("¿No te interesa? No lo vamos a recomendar más.")
-                .setPositiveButton("No me interesa") { _, _ ->
+                .setMessage(tr("¿No te interesa? No lo vamos a recomendar más."))
+                .setPositiveButton(tr("No me interesa")) { _, _ ->
                     PerfilUsuario.ocultar(context, t.url, t.titulo)
                     val pos = lista.indexOf(t)
                     if (pos >= 0) {
@@ -96,9 +98,9 @@ class RecyclerView_Tarjetas(
                         notifyItemRemoved(pos)
                     }
                     alOcultar(t)
-                    Toast.makeText(context, "Listo, no lo vamos a recomendar", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr("Listo, no lo vamos a recomendar"), Toast.LENGTH_SHORT).show()
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr("Cancelar"), null)
                 .show()
     }
 }

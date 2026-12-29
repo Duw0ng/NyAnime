@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles.Transmision
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
@@ -126,7 +127,7 @@ class ClienteWebOS(context: Context, private val ip: String) {
             try {
                 val r = pedir("ssap://media.viewer/open", p)
                 if (r.has("returnValue") && !r.optBoolean("returnValue", true)) {
-                    throw IllegalStateException("la tele respondió: " + r.optString("errorText", "no pudo abrir el video") +
+                    throw IllegalStateException(tr("la tele respondió: ") + r.optString("errorText", tr("no pudo abrir el video")) +
                         (r.optString("errorCode").takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""))
                 }
                 appMedia = r.optString("id").ifBlank { null }
@@ -137,7 +138,7 @@ class ClienteWebOS(context: Context, private val ip: String) {
                 if (error == null) error = e
             }
         }
-        throw error ?: IllegalStateException("La tele no pudo abrir el video")
+        throw error ?: IllegalStateException(tr("La tele no pudo abrir el video"))
     }
 
     /** App que se está viendo en la tele (para saber si se cerró el reproductor), o null. */
@@ -167,8 +168,8 @@ class ClienteWebOS(context: Context, private val ip: String) {
     }
 
     private fun enviar(json: JSONObject) {
-        val s = socket ?: throw IllegalStateException("No hay conexión con la tele")
-        if (!s.send(json.toString())) throw IllegalStateException("No se pudo enviar a la tele")
+        val s = socket ?: throw IllegalStateException(tr("No hay conexión con la tele"))
+        if (!s.send(json.toString())) throw IllegalStateException(tr("No se pudo enviar a la tele"))
     }
 
     private inner class Oyente(private val abierto: CompletableDeferred<Boolean>) : WebSocketListener() {
@@ -183,12 +184,12 @@ class ClienteWebOS(context: Context, private val ip: String) {
                 when (tipo) {
                     "registered" -> registro?.complete(payload.optString("client-key"))
                     "response" -> if (payload.optString("pairingType") == "PROMPT") avisoPermiso?.invoke()
-                    "error" -> registro?.completeExceptionally(IllegalStateException(json.optString("error", "Rechazado")))
+                    "error" -> registro?.completeExceptionally(IllegalStateException(json.optString("error", tr("Rechazado"))))
                 }
                 return
             }
             val espera = pendientes[id] ?: return
-            if (tipo == "error") espera.completeExceptionally(IllegalStateException(json.optString("error", "Error de la tele")))
+            if (tipo == "error") espera.completeExceptionally(IllegalStateException(json.optString("error", tr("Error de la tele"))))
             else espera.complete(payload)
         }
 

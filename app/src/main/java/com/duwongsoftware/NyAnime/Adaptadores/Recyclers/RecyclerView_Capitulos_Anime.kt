@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Adaptadores.Recyclers
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes
 import com.duwongsoftware.NyAnime.Utiles.Salas.SalaAndroid
 import com.duwongsoftware.nyanime.salas.Medio
@@ -111,11 +112,11 @@ class RecyclerView_Capitulos_Anime(
         val descargado = estaDescargado(ep)
         val seleccionado = ep.Link in seleccionados
 
-        holder.Titulo.text = ep.Cap.replace("Capitulo", "Episodio")
+        holder.Titulo.text = ep.Cap.replace("Capitulo", tr("Episodio"))
         val detalles = buildList {
-            if (enReproductor && ExoPlayerActivity.link.trimEnd('/') == ep.Link.trimEnd('/')) add("Reproduciendo")
-            if (visto) add("Visto")
-            if (descargado) add("Descargado")
+            if (enReproductor && ExoPlayerActivity.link.trimEnd('/') == ep.Link.trimEnd('/')) add(tr("Reproduciendo"))
+            if (visto) add(tr("Visto"))
+            if (descargado) add(tr("Descargado"))
         }
         holder.subtitulo.isVisible = detalles.isNotEmpty()
         holder.subtitulo.text = detalles.joinToString(" · ")
@@ -144,12 +145,12 @@ class RecyclerView_Capitulos_Anime(
         val fuente = Fuentes.porUrl(ep.Link)
         if (numero == null || fuente == null) { ver(ep); return }
         androidx.appcompat.app.AlertDialog.Builder(context, R.style.CustomAlertDialogStyle)
-            .setTitle("Episodio $numero")
-            .setItems(arrayOf(if (SalaAndroid.puedoControlar) "Verlo ahora en la sala" else "Verlo por mi cuenta", "Proponer para votar")) { _, cual ->
+            .setTitle(tr("Episodio {0}", numero))
+            .setItems(arrayOf(if (SalaAndroid.puedoControlar) tr("Verlo ahora en la sala") else tr("Verlo por mi cuenta"), tr("Proponer para votar"))) { _, cual ->
                 if (cual == 0) ver(ep)
                 else {
                     SalaAndroid.proponer(Medio(fuente.id, fuente.nombre, urlAnime, tituloAnime, ep.img, ep.Link, numero, "Episodio $numero"))
-                    Toast.makeText(context, "Propuesto en la sala", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr("Propuesto en la sala"), Toast.LENGTH_SHORT).show()
                 }
             }
             .show()
@@ -206,24 +207,24 @@ class RecyclerView_Capitulos_Anime(
 
     private fun descargarUno(ep: Anime_Episodes) {
         if (estaDescargado(ep)) {
-            Toast.makeText(context, "${ep.Cap} ya está descargado", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr("{0} ya está descargado", ep.Cap), Toast.LENGTH_SHORT).show()
             return
         }
         pedirPermisoNotificaciones()
         DescargaWorker.encolar(context.applicationContext, ep.Link, ep.Titulo_Anime, ep.Cap)
-        Toast.makeText(context, "Descargando ${ep.Cap}. Mirá el progreso en las notificaciones.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, tr("Descargando {0}. Mirá el progreso en las notificaciones.", ep.Cap), Toast.LENGTH_SHORT).show()
     }
 
     private fun descargarVarios(eps: List<Anime_Episodes>) {
         val faltan = eps.filterNot { estaDescargado(it) }.sortedBy { EpisodiosVistos.numeroDe(it.Cap) ?: 0 }
         if (faltan.isEmpty()) {
-            Toast.makeText(context, "Ya estaban todos descargados", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr("Ya estaban todos descargados"), Toast.LENGTH_SHORT).show()
             return
         }
         pedirPermisoNotificaciones()
         DescargaWorker.encolarVarios(context.applicationContext, tituloAnime, faltan.map { it.Link to it.Cap })
-        Toast.makeText(context, "Se van a descargar ${faltan.size} episodios uno tras otro. " +
-                "Mirá el progreso en las notificaciones.", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, tr("Se van a descargar {0} episodios uno tras otro. ", faltan.size) +
+                tr("Mirá el progreso en las notificaciones."), Toast.LENGTH_LONG).show()
     }
 
     private fun pedirPermisoNotificaciones() {
@@ -270,7 +271,7 @@ class RecyclerView_Capitulos_Anime(
         vistos = EpisodiosVistos.marcar(context, urlAnime, tituloAnime, anteriores, true)
         limpiarSeleccion()
         aplicar()
-        Toast.makeText(context, "Marcados como vistos los ${anteriores.size} anteriores", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, tr("Marcados como vistos los {0} anteriores", anteriores.size), Toast.LENGTH_SHORT).show()
     }
 
     fun descargarSeleccion() {
@@ -278,10 +279,10 @@ class RecyclerView_Capitulos_Anime(
         limpiarSeleccion()
         if (eps.size > 1) {
             AlertDialog.Builder(context, R.style.CustomAlertDialogStyle)
-                .setTitle("Descargar ${eps.size} episodios")
-                .setMessage("Se descargan uno tras otro en segundo plano. Los que ya tenés se saltean.")
-                .setPositiveButton("Descargar") { _, _ -> descargarVarios(eps) }
-                .setNegativeButton("Cancelar", null)
+                .setTitle(tr("Descargar {0} episodios", eps.size))
+                .setMessage(tr("Se descargan uno tras otro en segundo plano. Los que ya tenés se saltean."))
+                .setPositiveButton(tr("Descargar")) { _, _ -> descargarVarios(eps) }
+                .setNegativeButton(tr("Cancelar"), null)
                 .show()
         } else eps.firstOrNull()?.let { descargarUno(it) }
     }
@@ -320,7 +321,7 @@ class RecyclerView_Capitulos_Anime(
                     if (dao.count(ep.Titulo_Anime) == 0) {
                         dao.addTask(YaVistoEntity(name = ep.Titulo_Anime, img = ep.img, url = ep.url, YaVisto = 1))
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(app, "Agregado a Animes ya vistos: ${ep.Titulo_Anime}", Toast.LENGTH_LONG).show()
+                            Toast.makeText(app, tr("Agregado a Animes ya vistos: {0}", ep.Titulo_Anime), Toast.LENGTH_LONG).show()
                         }
                     } else {
                         dao.update(dao.Vistos(ep.Titulo_Anime) + 1, ep.Titulo_Anime)

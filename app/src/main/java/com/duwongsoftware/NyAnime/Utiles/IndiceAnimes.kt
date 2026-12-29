@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
@@ -279,7 +280,7 @@ object IndiceAnimes {
      */
     private fun desdeFuente(filtros: Map<String, String>, p: Int): Pair<List<Anime>, Int> {
         val fuente = com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes.principal()
-            ?: throw java.io.IOException("No hay ninguna extensión activa")
+            ?: throw java.io.IOException(tr("No hay ninguna extensión activa"))
         // Una extensión vieja o rota no debe cerrar la app: sin directorio, el índice queda vacío
         val pagina = try { fuente.directorio(filtros, p) } catch (e: LinkageError) {
             Log.e(TAG, "${fuente.nombre} no tiene directorio compatible", e)

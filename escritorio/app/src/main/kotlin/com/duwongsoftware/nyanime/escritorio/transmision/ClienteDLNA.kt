@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.transmision
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import java.net.HttpURLConnection
 import java.net.URL
@@ -77,7 +78,7 @@ class ClienteDLNA(private val tv: Televisor) {
             Log.w(TAG, "$accion respondió $codigo: ${texto.take(300)}")
             val upnp = valor(texto, "errorCode")
             val desc = valor(texto, "errorDescription")
-            throw IllegalStateException("La tele rechazó $accion (error ${upnp ?: codigo}${desc?.let { ": $it" } ?: ""})")
+            throw IllegalStateException(tr("La tele rechazó {0} (error {1}{2})", accion, upnp ?: codigo, desc?.let { ": $it" } ?: ""))
         }
         return texto
     }

@@ -1,5 +1,7 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.trFrase
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -87,34 +89,34 @@ fun PantallaQueMiro() {
             abriendo = false
             val vistos = Biblioteca.vistos(p.url)
             val i = p.episodio?.let { n -> eps.indexOfFirst { it.numero == n } }?.takeIf { it >= 0 } ?: eps.indexOfFirst { it.numero !in vistos }.takeIf { it >= 0 } ?: 0
-            if (eps.isEmpty()) error = "No se pudieron cargar los episodios. Probá con otra o abrí la ficha."
+            if (eps.isEmpty()) error = tr("No se pudieron cargar los episodios. Probá con otra o abrí la ficha.")
             else nav.ir(Pantalla.Reproducir(f.id, p.url, p.titulo, p.imagen, eps, i))
         }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp)) {
-        Text("¿Qué miro?", fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text("Sale de lo que dejaste empezado, tu lista Para ver y tus recomendaciones", color = Colores.textoSuave)
+        Text(tr("¿Qué miro?"), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Sale de lo que dejaste empezado, tu lista Para ver y tus recomendaciones"), color = Colores.textoSuave)
         Spacer(Modifier.height(20.dp))
-        Text("¿Cuánto tiempo tenés?", fontWeight = FontWeight.SemiBold)
+        Text(tr("¿Cuánto tiempo tenés?"), fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(tiempo == null, { tiempo = null }, { Text("Me da igual") })
+            FilterChip(tiempo == null, { tiempo = null }, { Text(tr("Me da igual")) })
             Tiempo.values().forEach { t -> FilterChip(tiempo == t, { tiempo = t }, { Text(t.nombre) }) }
         }
         Spacer(Modifier.height(12.dp))
-        Text("¿De qué tenés ganas?", fontWeight = FontWeight.SemiBold)
+        Text(tr("¿De qué tenés ganas?"), fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(genero == null, { genero = null }, { Text("Cualquiera") })
-            QueMiro.GENEROS.forEach { g -> FilterChip(genero == g, { genero = g }, { Text(g) }) }
+            FilterChip(genero == null, { genero = null }, { Text(tr("Cualquiera")) })
+            QueMiro.GENEROS.forEach { g -> FilterChip(genero == g, { genero = g }, { Text(trFrase(g)) }) }
         }
         Spacer(Modifier.height(24.dp))
 
         val p = actual
         if (p == null) {
-            if (pendientes > 0) Cargando(texto = "Buscando algo para vos…")
-            else Text("No encontré nada así. Probá con otro género u otro tiempo, o guardá animes en tu lista Para ver.", color = Colores.textoSuave)
+            if (pendientes > 0) Cargando(texto = tr("Buscando algo para vos…"))
+            else Text(tr("No encontré nada así. Probá con otro género u otro tiempo, o guardá animes en tu lista Para ver."), color = Colores.textoSuave)
         } else Row(Modifier.widthIn(max = 900.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Colores.superficie).padding(20.dp)) {
             ImagenRemota(p.imagen, Modifier.width(190.dp).aspectRatio(0.7f).clip(RoundedCornerShape(12.dp)))
             Spacer(Modifier.width(24.dp))
@@ -128,19 +130,19 @@ fun PantallaQueMiro() {
                     Button(onClick = { ver(p) }, enabled = !abriendo) {
                         Icon(Icons.Filled.PlayArrow, null)
                         Spacer(Modifier.width(6.dp))
-                        Text(if (abriendo) "Abriendo…" else if (p.origen == Origen.SEGUIR) "Ver episodio ${p.episodio}" else "Ver ahora")
+                        Text(if (abriendo) tr("Abriendo…") else if (p.origen == Origen.SEGUIR) tr("Ver episodio {0}", p.episodio) else tr("Ver ahora"))
                     }
-                    OutlinedButton(onClick = { otra() }) { Icon(Icons.Filled.Casino, null); Spacer(Modifier.width(6.dp)); Text("Otra") }
-                    TextButton(onClick = { nav.ir(Pantalla.Ficha(p.url, p.titulo, p.imagen)) }) { Text("Abrir la ficha") }
+                    OutlinedButton(onClick = { otra() }) { Icon(Icons.Filled.Casino, null); Spacer(Modifier.width(6.dp)); Text(tr("Otra")) }
+                    TextButton(onClick = { nav.ir(Pantalla.Ficha(p.url, p.titulo, p.imagen)) }) { Text(tr("Abrir la ficha")) }
                     if (p.origen == Origen.NUEVO) {
                         val cambios by MisListas.cambios.collectAsState()
                         val guardado = remember(cambios, p.url) { Listas.PARA_VER in MisListas.listas.de(p.url) }
-                        TextButton(onClick = { MisListas.listas.poner(p.url, p.titulo, p.imagen, Listas.PARA_VER, !guardado) }) { Text(if (guardado) "✓ En Para ver" else "Guardar en Para ver") }
+                        TextButton(onClick = { MisListas.listas.poner(p.url, p.titulo, p.imagen, Listas.PARA_VER, !guardado) }) { Text(if (guardado) tr("✓ En Para ver") else tr("Guardar en Para ver")) }
                     }
                 }
                 error?.let { Text(it, color = Colores.rojo, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp)) }
             }
         }
-        if (p != null && pendientes > 0) Text("Sigo buscando más opciones…", color = Colores.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
+        if (p != null && pendientes > 0) Text(tr("Sigo buscando más opciones…"), color = Colores.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
     }
 }

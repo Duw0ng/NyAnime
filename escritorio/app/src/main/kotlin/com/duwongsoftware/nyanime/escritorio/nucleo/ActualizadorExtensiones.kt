@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import com.duwongsoftware.nyanime.api.ApiFuentes
 import org.json.JSONArray
@@ -39,19 +40,19 @@ object ActualizadorExtensiones {
     fun bajar(n: Nueva, carpeta: File, abrir: (String) -> ByteArray = ::pedir): File {
         val datos = abrir(n.archivo)
         val huella = MessageDigest.getInstance("SHA-256").digest(datos).joinToString("") { "%02x".format(it) }
-        if (huella != n.sha256) throw IOException("el archivo de ${n.nombre} no es el que corresponde")
+        if (huella != n.sha256) throw IOException(tr("el archivo de {0} no es el que corresponde", n.nombre))
         carpeta.mkdirs()
         val tmp = File(carpeta, "${n.paquete}.tmp")
         tmp.writeBytes(datos)
         val a = JarFile(tmp).use { it.manifest?.mainAttributes }
         if (a?.getValue("NyAnime-Paquete") != n.paquete || a.getValue("NyAnime-Version") != n.version) {
             tmp.delete()
-            throw IOException("el archivo de ${n.nombre} es de otra extensión u otra versión")
+            throw IOException(tr("el archivo de {0} es de otra extensión u otra versión", n.nombre))
         }
         // Con la versión en el nombre: Windows no deja reemplazar un .jar que se está usando
         val destino = File(carpeta, "${n.paquete}-${n.version}.jar")
         destino.delete()
-        if (!tmp.renameTo(destino)) { tmp.delete(); throw IOException("no se pudo guardar ${destino.name}") }
+        if (!tmp.renameTo(destino)) { tmp.delete(); throw IOException(tr("no se pudo guardar {0}", destino.name)) }
         return destino
     }
 
@@ -69,7 +70,7 @@ object ActualizadorExtensiones {
             val quedaron = Extensiones.cargar(soltarAnteriores = false).filter { it.cargada }.associate { it.paquete to it.version }
             for (n in lista) if (n !in fallos) {
                 if (quedaron[n.paquete] == n.version) Log.i(TAG, "${n.nombre} actualizada: ${n.actual} -> ${n.version}")
-                else fallos[n] = "la versión nueva no se pudo cargar (se sigue usando la anterior)"
+                else fallos[n] = tr("la versión nueva no se pudo cargar (se sigue usando la anterior)")
             }
         }
         return fallos
@@ -81,8 +82,8 @@ object ActualizadorExtensiones {
             c.connectTimeout = 10_000
             c.readTimeout = 20_000
             c.setRequestProperty("User-Agent", "NyAnime")
-            if (c.responseCode !in 200..299) throw IOException("GitHub respondió ${c.responseCode}")
-            if (c.contentLengthLong > MAXIMO) throw IOException("el archivo es demasiado grande")
+            if (c.responseCode !in 200..299) throw IOException(tr("GitHub respondió {0}", c.responseCode))
+            if (c.contentLengthLong > MAXIMO) throw IOException(tr("el archivo es demasiado grande"))
             return c.inputStream.use { it.readNBytes(MAXIMO.toInt()) }
         } finally {
             c.disconnect()

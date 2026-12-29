@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,29 +40,29 @@ object Capturas {
         else runCatching { File(Shell32Util.getKnownFolderPath(cual)) }.getOrNull()
 
     fun captura(imagen: BufferedImage?, titulo: String, episodio: Int, ms: Long) {
-        if (imagen == null) { aviso = Aviso("Todavía no hay imagen para capturar"); return }
+        if (imagen == null) { aviso = Aviso(tr("Todavía no hay imagen para capturar")); return }
         alcance.launch {
             aviso = try {
                 val f = NombreCaptura.libre(imagenes.apply { mkdirs() }, titulo, episodio, ms, "png")
                 check(ImageIO.write(imagen, "png", f)) { "sin formato PNG" }
                 Logros.contar("capturas")
-                Aviso("Captura guardada en Imágenes", f, imagen)
+                Aviso(tr("Captura guardada en Imágenes"), f, imagen)
             } catch (e: Exception) {
                 Log.w(TAG, "No se pudo guardar la captura", e)
-                Aviso("No se pudo guardar la captura")
+                Aviso(tr("No se pudo guardar la captura"))
             }
         }
     }
 
     /** Guarda lo que va de [desdeMs] a [hastaMs]. [url]: el link local que se le dio a VLC. */
     fun clip(url: String, alto: Int, titulo: String, episodio: Int, desdeMs: Long, hastaMs: Long) {
-        if (guardandoClip) { aviso = Aviso("Ya se está guardando un clip", trabajando = true); return }
+        if (guardandoClip) { aviso = Aviso(tr("Ya se está guardando un clip"), trabajando = true); return }
         val vlc = VideoVlc.programa
-        if (vlc == null) { aviso = Aviso("Falta una parte de VLC para guardar clips. Volvé a instalar NyAnime"); return }
+        if (vlc == null) { aviso = Aviso(tr("Falta una parte de VLC para guardar clips. Volvé a instalar NyAnime")); return }
         val desde = desdeMs.coerceAtLeast(0)
-        if (hastaMs - desde < 1_000) { aviso = Aviso("Todavía no hay nada para guardar"); return }
+        if (hastaMs - desde < 1_000) { aviso = Aviso(tr("Todavía no hay nada para guardar")); return }
         guardandoClip = true
-        aviso = Aviso("Guardando los últimos ${(hastaMs - desde + 500) / 1000} segundos…", trabajando = true)
+        aviso = Aviso(tr("Guardando los últimos {0} segundos…", (hastaMs - desde + 500) / 1000), trabajando = true)
         alcance.launch {
             val antes = System.currentTimeMillis()
             aviso = try {
@@ -69,13 +70,13 @@ object Capturas {
                 Recorte(vlc.path, File(Datos.carpeta, "clip"), ::leer).hacer(url, desde, hastaMs, alto, f)
                 Log.i(TAG, "Clip de ${(hastaMs - desde) / 1000} s guardado en ${(System.currentTimeMillis() - antes) / 1000} s (${f.length() / 1024} KB)")
                 Logros.contar("clips")
-                Aviso("Clip guardado en Videos", f)
+                Aviso(tr("Clip guardado en Videos"), f)
             } catch (e: RecorteMp4.ImagenRota) {
                 Log.w(TAG, "VLC no puede recortar este video")
-                Aviso("Este video no se puede recortar (suele pasar con los AV1). Probá con otro servidor")
+                Aviso(tr("Este video no se puede recortar (suele pasar con los AV1). Probá con otro servidor"))
             } catch (e: Exception) {
                 Log.w(TAG, "No se pudo guardar el clip", e)
-                Aviso("No se pudo guardar el clip")
+                Aviso(tr("No se pudo guardar el clip"))
             } finally {
                 guardandoClip = false
             }

@@ -1,5 +1,7 @@
 package com.duwongsoftware.NyAnime.Actividades
 
+import com.duwongsoftware.nyanime.idioma.trFrase
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -69,14 +71,14 @@ class QueMiroActivity : AppCompatActivity() {
             addView(LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(c, 18), dp(c, 24), dp(c, 18), dp(c, 24))
-                addView(EstiloSala.texto(c, "¿Qué miro?", 28f, negrita = true))
-                addView(EstiloSala.texto(c, "Sale de lo que dejaste empezado, tu lista Para ver y tus recomendaciones", 14f, EstiloSala.SUAVE))
+                addView(EstiloSala.texto(c, tr("¿Qué miro?"), 28f, negrita = true))
+                addView(EstiloSala.texto(c, tr("Sale de lo que dejaste empezado, tu lista Para ver y tus recomendaciones"), 14f, EstiloSala.SUAVE))
                 espacio(16)
-                addView(EstiloSala.texto(c, "¿Cuánto tiempo tenés?", 16f, negrita = true))
+                addView(EstiloSala.texto(c, tr("¿Cuánto tiempo tenés?"), 16f, negrita = true))
                 espacio(8)
                 addView(deslizable(tiempos))
                 espacio(14)
-                addView(EstiloSala.texto(c, "¿De qué tenés ganas?", 16f, negrita = true))
+                addView(EstiloSala.texto(c, tr("¿De qué tenés ganas?"), 16f, negrita = true))
                 espacio(8)
                 addView(deslizable(generos))
                 espacio(20)
@@ -157,12 +159,12 @@ class QueMiroActivity : AppCompatActivity() {
             val l = (r.paraVos + r.loMejorDe?.second.orEmpty() + r.porqueViste?.second.orEmpty()).distinctBy { it.anime.id }.filter { esNueva(it.anime.url) }
             if (l.isNotEmpty()) return l.mapIndexed { i, x ->
                 Propuesta(x.anime.url, x.anime.titulo, x.anime.imagen, Origen.NUEVO, generosDe(x.anime.url), x.anime.tipo,
-                    if (x.motivo.isBlank()) "Recomendado para vos" else "Recomendado: ${x.motivo}", peso = 1.0 - 0.6 * i / l.size)
+                    if (x.motivo.isBlank()) tr("Recomendado para vos") else tr("Recomendado: {0}", x.motivo), peso = 1.0 - 0.6 * i / l.size)
             }
         }
         val vistos = PerfilUsuario.interacciones(applicationContext).filter { it.peso > 0f || it.oculto }.map { it.slug }.toSet()
         val populares = Fuentes.principal()?.populares(1).orEmpty().filter { esNueva(it.urlAnime) && IndiceAnimes.slugDe(it.urlAnime) !in vistos }
-        return populares.mapIndexed { i, a -> Propuesta(a.urlAnime, a.titulo, a.imagen, Origen.NUEVO, generosDe(a.urlAnime), a.tipo, "Popular", peso = 1.0 - 0.6 * i / populares.size) }
+        return populares.mapIndexed { i, a -> Propuesta(a.urlAnime, a.titulo, a.imagen, Origen.NUEVO, generosDe(a.urlAnime), a.tipo, tr("Popular"), peso = 1.0 - 0.6 * i / populares.size) }
     }
 
     /** Los más populares de un género, según el catálogo (si ya se bajó). */
@@ -173,7 +175,7 @@ class QueMiroActivity : AppCompatActivity() {
         val l = IndiceAnimes.estado.value.animes.filter { a ->
             a.id in puesto && a.slug !in vistos && IndiceGeneros.generosDe(a.id).let { s -> "hentai" !in s && s.any { QueMiro.genero(it) == buscado } } && esNueva(a.url)
         }.sortedBy { puesto[it.id] }.take(20)
-        return l.mapIndexed { i, a -> Propuesta(a.url, a.titulo, a.imagen, Origen.NUEVO, listOf(g), a.tipo, "Popular en $g", peso = 1.0 - 0.6 * i / l.size) }
+        return l.mapIndexed { i, a -> Propuesta(a.url, a.titulo, a.imagen, Origen.NUEVO, listOf(g), a.tipo, tr("Popular en {0}", g), peso = 1.0 - 0.6 * i / l.size) }
     }
 
     private fun completar(): Boolean {
@@ -197,12 +199,12 @@ class QueMiroActivity : AppCompatActivity() {
         fun LinearLayout.opcion(nombre: String, elegida: Boolean, alTocar: () -> Unit) = addView(EstiloSala.boton(context, nombre, lleno = elegida, alTocar = alTocar),
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(context, 8) })
         tiempos.removeAllViews()
-        tiempos.opcion("Me da igual", tiempo == null) { tiempo = null; cambio() }
+        tiempos.opcion(tr("Me da igual"), tiempo == null) { tiempo = null; cambio() }
         Tiempo.values().forEach { t -> tiempos.opcion(t.nombre, tiempo == t) { tiempo = t; cambio() } }
         generos.removeAllViews()
-        generos.opcion("Cualquiera", genero == null) { genero = null; cambio() }
+        generos.opcion(tr("Cualquiera"), genero == null) { genero = null; cambio() }
         QueMiro.GENEROS.forEach { g ->
-            generos.opcion(g, genero == g) {
+            generos.opcion(trFrase(g), genero == g) {
                 genero = g
                 cambio()
                 lifecycleScope.launch { sumar(pedir { deGenero(g) }) }
@@ -261,8 +263,8 @@ class QueMiroActivity : AppCompatActivity() {
         resultado.removeAllViews()
         val p = actual
         if (p == null) {
-            resultado.addView(EstiloSala.texto(c, if (buscando) "Buscando algo para vos…"
-                else "No encontré nada así. Probá con otro género u otro tiempo, o guardá animes en tu lista Para ver.", 15f, EstiloSala.SUAVE))
+            resultado.addView(EstiloSala.texto(c, if (buscando) tr("Buscando algo para vos…")
+                else tr("No encontré nada así. Probá con otro género u otro tiempo, o guardá animes en tu lista Para ver."), 15f, EstiloSala.SUAVE))
             return
         }
         resultado.addView(LinearLayout(c).apply {
@@ -285,12 +287,15 @@ class QueMiroActivity : AppCompatActivity() {
                 addView(EstiloSala.boton(c, texto, lleno = lleno, alTocar = alTocar), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 espacio(10)
             }
-            boton(if (abriendo) "Abriendo…" else if (p.origen == Origen.SEGUIR) "▶ Seguir viéndolo" else "▶ Verlo", true) { ver(p) }
-            boton("Ver la ficha", false) { abrirFicha(p) }
-            boton("🎲 Otra", false) { otra() }
+            boton(if (abriendo) tr("Abriendo…") else if (p.origen == Origen.SEGUIR) tr("▶ Seguir viéndolo") else tr("▶ Verlo"), true) { ver(p) }
+            if (com.duwongsoftware.NyAnime.Utiles.Salas.SalaAndroid.activa) boton(tr("👥 Proponer en la sala"), false) {
+                com.duwongsoftware.NyAnime.Utiles.Salas.ProponerAnime.deAnime(this@QueMiroActivity, WebPreferida.para(p.url)?.url ?: p.url, p.titulo, p.imagen)
+            }
+            boton(tr("Ver la ficha"), false) { abrirFicha(p) }
+            boton(tr("🎲 Otra"), false) { otra() }
             if (p.origen == Origen.NUEVO) {
                 val guardado = Listas.PARA_VER in listas.de(p.url)
-                boton(if (guardado) "✓ En Para ver" else "Guardar en Para ver", false) {
+                boton(if (guardado) tr("✓ En Para ver") else tr("Guardar en Para ver"), false) {
                     listas.poner(p.url, p.titulo, p.imagen, Listas.PARA_VER, !guardado)
                     mostrar()
                 }

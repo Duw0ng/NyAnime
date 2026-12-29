@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles.Fuentes
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import com.duwongsoftware.nyanime.api.DiagnosticoWeb
 import com.duwongsoftware.nyanime.api.EstadoWeb
@@ -27,10 +28,10 @@ object EstadoWebs {
 
     /** "Anda bien", "No responde"… para mostrar al lado de la extensión. */
     fun corto(d: DiagnosticoWeb): String = when (d.estado) {
-        EstadoWeb.ANDA -> "Anda bien"
-        EstadoWeb.SIN_INTERNET -> "Sin conexión"
-        EstadoWeb.NO_RESPONDE -> "No responde"
-        EstadoWeb.BLOQUEA -> "No deja entrar a la app"
-        EstadoWeb.CAMBIO -> "Cambió la página: hace falta una versión nueva de la extensión"
+        EstadoWeb.ANDA -> tr("Anda bien")
+        EstadoWeb.SIN_INTERNET -> tr("Sin conexión")
+        EstadoWeb.NO_RESPONDE -> tr("No responde")
+        EstadoWeb.BLOQUEA -> tr("No deja entrar a la app")
+        EstadoWeb.CAMBIO -> tr("Cambió la página: hace falta una versión nueva de la extensión")
     }
 }

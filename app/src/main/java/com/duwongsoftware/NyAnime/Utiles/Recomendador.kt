@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import kotlin.math.ln
 import kotlin.math.max
@@ -64,11 +65,11 @@ object Recomendador {
             .filter { ranking.containsKey(it.id) && it.slug !in ocultos && !esAdulto(it) }
             .sortedBy { ranking[it.id] }
             .take(CANTIDAD)
-            .map { Recomendacion(it, "Popular") }
+            .map { Recomendacion(it, tr("Popular")) }
             .toList()
             .ifEmpty {
                 // Sin datos de popularidad todavía: los que están en emisión
-                animes.filter { it.estado.contains("emision", true) }.take(CANTIDAD).map { Recomendacion(it, "En emisión") }
+                animes.filter { it.estado.contains("emision", true) }.take(CANTIDAD).map { Recomendacion(it, tr("En emisión")) }
             }
 
         if (senales.isEmpty()) {
@@ -144,10 +145,10 @@ object Recomendador {
         fun motivo(p: Puntuado): String {
             val comunes = topGeneros.filter { it in IndiceGeneros.generosDe(p.anime.id) }.take(2)
             return when {
-                p.sinopsis > 0.2 && p.mejorSemilla.isNotBlank() -> "Parecido a ${p.mejorSemilla}"
-                comunes.isNotEmpty() -> "Porque te gusta " + comunes.joinToString(" y ") { Catalogo.nombreGenero(it) }
-                p.mejorSemilla.isNotBlank() && p.sinopsis > 0.08 -> "Parecido a ${p.mejorSemilla}"
-                else -> "Te puede gustar"
+                p.sinopsis > 0.2 && p.mejorSemilla.isNotBlank() -> tr("Parecido a {0}", p.mejorSemilla)
+                comunes.isNotEmpty() -> tr("Porque te gusta ") + comunes.joinToString(" y ") { Catalogo.nombreGenero(it) }
+                p.mejorSemilla.isNotBlank() && p.sinopsis > 0.08 -> tr("Parecido a {0}", p.mejorSemilla)
+                else -> tr("Te puede gustar")
             }
         }
         val paraVos = variado(puntuados.map { it.anime }).map { a -> Recomendacion(a, motivo(puntuados.first { it.anime === a })) }
@@ -175,7 +176,7 @@ object Recomendador {
                 .sortedByDescending { it.second }
                 .take(60).map { it.first }.toList()
             val titulo = b.inter.titulo.ifBlank { a.titulo }
-            (titulo to variado(lista, porSaga = 3, cantidad = 15).map { Recomendacion(it, "Parecido a $titulo") })
+            (titulo to variado(lista, porSaga = 3, cantidad = 15).map { Recomendacion(it, tr("Parecido a {0}", titulo)) })
                 .takeIf { it.second.size >= 4 }
         }
 

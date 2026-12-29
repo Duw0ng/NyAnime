@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles.Transmision
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -130,14 +131,14 @@ object SesionTransmision {
                         cliente.reproducir(url, e.mime, videoTV.titulo, videoTV.imagen, desde, e.duracionMs, e.hlsFmp4)
                     } catch (ex: Exception) {
                         cliente.cerrar()
-                        throw IllegalStateException(ex.message ?: "No se pudo conectar con el Chromecast")
+                        throw IllegalStateException(ex.message ?: tr("No se pudo conectar con el Chromecast"))
                     }
                     cast = cliente
                 }
                 TipoTV.WEBOS -> {
                     val cliente = ClienteWebOS(app, televisor.ip)
                     if (!cliente.conectar(alPedirPermiso)) {
-                        throw IllegalStateException("No se pudo conectar con la tele. ¿Está prendida y aceptaste el aviso?")
+                        throw IllegalStateException(tr("No se pudo conectar con la tele. ¿Está prendida y aceptaste el aviso?"))
                     }
                     cliente.reproducir(url, videoTV.titulo, e.mime, videoTV.imagen)
                     webos = cliente
@@ -207,7 +208,7 @@ object SesionTransmision {
                 } catch (e: Exception) { false }
                 fallos = if (responde) 0 else fallos + 1
                 if (fallos >= 3) {
-                    cortar(context, "Se perdió la conexión con ${tv?.nombre ?: "la tele"}. El episodio quedó guardado donde iba.")
+                    cortar(context, tr("Se perdió la conexión con {0}. El episodio quedó guardado donde iba.", tv?.nombre ?: tr("la tele")))
                     return@launch
                 }
                 if (!responde) continue
@@ -225,7 +226,7 @@ object SesionTransmision {
                             val alFinal = (ultimaDur > 0 && ultimaPos >= ultimaDur - 120_000) || ServidorTransmision.finDelFlujo > inicioServido
                             if (parado && !alFinal) {
                                 // Se cerró el video desde la tele: no es el final del episodio
-                                cortar(context, "La tele dejó de reproducir el video. El episodio quedó guardado donde iba.")
+                                cortar(context, tr("La tele dejó de reproducir el video. El episodio quedó guardado donde iba."))
                                 return@launch
                             }
                             parado && alFinal
@@ -234,11 +235,11 @@ object SesionTransmision {
                             val c = cast!!
                             if (c.estado == "PLAYING" || c.estado == "PAUSED") vioReproducir = true
                             if (!vioReproducir && c.estado == "IDLE" && c.motivoFin == "ERROR") {
-                                cortar(context, "El Chromecast no pudo reproducir este video (formato no compatible). Probá con otro servidor.")
+                                cortar(context, tr("El Chromecast no pudo reproducir este video (formato no compatible). Probá con otro servidor."))
                                 return@launch
                             }
                             if (c.appCerrada || (vioReproducir && c.estado == "IDLE" && c.motivoFin in setOf("CANCELLED", "INTERRUPTED", "ERROR"))) {
-                                cortar(context, "Se cerró el video en ${tv?.nombre ?: "el Chromecast"}. El episodio quedó guardado donde iba.")
+                                cortar(context, tr("Se cerró el video en {0}. El episodio quedó guardado donde iba.", tv?.nombre ?: tr("el Chromecast")))
                                 return@launch
                             }
                             vioReproducir && c.estado == "IDLE" && c.motivoFin == "FINISHED"
@@ -248,7 +249,7 @@ object SesionTransmision {
                             if (appVisor == null && app != null) appVisor = app
                             val cerroVisor = app != null && appVisor != null && app != appVisor
                             if (cerroVisor && ServidorTransmision.finDelFlujo <= inicioServido) {
-                                cortar(context, "Se cerró el video en la tele. El episodio quedó guardado donde iba.")
+                                cortar(context, tr("Se cerró el video en la tele. El episodio quedó guardado donde iba."))
                                 return@launch
                             }
                             ServidorTransmision.finDelFlujo > inicioServido && cerroVisor
@@ -262,7 +263,7 @@ object SesionTransmision {
                     if (autoSiguienteActivado(context) && siguienteEpisodio != null) {
                         alcance.launch { siguiente(context) }
                     } else {
-                        ponerAviso("Terminó el episodio")
+                        ponerAviso(tr("Terminó el episodio"))
                     }
                     return@launch
                 }
@@ -278,15 +279,15 @@ object SesionTransmision {
         if (pasandoAlSiguiente) return false
         val actual = video ?: return false
         val televisor = tv ?: return false
-        val sig = siguienteEpisodio ?: run { ponerAviso("No hay episodio siguiente"); return false }
+        val sig = siguienteEpisodio ?: run { ponerAviso(tr("No hay episodio siguiente")); return false }
         pasandoAlSiguiente = true
         try {
-            ponerAviso("Buscando ${sig.Cap}…")
+            ponerAviso(tr("Buscando {0}…", sig.Cap))
             val extraido = withContext(Dispatchers.IO) {
                 Fuentes.paraFicha(sig.Link)?.let { fuente -> ResolverEpisodio.resolver(fuente, sig.Link) }
             }
             if (extraido == null) {
-                ponerAviso("No se pudo abrir ${sig.Cap} solo: abrilo desde el celular")
+                ponerAviso(tr("No se pudo abrir {0} solo: abrilo desde el celular", sig.Cap))
                 return false
             }
             val nuevo = actual.copy(
@@ -303,7 +304,7 @@ object SesionTransmision {
             return true
         } catch (e: Exception) {
             Log.w(TAG, "No se pudo pasar al siguiente", e)
-            ponerAviso("No se pudo pasar al siguiente: ${e.message}")
+            ponerAviso(tr("No se pudo pasar al siguiente: {0}", e.message))
             return false
         } finally {
             pasandoAlSiguiente = false

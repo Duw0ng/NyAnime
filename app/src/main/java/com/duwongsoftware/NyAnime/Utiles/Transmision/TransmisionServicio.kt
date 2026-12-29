@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles.Transmision
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -122,12 +123,12 @@ class TransmisionServicio : Service() {
     )
 
     private fun armarNotificacion(nombreTv: String?): android.app.Notification {
-        val tv = nombreTv ?: SesionTransmision.tv?.nombre ?: "la tele"
+        val tv = nombreTv ?: SesionTransmision.tv?.nombre ?: tr("la tele")
         val titulo = SesionTransmision.video?.titulo?.takeIf { it.isNotBlank() } ?: "NyAnime"
         val pausa = SesionTransmision.enPausa
         val buscable = SesionTransmision.permiteBuscar
         val haySiguiente = SesionTransmision.siguienteEpisodio != null
-        val texto = SesionTransmision.aviso ?: if (pausa) "En pausa en $tv" else "Transmitiendo a $tv"
+        val texto = SesionTransmision.aviso ?: if (pausa) tr("En pausa en {0}", tv) else tr("Transmitiendo a {0}", tv)
 
         // Sesión multimedia: lo que muestran la pantalla bloqueada y los controles del sistema
         sesion?.setMetadata(MediaMetadataCompat.Builder()
@@ -161,14 +162,14 @@ class TransmisionServicio : Service() {
         var i = 0
         if (buscable) { b.addAction(android.R.drawable.ic_media_rew, "−10 s", pendiente(ACCION_ATRAS, 2)); i++ }
         b.addAction(if (pausa) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause,
-            if (pausa) "Seguir" else "Pausa", pendiente(ACCION_PAUSA, 3))
+            if (pausa) tr("Seguir") else tr("Pausa"), pendiente(ACCION_PAUSA, 3))
         compactas += i++
         if (buscable) { b.addAction(android.R.drawable.ic_media_ff, "+10 s", pendiente(ACCION_ADELANTE, 4)); i++ }
         if (haySiguiente) {
-            b.addAction(android.R.drawable.ic_media_next, "Siguiente", pendiente(ACCION_SIGUIENTE, 5))
+            b.addAction(android.R.drawable.ic_media_next, tr("Siguiente"), pendiente(ACCION_SIGUIENTE, 5))
             compactas += i++
         }
-        b.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Detener", pendiente(ACCION_DETENER, 1))
+        b.addAction(android.R.drawable.ic_menu_close_clear_cancel, tr("Detener"), pendiente(ACCION_DETENER, 1))
         compactas += i
 
         b.setStyle(MediaStyle()
@@ -181,7 +182,7 @@ class TransmisionServicio : Service() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel(CANAL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CANAL, "Transmisión a la TV", NotificationManager.IMPORTANCE_LOW).apply {
+            nm.createNotificationChannel(NotificationChannel(CANAL, tr("Transmisión a la TV"), NotificationManager.IMPORTANCE_LOW).apply {
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             })
         }

@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import android.graphics.Color
 import android.util.Log
@@ -117,10 +118,10 @@ class AsistenteReproductor(
                     openingSaltado = true
                     p.seekTo((op.fin * 1000).toLong())
                     botonSaltar.isVisible = false
-                    Toast.makeText(actividad, "Opening saltado", Toast.LENGTH_SHORT).show()
-                } else mostrarSaltar("Saltar opening", op.fin)
+                    Toast.makeText(actividad, tr("Opening saltado"), Toast.LENGTH_SHORT).show()
+                } else mostrarSaltar(tr("Saltar opening"), op.fin)
             }
-            ed != null && !hayCuentaPosible() && seg >= ed.inicio - 1 && seg < ed.fin - 2 -> mostrarSaltar("Saltar ending", ed.fin)
+            ed != null && !hayCuentaPosible() && seg >= ed.inicio - 1 && seg < ed.fin - 2 -> mostrarSaltar(tr("Saltar ending"), ed.fin)
             // Sin datos para este episodio pero ya se marcó el opening en otro del mismo anime:
             // al tocar en cuanto empieza, salta exactamente lo que dura
             tipica != null && seg < 600 && controlesVisibles() && marcaInicio == null -> mostrarSaltarDuracion(tipica)
@@ -153,7 +154,7 @@ class AsistenteReproductor(
     }
 
     private fun mostrarSaltarDuracion(duracion: Double) {
-        botonSaltar.text = "Saltar opening (${duracion.toInt()} s)"
+        botonSaltar.text = tr("Saltar opening ({0} s)", duracion.toInt())
         botonSaltar.setOnClickListener {
             val p = reproductor() ?: return@setOnClickListener
             val inicio = p.currentPosition / 1000.0
@@ -173,7 +174,7 @@ class AsistenteReproductor(
         marcaInicio?.let { if (seg < it || seg - it > 240) marcaInicio = null }
         val mostrar = tiemposCargados && episodio != null && seg < 900 &&
             ((opening == null && controlesVisibles()) || marcaInicio != null)
-        botonMarcar.text = if (marcaInicio == null) "Marcar inicio del opening" else "Marcar fin del opening"
+        botonMarcar.text = if (marcaInicio == null) tr("Marcar inicio del opening") else tr("Marcar fin del opening")
         botonMarcar.isVisible = mostrar
     }
 
@@ -183,19 +184,19 @@ class AsistenteReproductor(
         val inicio = marcaInicio
         if (inicio == null) {
             marcaInicio = ahora
-            Toast.makeText(actividad, "Listo. Tocá de nuevo cuando termine el opening", Toast.LENGTH_LONG).show()
+            Toast.makeText(actividad, tr("Listo. Tocá de nuevo cuando termine el opening"), Toast.LENGTH_LONG).show()
             return
         }
         marcaInicio = null
         val duracion = ahora - inicio
         if (duracion < 20 || duracion > 200) {
-            Toast.makeText(actividad, "Un opening suele durar entre 20 s y 3 min. Probá marcarlo de nuevo.", Toast.LENGTH_LONG).show()
+            Toast.makeText(actividad, tr("Un opening suele durar entre 20 s y 3 min. Probá marcarlo de nuevo."), Toast.LENGTH_LONG).show()
             return
         }
         opening = Tramo(inicio, ahora)
         guardarLocal(ep, inicio, ahora)
         enviarAAniSkip(ep, inicio, ahora)
-        Toast.makeText(actividad, "Opening guardado para este anime. ¡Gracias!", Toast.LENGTH_LONG).show()
+        Toast.makeText(actividad, tr("Opening guardado para este anime. ¡Gracias!"), Toast.LENGTH_LONG).show()
     }
 
     /** Guarda el opening de este episodio y su duración como "típica" del anime. */
@@ -246,7 +247,7 @@ class AsistenteReproductor(
         actividad.lifecycleScope.launch {
             for (s in 10 downTo 1) {
                 if (cuentaCancelada) { tarjetaSiguiente.isVisible = false; cuentaActiva = false; return@launch }
-                textoSiguiente.text = "Siguiente episodio en $s…"
+                textoSiguiente.text = tr("Siguiente episodio en {0}…", s)
                 delay(1000)
             }
             if (!cuentaCancelada) {
@@ -299,14 +300,14 @@ class AsistenteReproductor(
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
         val verAhora = AppCompatButton(actividad).apply {
-            text = "Ver ahora"
+            text = tr("Ver ahora")
             isAllCaps = false
             setTextColor(Color.WHITE)
             setBackgroundResource(R.drawable.bg_pill_primary)
             setOnClickListener { cuentaCancelada = true; tarjetaSiguiente.isVisible = false; irAlSiguiente() }
         }
         val cancelar = AppCompatButton(actividad).apply {
-            text = "Cancelar"
+            text = tr("Cancelar")
             isAllCaps = false
             setTextColor(Color.WHITE)
             setBackgroundResource(R.drawable.bg_pill_oscuro)

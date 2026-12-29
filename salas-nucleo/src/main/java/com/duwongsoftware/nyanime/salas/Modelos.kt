@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.salas
 
+import com.duwongsoftware.nyanime.idioma.tr
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -38,7 +39,7 @@ data class Medio(
         .put("urlAnime", urlAnime).put("tituloAnime", tituloAnime).put("imagen", imagen)
         .put("urlEpisodio", urlEpisodio).put("numero", numero).put("tituloEpisodio", tituloEpisodio)
 
-    val descripcion get() = "$tituloAnime - Episodio $numero"
+    val descripcion get() = tr("{0} - Episodio {1}", tituloAnime, numero)
 
     companion object {
         fun de(o: JSONObject?): Medio? {

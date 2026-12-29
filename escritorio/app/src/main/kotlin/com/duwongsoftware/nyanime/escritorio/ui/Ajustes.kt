@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -48,20 +49,20 @@ fun PantallaAjustes() {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp)) {
-        Text("Ajustes", fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Ajustes"), fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(20.dp))
 
-        TituloSeccion("Apariencia")
+        TituloSeccion(tr("Apariencia"))
         AjustesTema()
 
         Spacer(Modifier.height(24.dp))
-        TituloSeccion("Extensiones") {
-            TextButton(onClick = { recargar() }) { Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(4.dp)); Text("Recargar") }
+        TituloSeccion(tr("Extensiones")) {
+            TextButton(onClick = { recargar() }) { Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(4.dp)); Text(tr("Recargar")) }
             TextButton(onClick = { runCatching { Desktop.getDesktop().open(Extensiones.carpetaUsuario) } }) {
-                Icon(Icons.Filled.FolderOpen, null); Spacer(Modifier.width(4.dp)); Text("Abrir carpeta")
+                Icon(Icons.Filled.FolderOpen, null); Spacer(Modifier.width(4.dp)); Text(tr("Abrir carpeta"))
             }
             Button(onClick = {
-                val dialogo = FileDialog(null as Frame?, "Elegí una extensión de NyAnime (.jar)", FileDialog.LOAD)
+                val dialogo = FileDialog(null as Frame?, tr("Elegí una extensión de NyAnime (.jar)"), FileDialog.LOAD)
                 dialogo.setFilenameFilter { _, nombre -> nombre.endsWith(".jar", true) }
                 dialogo.isVisible = true
                 val archivo = dialogo.file?.let { File(dialogo.directory, it) }
@@ -69,14 +70,14 @@ fun PantallaAjustes() {
                     Extensiones.agregar(archivo)
                     recargar()
                 }
-            }) { Icon(Icons.Filled.Add, null); Spacer(Modifier.width(4.dp)); Text("Agregar .jar") }
+            }) { Icon(Icons.Filled.Add, null); Spacer(Modifier.width(4.dp)); Text(tr("Agregar .jar")) }
         }
         Text(
-            "Las extensiones que vienen con NyAnime ya están activas. Las que agregues vos no se usan hasta que las marques como confiables: " +
-                "una extensión es código que corre en tu PC, instalá solo las que sepas de dónde vienen.",
+            tr("Las extensiones que vienen con NyAnime ya están activas. Las que agregues vos no se usan hasta que las marques como confiables: ") +
+                tr("una extensión es código que corre en tu PC, instalá solo las que sepas de dónde vienen."),
             color = Colores.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(bottom = 12.dp)
         )
-        if (lista.isEmpty()) Text("No hay extensiones.", color = Colores.textoSuave)
+        if (lista.isEmpty()) Text(tr("No hay extensiones."), color = Colores.textoSuave)
         lista.forEach { ext ->
             FilaExtension(
                 ext,
@@ -89,81 +90,83 @@ fun PantallaAjustes() {
             Spacer(Modifier.height(10.dp))
         }
 
-        Spacer(Modifier.height(24.dp))
-        TituloSeccion("Reproductor")
-        OpcionSiNo("auto_saltar_opening", false, "Saltar los openings automáticamente",
-            "Si está apagado, aparece un botón para saltarlos (o la tecla S). En una sala no se saltan solos.")
-        OpcionSiNo("auto_siguiente", true, "Pasar solo al siguiente episodio",
-            "Cuenta 10 segundos al empezar el ending. También vale para lo que se transmite a la tele.")
-        OpcionSiNo("otra_web", true, "Si una web falla, seguir en otra",
-            "Busca el mismo episodio en tus otras extensiones y sigue en el mismo minuto. Tu historial queda en el anime de siempre.")
-        OpcionSiNo(AceleradorVideo.CLAVE, true, "Usar la placa de video (GPU)",
-            "Alivia al procesador. Si la placa no sirve para un video, se usa el procesador. Los videos AV1 van siempre por procesador. Vale desde el próximo episodio.",
-            alCambiar = { AceleradorVideo.reiniciar() })
-        remember { AceleradorVideo.motivo?.let { "Se apagó sola: $it. Podés volver a prenderla." } ?: AceleradorVideo.nombre?.let { "Última que se usó: $it" } }?.let {
-            Text(it, color = Colores.textoSuave, fontSize = 13.sp)
-        }
-        OpcionSiNo("teclas_multimedia", true, "Usar las teclas multimedia",
-            "Pausa, siguiente y anterior funcionan aunque estés en otro programa. Mientras hay un episodio abierto, esas teclas no controlan la música.")
+        ListasDeOtros(lista) { ext -> lista = Extensiones.instaladas; preguntar = ext }
 
         Spacer(Modifier.height(24.dp))
-        TituloSeccion("Avisos y recomendaciones")
+        TituloSeccion(tr("Reproductor"))
+        OpcionSiNo("auto_saltar_opening", false, tr("Saltar los openings automáticamente"),
+            tr("Si está apagado, aparece un botón para saltarlos (o la tecla S). En una sala no se saltan solos."))
+        OpcionSiNo("auto_siguiente", true, tr("Pasar solo al siguiente episodio"),
+            tr("Cuenta 10 segundos al empezar el ending. También vale para lo que se transmite a la tele."))
+        OpcionSiNo("otra_web", true, tr("Si una web falla, seguir en otra"),
+            tr("Busca el mismo episodio en tus otras extensiones y sigue en el mismo minuto. Tu historial queda en el anime de siempre."))
+        OpcionSiNo(AceleradorVideo.CLAVE, true, tr("Usar la placa de video (GPU)"),
+            tr("Alivia al procesador. Si la placa no sirve para un video, se usa el procesador. Los videos AV1 van siempre por procesador. Vale desde el próximo episodio."),
+            alCambiar = { AceleradorVideo.reiniciar() })
+        remember { AceleradorVideo.motivo?.let { tr("Se apagó sola: {0}. Podés volver a prenderla.", it) } ?: AceleradorVideo.nombre?.let { tr("Última que se usó: {0}", it) } }?.let {
+            Text(it, color = Colores.textoSuave, fontSize = 13.sp)
+        }
+        OpcionSiNo("teclas_multimedia", true, tr("Usar las teclas multimedia"),
+            tr("Pausa, siguiente y anterior funcionan aunque estés en otro programa. Mientras hay un episodio abierto, esas teclas no controlan la música."))
+
+        Spacer(Modifier.height(24.dp))
+        TituloSeccion(tr("Avisos y recomendaciones"))
         AjustesAvisos()
 
         Spacer(Modifier.height(24.dp))
-        TituloSeccion("Descargas")
+        TituloSeccion(tr("Descargas"))
         AjustesDescargas()
 
         Spacer(Modifier.height(24.dp))
-        TituloSeccion("Seguimiento")
+        TituloSeccion(tr("Seguimiento"))
         AjustesCuentas()
 
         Spacer(Modifier.height(24.dp))
-        TituloSeccion("Sincronización con el celular")
+        TituloSeccion(tr("Sincronización con el celular"))
         AjustesSincro()
 
         Spacer(Modifier.height(24.dp))
-        TituloSeccion("Control remoto")
+        TituloSeccion(tr("Control remoto"))
         AjustesControl()
 
         Spacer(Modifier.height(24.dp))
         TituloSeccion("Discord")
-        OpcionSiNo(DiscordEstado.ACTIVO, false, "Mostrar en Discord lo que estoy viendo",
-            "El anime, el episodio y cuánto falta, con la portada. Lo ven tus amigos y la gente de tus servidores. Tiene que estar abierta la app de Discord en esta PC.")
-        OpcionSiNo(DiscordEstado.CON_SALA, false, "Agregar un botón para unirse a mi sala",
-            "Solo en salas en línea. Cualquiera que vea tu perfil puede entrar.")
+        OpcionSiNo(DiscordEstado.ACTIVO, false, tr("Mostrar en Discord lo que estoy viendo"),
+            tr("El anime, el episodio y cuánto falta, con la portada. Lo ven tus amigos y la gente de tus servidores. Tiene que estar abierta la app de Discord en esta PC."))
+        OpcionSiNo(DiscordEstado.CON_SALA, false, tr("Agregar un botón para unirse a mi sala"),
+            tr("Solo en salas en línea. Cualquiera que vea tu perfil puede entrar."))
 
         Spacer(Modifier.height(24.dp))
-        TituloSeccion("Copia de seguridad")
+        TituloSeccion(tr("Copia de seguridad"))
         AjustesRespaldo()
 
         Spacer(Modifier.height(24.dp))
-        TituloSeccion("Acerca de")
-        Text("NyAnime para escritorio ${System.getProperty("nyanime.version") ?: "(desarrollo)"}")
+        TituloSeccion(tr("Acerca de"))
+        Text(tr("NyAnime para escritorio {0}", System.getProperty("nyanime.version") ?: "(desarrollo)"))
         Spacer(Modifier.height(8.dp))
         BuscarActualizaciones()
-        OpcionSiNo("buscar_actualizaciones", true, "Avisarme cuando haya una versión nueva", "Se fija en GitHub una vez por día, al abrir la app.")
-        OpcionSiNo("extensiones_solas", false, "Actualizar las extensiones solas",
-            "Las que vienen con NyAnime, cuando una web cambia y sale la versión arreglada. Si está apagado, te aviso y elegís vos.")
+        OpcionSiNo("buscar_actualizaciones", true, tr("Avisarme cuando haya una versión nueva"), tr("Se fija en GitHub una vez por día, al abrir la app."))
+        OpcionSiNo("extensiones_solas", false, tr("Actualizar las extensiones solas"),
+            tr("Las que vienen con NyAnime, cuando una web cambia y sale la versión arreglada. Si está apagado, te aviso y elegís vos."))
         Spacer(Modifier.height(8.dp))
         BotonReporte()
-        Text("Datos guardados en: ${Datos.carpeta.absolutePath}", color = Colores.textoSuave, fontSize = 13.sp)
+        Text(tr("Datos guardados en: {0}", Datos.carpeta.absolutePath), color = Colores.textoSuave, fontSize = 13.sp)
         Row {
-            TextButton(onClick = { runCatching { Desktop.getDesktop().open(Datos.carpeta) } }) { Text("Abrir carpeta de datos") }
-            TextButton(onClick = { runCatching { Desktop.getDesktop().open(Datos.archivo("nyanime.log")) } }) { Text("Ver registro") }
+            TextButton(onClick = { runCatching { Desktop.getDesktop().open(Datos.carpeta) } }) { Text(tr("Abrir carpeta de datos")) }
+            TextButton(onClick = { runCatching { Desktop.getDesktop().open(Datos.archivo("nyanime.log")) } }) { Text(tr("Ver registro")) }
         }
     }
 
     preguntar?.let { ext ->
         AlertDialog(
             onDismissRequest = { preguntar = null },
-            title = { Text("¿Confiar en ${ext.nombre}?") },
+            title = { Text(tr("¿Confiar en {0}?", ext.nombre)) },
             text = {
-                Text("Esta extensión va a poder correr código en tu PC con los mismos permisos que NyAnime.\n\n" +
-                    "Archivo: ${ext.archivo.name}\nHuella: ${ext.huella.take(16)}…")
+                Text(tr("Esta extensión va a poder correr código en tu PC con los mismos permisos que NyAnime.\n\n") +
+                    tr("Archivo: {0}\nHuella: {1}…", ext.archivo.name, ext.huella.take(16)))
             },
-            confirmButton = { Button(onClick = { Extensiones.confiar(ext); preguntar = null; recargar() }) { Text("Confiar") } },
-            dismissButton = { TextButton(onClick = { preguntar = null }) { Text("Cancelar") } }
+            confirmButton = { Button(onClick = { Extensiones.confiar(ext); preguntar = null; recargar() }) { Text(tr("Confiar")) } },
+            dismissButton = { TextButton(onClick = { preguntar = null }) { Text(tr("Cancelar")) } }
         )
     }
 }
@@ -204,23 +207,24 @@ private fun FilaExtension(
                 Text("v${ext.version}", color = Colores.textoSuave, fontSize = 13.sp)
                 if (esPrincipal) {
                     Spacer(Modifier.width(8.dp))
-                    Text("Principal", color = Colores.naranja, fontSize = 12.sp)
+                    Text(tr("Principal"), color = Colores.naranja, fontSize = 12.sp)
                 }
             }
             val estado = when {
-                ext.error != null -> "Error: ${ext.error}"
-                !ext.confiable -> "Sin activar (no es de confianza todavía)"
-                else -> (if (ext.actualizada) "Actualizada por NyAnime" else if (ext.incluida) "Incluida con la app" else "Agregada por vos") +
-                    " · " + ext.fuentes.joinToString { it.dominio }
+                ext.error != null -> tr("Error: {0}", ext.error)
+                !ext.confiable -> tr("Sin activar (no es de confianza todavía)")
+                else -> (if (ext.actualizada) tr("Actualizada por NyAnime") else if (ext.incluida) tr("Incluida con la app") else tr("Agregada por vos")) +
+                    " · " + ext.fuentes.joinToString { it.dominio } +
+                    ext.fuentes.map { com.duwongsoftware.nyanime.extensiones.ListasExtensiones.idioma(it.idioma) }.distinct().filter { it.isNotBlank() }.joinToString("") { " · $it" }
             }
             Text(estado, color = if (ext.error != null) Colores.rojo else Colores.textoSuave, fontSize = 13.sp)
         }
         if (ext.cargada) ProbarWeb(ext.fuentes)
-        if (ext.cargada && !esPrincipal) TextButton(onClick = alHacerPrincipal) { Text("Usar como principal") }
+        if (ext.cargada && !esPrincipal) TextButton(onClick = alHacerPrincipal) { Text(tr("Usar como principal")) }
         if (!ext.incluida) {
-            if (ext.confiable) TextButton(onClick = alDesconfiar) { Text("Desactivar") }
-            else Button(onClick = alConfiar) { Text("Confiar") }
-            IconButton(onClick = alQuitar) { Icon(Icons.Filled.Delete, "Quitar", tint = Colores.textoSuave) }
+            if (ext.confiable) TextButton(onClick = alDesconfiar) { Text(tr("Desactivar")) }
+            else Button(onClick = alConfiar) { Text(tr("Confiar")) }
+            IconButton(onClick = alQuitar) { Icon(Icons.Filled.Delete, tr("Quitar"), tint = Colores.textoSuave) }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import com.duwongsoftware.nyanime.api.EpisodioFuente
 import com.duwongsoftware.nyanime.escritorio.transmision.FlujoHls
@@ -61,7 +62,7 @@ object Descargas {
     private const val ESPACIO_MINIMO = 300L * 1024 * 1024
 
     private class Cancelada : Exception()
-    private class SinEspacio : IOException("No queda espacio en el disco")
+    private class SinEspacio : IOException(tr("No queda espacio en el disco"))
 
     private val _lista by lazy { MutableStateFlow(leer()) }
     val lista: StateFlow<List<Descarga>> get() = _lista
@@ -80,7 +81,7 @@ object Descargas {
     internal fun limpiar(nombre: String): String {
         val n = nombre.replace(Regex("[<>:\"/\\\\|?*\\x00-\\x1f]"), " ").replace(Regex("\\s+"), " ").trim().take(80).trimEnd('.', ' ')
         return when {
-            n.isEmpty() -> "Anime"
+            n.isEmpty() -> tr("Anime")
             Regex("(?i)(con|prn|aux|nul|com\\d|lpt\\d)(\\..*)?").matches(n) -> "_$n"
             else -> n
         }
@@ -154,7 +155,7 @@ object Descargas {
     fun videoDe(urlEpisodio: String): VideoExtraido? {
         val d = _lista.value.firstOrNull { it.id == urlEpisodio && it.estado == EstadoDescarga.LISTA } ?: return null
         val f = File(d.archivo).takeIf { it.exists() } ?: return null
-        return VideoExtraido(linkDe(f), emptyMap(), "Descargado", CLAVE, esHls = false)
+        return VideoExtraido(linkDe(f), emptyMap(), tr("Descargado"), CLAVE, esHls = false)
     }
 
     /** file:///C:/... con los espacios y acentos codificados, como lo piden VLC y URI. */
@@ -183,7 +184,7 @@ object Descargas {
                     Log.i(TAG, "Cancelada: ${d.tituloAnime} ${d.numero}")
                 } catch (e: Throwable) {
                     Log.w(TAG, "Falló ${d.tituloAnime} ${d.numero}: ${e.message}")
-                    cambiar(d.id) { it.copy(estado = EstadoDescarga.ERROR, progreso = 0f, detalle = e.message ?: "Error desconocido") }
+                    cambiar(d.id) { it.copy(estado = EstadoDescarga.ERROR, progreso = 0f, detalle = e.message ?: tr("Error desconocido")) }
                 }
             }
         }
@@ -192,17 +193,17 @@ object Descargas {
     private fun revisarCancelada(d: Descarga) { if (d.id in canceladas) throw Cancelada() }
 
     private fun bajar(d: Descarga) {
-        val fuente = Fuentes.porId(d.fuenteId) ?: throw IOException("Falta la extensión de esta web")
+        val fuente = Fuentes.porId(d.fuenteId) ?: throw IOException(tr("Falta la extensión de esta web"))
         val destino = File(carpeta, limpiar(d.tituloAnime))
-        if (!destino.isDirectory && !destino.mkdirs()) throw IOException("No se pudo crear la carpeta $destino")
+        if (!destino.isDirectory && !destino.mkdirs()) throw IOException(tr("No se pudo crear la carpeta {0}", destino))
         val saltear = mutableSetOf(CLAVE)
-        var motivo = "Ningún servidor tiene este episodio"
+        var motivo = tr("Ningún servidor tiene este episodio")
         var intentos = 0
         while (intentos < 8) {
             revisarCancelada(d)
-            cambiar(d.id) { it.copy(estado = EstadoDescarga.BUSCANDO, progreso = -1f, detalle = "Buscando el video…") }
+            cambiar(d.id) { it.copy(estado = EstadoDescarga.BUSCANDO, progreso = -1f, detalle = tr("Buscando el video…")) }
             val v = ResolverEpisodio.resolver(fuente, d.urlEpisodio, saltear) { nombre ->
-                cambiar(d.id, guardar = false) { it.copy(detalle = "Probando $nombre…") }
+                cambiar(d.id, guardar = false) { it.copy(detalle = tr("Probando {0}…", nombre)) }
             }
             if (v == null) {
                 if (esperarInternet(d)) continue
@@ -211,9 +212,9 @@ object Descargas {
             val parcial = File(destino, limpiar("Episodio ${numeroLindo(d.numero)}") + ".parcial")
             try {
                 val (extension, duracion) = bajarVideo(d, v, parcial)
-                if (parcial.length() < 1_000_000) throw IOException("el video llegó vacío")
+                if (parcial.length() < 1_000_000) throw IOException(tr("el video llegó vacío"))
                 val final = nombreLibre(destino, "Episodio ${numeroLindo(d.numero)}", extension, d)
-                if (!parcial.renameTo(final)) throw IOException("no se pudo guardar $final")
+                if (!parcial.renameTo(final)) throw IOException(tr("no se pudo guardar {0}", final))
                 if (d.id in canceladas) { final.delete(); throw Cancelada() }
                 cambiar(d.id) { it.copy(estado = EstadoDescarga.LISTA, progreso = 1f, detalle = "", archivo = final.absolutePath, bytes = final.length(), duracionMs = duracion) }
                 Log.i(TAG, "Descargado: ${final.name} (${final.length() / 1_000_000} MB) de ${v.servidor}")
@@ -224,7 +225,7 @@ object Descargas {
                 Log.w(TAG, "${v.servidor} no sirvió: ${e.message}")
                 if (esperarInternet(d)) continue // se cortó la conexión: no es culpa del servidor
                 saltear += v.clave
-                motivo = "No se pudo bajar: ${e.message}"
+                motivo = tr("No se pudo bajar: {0}", e.message)
                 intentos++
             } catch (e: Cancelada) {
                 parcial.delete()
@@ -244,13 +245,13 @@ object Descargas {
             if (!f.exists()) return f
             if (f.absolutePath !in ocupados && f.delete()) return f
         }
-        throw IOException("ya hay demasiados archivos con ese nombre")
+        throw IOException(tr("ya hay demasiados archivos con ese nombre"))
     }
 
     /** Si no hay conexión, espera a que vuelva y devuelve true. Si había conexión, devuelve false enseguida. */
     private fun esperarInternet(d: Descarga): Boolean {
         if (hayInternet()) return false
-        cambiar(d.id, guardar = false) { it.copy(estado = EstadoDescarga.BUSCANDO, progreso = -1f, detalle = "Sin conexión: sigue sola cuando vuelva") }
+        cambiar(d.id, guardar = false) { it.copy(estado = EstadoDescarga.BUSCANDO, progreso = -1f, detalle = tr("Sin conexión: sigue sola cuando vuelva")) }
         while (!hayInternet()) {
             repeat(10) { revisarCancelada(d); Thread.sleep(1000) }
         }
@@ -270,7 +271,7 @@ object Descargas {
 
     private fun bajarHls(d: Descarga, v: VideoExtraido, destino: File): Pair<String, Long> {
         val flujo = FlujoHls.preparar(v.url, v.encabezados)
-        if (flujo.audioAparte) throw IOException("${v.servidor} manda el audio por separado")
+        if (flujo.audioAparte) throw IOException(tr("{0} manda el audio por separado", v.servidor))
         val total = flujo.segmentos.size
         val pool = Executors.newFixedThreadPool(PARTES_A_LA_VEZ) { Thread(it, "descarga-parte").apply { isDaemon = true } }
         try {
@@ -322,7 +323,7 @@ object Descargas {
                             val inicio = String(entrada.readNBytes(7), Charsets.ISO_8859_1)
                             entrada.reset()
                             if (inicio == "#EXTM3U") return null
-                            if (inicio.trimStart().startsWith("<")) throw IOException("el servidor mandó una página en vez del video")
+                            if (inicio.trimStart().startsWith("<")) throw IOException(tr("el servidor mandó una página en vez del video"))
                         }
                         FileOutputStream(destino, bajado > 0).use { salida ->
                             val buffer = ByteArray(1 shl 16)
@@ -339,7 +340,7 @@ object Descargas {
                 } finally {
                     con.disconnect()
                 }
-                if (total > 0 && bajado < total) throw IOException("se cortó la conexión")
+                if (total > 0 && bajado < total) throw IOException(tr("se cortó la conexión"))
                 val ext = v.url.substringBefore('?').substringAfterLast('.', "").lowercase().takeIf { it in setOf("mkv", "webm") } ?: "mp4"
                 return ext to 0L
             } catch (e: IOException) {
@@ -358,7 +359,7 @@ object Descargas {
                 Thread.sleep(1500L * i)
             }
         }
-        throw ultimo ?: IOException("error de red")
+        throw ultimo ?: IOException(tr("error de red"))
     }
 
     private fun revisarEspacio(f: File) {

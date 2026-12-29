@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.transmision
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Base64
 import android.util.Log
 import com.duwongsoftware.nyanime.escritorio.nucleo.Descargas
@@ -88,7 +89,7 @@ object ServidorTransmision {
                 Log.w(TAG, "No se pudo abrir el puerto $puerto: ${e.message}")
             }
         }
-        throw IllegalStateException("No se pudo iniciar el servidor de transmisión")
+        throw IllegalStateException(tr("No se pudo iniciar el servidor de transmisión"))
     }
 
     @Synchronized
@@ -109,11 +110,11 @@ object ServidorTransmision {
      */
     fun preparar(video: String, encabezados: Map<String, String>, esHls: Boolean, convertirSiempre: Boolean = false): Enlace {
         iniciar()
-        val base = base() ?: throw IllegalStateException("La PC no está conectada a una red local")
+        val base = base() ?: throw IllegalStateException(tr("La PC no está conectada a una red local"))
         val local = video.startsWith("content://") || video.startsWith("file://") || video.startsWith("/")
         if (!local && (esHls || video.contains("m3u8", true))) {
             val flujo = try { FlujoHls.preparar(video, encabezados) } catch (e: Exception) {
-                throw IllegalStateException("No se pudo leer el video: ${e.message}. Probá con otro servidor.")
+                throw IllegalStateException(tr("No se pudo leer el video: {0}. Probá con otro servidor.", e.message))
             }
             val token = UUID.randomUUID().toString().take(8)
             flujos[token] = flujo
@@ -140,7 +141,7 @@ object ServidorTransmision {
         val local = video.startsWith("content://") || video.startsWith("file://") || video.startsWith("/")
         if (!local && (esHls || video.contains("m3u8", true))) {
             val flujo = try { FlujoHls.preparar(video, encabezados) } catch (e: Exception) {
-                throw IllegalStateException("No se pudo leer el video: ${e.message}. Probá con otro servidor.")
+                throw IllegalStateException(tr("No se pudo leer el video: {0}. Probá con otro servidor.", e.message))
             }
             if (convertirSiempre || flujo.necesitaConvertir) {
                 val token = UUID.randomUUID().toString().take(8)
@@ -173,9 +174,9 @@ object ServidorTransmision {
 
     /** El video lo convierte VLC (H.264 + AAC en .ts), para teles que no conocen el formato original. */
     private fun prepararConversion(token: String, video: String, encabezados: Map<String, String>, esHls: Boolean, flujo: FlujoHls?): Enlace {
-        val base = base() ?: throw IllegalStateException("La PC no está conectada a una red local")
+        val base = base() ?: throw IllegalStateException(tr("La PC no está conectada a una red local"))
         if (!com.duwongsoftware.nyanime.escritorio.nucleo.VideoVlc.disponible) {
-            throw IllegalStateException("No se pudo cargar el motor de VLC, que hace falta para convertir el video")
+            throw IllegalStateException(tr("No se pudo cargar el motor de VLC, que hace falta para convertir el video"))
         }
         val local = com.duwongsoftware.nyanime.escritorio.nucleo.ProxyVideo.registrar(
             com.duwongsoftware.nyanime.escritorio.nucleo.VideoExtraido(video, encabezados, "TV", "tv", esHls)
@@ -199,10 +200,10 @@ object ServidorTransmision {
             val codigo = con.responseCode
             if (codigo >= 400) {
                 val detalle = con.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty().take(120)
-                throw IllegalStateException("El servidor del video no dejó bajarlo ($detalle). Probá con otro servidor.")
+                throw IllegalStateException(tr("El servidor del video no dejó bajarlo ({0}). Probá con otro servidor.", detalle))
             }
             val leido = con.inputStream.use { val b = ByteArray(2048); it.read(b) }
-            if (leido <= 0) throw IllegalStateException("El video llegó vacío. Probá con otro servidor.")
+            if (leido <= 0) throw IllegalStateException(tr("El video llegó vacío. Probá con otro servidor."))
         } finally {
             con.disconnect()
         }
@@ -214,7 +215,7 @@ object ServidorTransmision {
      */
     fun urlPara(video: String, encabezados: Map<String, String>, esHls: Boolean): String {
         iniciar()
-        val base = base() ?: throw IllegalStateException("La PC no está conectada a una red local")
+        val base = base() ?: throw IllegalStateException(tr("La PC no está conectada a una red local"))
         if (video.startsWith("content://") || video.startsWith("file://") || video.startsWith("/")) {
             val token = UUID.randomUUID().toString().take(8)
             locales[token] = video
@@ -329,7 +330,7 @@ object ServidorTransmision {
     }
 
     private fun noEncontrado() =
-        NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.NOT_FOUND, NanoHTTPD.MIME_PLAINTEXT, "No encontrado")
+        NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.NOT_FOUND, NanoHTTPD.MIME_PLAINTEXT, tr("No encontrado"))
 
     /** Pide [destino] al servidor real con los encabezados correctos y se lo pasa a la TV. */
     private fun reenviar(session: NanoHTTPD.IHTTPSession, token: String, destino: String, encabezados: Map<String, String>, nombre: String = ""): NanoHTTPD.Response {

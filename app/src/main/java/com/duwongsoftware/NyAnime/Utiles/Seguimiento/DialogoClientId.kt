@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles.Seguimiento
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
@@ -21,10 +22,10 @@ object DialogoClientId {
     private val estilo = R.style.CustomAlertDialogStyle
 
     private fun pasos(r: Rastreador) =
-        "1. Entrá a ${r.paginaClientId} con tu cuenta\n" +
-        "2. Creá una app: nombre NyAnime" + (if (r == MyAnimeList) ", tipo android" else "") + "\n" +
+        tr("1. Entrá a {0} con tu cuenta\n", r.paginaClientId) +
+        tr("2. Creá una app: nombre NyAnime") + (if (r == MyAnimeList) tr(", tipo android") else "") + "\n" +
         "3. Redirect URL: ${r.redireccion}\n" +
-        "4. Copiá el " + (if (r == AniList) "ID (número)" else "Client ID") + " y pegalo acá"
+        tr("4. Copiá el ") + (if (r == AniList) tr("ID (número)") else "Client ID") + tr(" y pegalo acá")
 
     private fun texto(actividad: AppCompatActivity, contenido: String, tamano: Float = 14f) = TextView(actividad).apply {
         text = contenido
@@ -58,29 +59,29 @@ object DialogoClientId {
         if (ClavesSeguimiento.bienvenidaVista(actividad)) return
         val caja = contenedor(actividad)
         caja.addView(texto(actividad,
-            "NyAnime puede anotar solo en tu lista de AniList o MyAnimeList los episodios que ves. " +
-            "Para eso cada servicio necesita un Client ID (gratis, se crea una sola vez).\n\n" +
-            "Es opcional: podés omitirlo y cargarlo cuando quieras en Ajustes → Seguimiento.\n"))
+            tr("NyAnime puede anotar solo en tu lista de AniList o MyAnimeList los episodios que ves. ") +
+            tr("Para eso cada servicio necesita un Client ID (gratis, se crea una sola vez).\n\n") +
+            tr("Es opcional: podés omitirlo y cargarlo cuando quieras en Ajustes → Seguimiento.\n")))
         caja.addView(texto(actividad, "AniList", 16f))
-        caja.addView(texto(actividad, "Ya viene uno cargado: dejalo vacío para usarlo, o poné el tuyo.\n" + pasos(AniList), 12f))
-        val campoAniList = campo(actividad, ClavesSeguimiento.propio(actividad, AniList.id), "Por defecto: ${ClavesSeguimiento.ANILIST_POR_DEFECTO}")
+        caja.addView(texto(actividad, tr("Ya viene uno cargado: dejalo vacío para usarlo, o poné el tuyo.\n") + pasos(AniList), 12f))
+        val campoAniList = campo(actividad, ClavesSeguimiento.propio(actividad, AniList.id), tr("Por defecto: {0}", ClavesSeguimiento.ANILIST_POR_DEFECTO))
         caja.addView(campoAniList)
         caja.addView(texto(actividad, "\nMyAnimeList", 16f))
         caja.addView(texto(actividad, pasos(MyAnimeList), 12f))
-        val campoMal = campo(actividad, ClavesSeguimiento.propio(actividad, MyAnimeList.id), "Client ID de MyAnimeList")
+        val campoMal = campo(actividad, ClavesSeguimiento.propio(actividad, MyAnimeList.id), tr("Client ID de MyAnimeList"))
         caja.addView(campoMal)
 
         AlertDialog.Builder(actividad, estilo)
-            .setTitle("Seguimiento de episodios")
+            .setTitle(tr("Seguimiento de episodios"))
             .setView(android.widget.ScrollView(actividad).apply { addView(caja) })
             .setCancelable(false)
-            .setPositiveButton("Guardar") { _, _ ->
+            .setPositiveButton(tr("Guardar")) { _, _ ->
                 guardar(actividad, AniList, campoAniList.text.toString())
                 guardar(actividad, MyAnimeList, campoMal.text.toString())
                 ClavesSeguimiento.marcarBienvenidaVista(actividad)
-                Toast.makeText(actividad, "Listo. Conectá tus cuentas en Ajustes → Seguimiento.", Toast.LENGTH_LONG).show()
+                Toast.makeText(actividad, tr("Listo. Conectá tus cuentas en Ajustes → Seguimiento."), Toast.LENGTH_LONG).show()
             }
-            .setNegativeButton("Omitir") { _, _ -> ClavesSeguimiento.marcarBienvenidaVista(actividad) }
+            .setNegativeButton(tr("Omitir")) { _, _ -> ClavesSeguimiento.marcarBienvenidaVista(actividad) }
             .show()
     }
 
@@ -88,22 +89,22 @@ object DialogoClientId {
     fun pedir(actividad: AppCompatActivity, r: Rastreador, alGuardar: () -> Unit = {}) {
         val caja = contenedor(actividad)
         caja.addView(texto(actividad, pasos(r) +
-            (if (r == AniList) "\n\nDejalo vacío para usar el que viene con NyAnime." else "") + "\n"))
-        val pista = if (r == AniList) "Por defecto: ${ClavesSeguimiento.ANILIST_POR_DEFECTO}" else "Client ID"
+            (if (r == AniList) tr("\n\nDejalo vacío para usar el que viene con NyAnime.") else "") + "\n"))
+        val pista = if (r == AniList) tr("Por defecto: {0}", ClavesSeguimiento.ANILIST_POR_DEFECTO) else "Client ID"
         val entrada = campo(actividad, ClavesSeguimiento.propio(actividad, r.id), pista)
         caja.addView(entrada)
         AlertDialog.Builder(actividad, estilo)
-            .setTitle("Client ID de ${r.nombre}")
+            .setTitle(tr("Client ID de {0}", r.nombre))
             .setView(caja)
-            .setPositiveButton("Guardar") { _, _ ->
+            .setPositiveButton(tr("Guardar")) { _, _ ->
                 guardar(actividad, r, entrada.text.toString())
                 ClavesSeguimiento.marcarBienvenidaVista(actividad)
                 alGuardar()
             }
-            .setNeutralButton("Abrir la página") { _, _ ->
+            .setNeutralButton(tr("Abrir la página")) { _, _ ->
                 try { actividad.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.paginaClientId))) } catch (e: Exception) { }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr("Cancelar"), null)
             .show()
     }
 }

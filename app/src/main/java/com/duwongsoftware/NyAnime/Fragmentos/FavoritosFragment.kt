@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Fragmentos
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import android.os.Bundle
 import androidx.fragment.app.Fragment
@@ -40,27 +41,27 @@ class FavoritosFragment : Fragment() {
         TabLayoutMediator(tab_layout, tabs_viewpager) { tab, position ->
             when (position) {
                 0 -> {
-                    tab.text = "Favoritos"
+                    tab.text = tr("Favoritos")
                     tab.setIcon(R.drawable.favorite_icon)
                     tab.icon!!.setTint(resources.getColor(R.color.color_text_primary))
                 }
                 1 -> {
-                    tab.text = "Listas"
+                    tab.text = tr("Listas")
                     tab.setIcon(R.drawable.ic_listas)
                     tab.icon?.setTint(resources.getColor(R.color.color_text_primary))
                 }
                 2 -> {
-                    tab.text = "Animes Ya Vistos"
+                    tab.text = tr("Animes Ya Vistos")
                     tab.setIcon(R.drawable.novisto)
                     tab.icon!!.setTint(resources.getColor(R.color.color_text_primary))
                 }
                 3 -> {
-                    tab.text = "Visto Recientemente"
+                    tab.text = tr("Visto Recientemente")
                     tab.setIcon(R.drawable.historia_icon)
                     tab.icon!!.setTint(resources.getColor(R.color.color_text_primary))
                 }
                 4 -> {
-                    tab.text = "Descargas"
+                    tab.text = tr("Descargas")
                     tab.setIcon(R.drawable.ic_descargas)
                     tab.icon?.setTint(resources.getColor(R.color.color_text_primary))
                 }

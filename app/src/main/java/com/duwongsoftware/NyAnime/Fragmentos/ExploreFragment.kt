@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Fragmentos
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import android.app.Activity
 import android.app.AlertDialog
@@ -39,6 +40,9 @@ import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -82,6 +86,7 @@ class ExploreFragment : Fragment() {
     private var totalServidor = -1
     private var busquedaEnVivo: Job? = null
     private var cargaActual: Job? = null
+    private var otrasWebs: Job? = null        // búsqueda en las demás webs cuando en la principal no está
     // Resultados de jkanime con año/temporada, para no pedirlos otra vez al cambiar el texto
     private val cacheServidor = HashMap<String, List<IndiceAnimes.Anime>>()
 
@@ -123,7 +128,7 @@ class ExploreFragment : Fragment() {
                 busquedaEnVivo?.cancel()
                 val texto = p0?.trim().orEmpty()
                 if (texto.isEmpty()) {
-                    Toast.makeText(context, "Coloca un caracter valido para la busqueda", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr("Coloca un caracter valido para la busqueda"), Toast.LENGTH_SHORT).show()
                 } else {
                     hideKeyboard()
                     buscarTexto(texto)
@@ -230,6 +235,7 @@ class ExploreFragment : Fragment() {
     // ----------------------------------------------------------------------
     private fun cargar() {
         cargaActual?.cancel()
+        otrasWebs?.cancel()
         val busqueda = BusquedaGeneral
         val pagina = Pagina
         val f = filtros
@@ -246,7 +252,7 @@ class ExploreFragment : Fragment() {
             return
         }
 
-        PaginaActualExplorar.text = "Cargando..."
+        PaginaActualExplorar.text = tr("Cargando...")
         BotonSiguienteExplorar.isInvisible = true
         BotonAnteriorExplorar.isInvisible = true
 
@@ -275,14 +281,14 @@ class ExploreFragment : Fragment() {
                                     Tipo = r.tipo; Link = r.urlAnime
                                 }
                             })
-                            if (recientes.isEmpty()) aviso("Escribí el nombre de un anime para buscarlo")
+                            if (recientes.isEmpty()) aviso(tr("Escribí el nombre de un anime para buscarlo"))
                             return@launch
                         }
                         UltimaPagina = ultima
                         totalServidor = if (ultima == 1) lista.size else -1
                         resultadosLocales = emptyList()
                         mostrar(lista.map { aAgregado(it) })
-                        if (lista.isEmpty()) aviso("No se encontraron animes con esos filtros")
+                        if (lista.isEmpty()) aviso(tr("No se encontraron animes con esos filtros"))
                     }
                     // 3) Texto + año/temporada (o géneros todavía sin descargar): páginas filtradas de jkanime
                     indice.listo -> {
@@ -299,7 +305,7 @@ class ExploreFragment : Fragment() {
                         totalServidor = -1
                         resultadosLocales = emptyList()
                         mostrar(lista)
-                        if (lista.isEmpty()) aviso("No se encontraron animes")
+                        if (lista.isEmpty() && !buscarEnOtrasWebs(busqueda)) aviso(tr("No se encontraron animes"))
                     }
                 }
             } catch (e: CancellationException) {
@@ -308,9 +314,9 @@ class ExploreFragment : Fragment() {
                 Log.e("EXPLORAR", "Error cargando animes", e)
                 if (!isAdded) return@launch
                 val limitado = e is HttpStatusException && e.statusCode == 429
-                PaginaActualExplorar.text = if (limitado) "Esperá un momento" else "Sin conexión"
-                aviso(if (limitado) "La web está limitando los pedidos. Probá de nuevo en un minuto."
-                      else "No se pudo cargar. Revisá tu conexión e intentá de nuevo.", largo = true)
+                PaginaActualExplorar.text = if (limitado) tr("Esperá un momento") else tr("Sin conexión")
+                aviso(if (limitado) tr("La web está limitando los pedidos. Probá de nuevo en un minuto.")
+                      else tr("No se pudo cargar. Revisá tu conexión e intentá de nuevo."), largo = true)
             }
         }
     }
@@ -323,7 +329,42 @@ class ExploreFragment : Fragment() {
         val desde = ((Pagina - 1) * POR_PAGINA).coerceAtMost(lista.size)
         val pag = lista.subList(desde, (desde + POR_PAGINA).coerceAtMost(lista.size))
         mostrar(pag.map { aAgregado(it) })
-        if (lista.isEmpty()) aviso("No hay animes que coincidan con \"$busqueda\"")
+        if (lista.isEmpty() && !buscarEnOtrasWebs(busqueda)) aviso(tr("No hay animes que coincidan con \"{0}\"", busqueda))
+    }
+
+    /**
+     * No está en la web principal: se busca en las otras con extensión y se muestra dónde está.
+     * Devuelve false si no hay dónde buscar (o si hay filtros puestos: ahí puede estar, pero no con esos filtros).
+     */
+    private fun buscarEnOtrasWebs(texto: String): Boolean {
+        val principal = Fuentes.principal() ?: return false
+        val otras = Fuentes.todas.filter { it.id != principal.id }
+        val conFiltros = if (modoWeb()) filtrosWeb.isNotEmpty() else filtros.activos() > 0
+        if (otras.isEmpty() || conFiltros || texto.length < 3 || view == null) return false
+        otrasWebs?.cancel()
+        otrasWebs = viewLifecycleOwner.lifecycleScope.launch {
+            PaginaActualExplorar.text = tr("No está en {0}. Buscando en otras webs…", principal.nombre)
+            val porWeb = coroutineScope {
+                otras.map { f -> async(Dispatchers.IO) {
+                    f to try { f.buscar(texto) } catch (e: Throwable) {
+                        Log.w("EXPLORAR", "No se pudo buscar en ${f.nombre}: ${e.message}")
+                        emptyList<ResultadoBusqueda>()
+                    }
+                } }.awaitAll()
+            }.filter { it.second.isNotEmpty() }
+            if (!isAdded || BusquedaGeneral != texto) return@launch
+            if (porWeb.isEmpty()) {
+                PaginaActualExplorar.text = tr("Sin resultados")
+                aviso(tr("No está en ninguna de tus webs"))
+                return@launch
+            }
+            UltimaPagina = 1
+            Pagina = 1
+            mostrar(porWeb.flatMap { (f, l) -> l.take(12).map { r -> aAgregadoDe(r).apply { Estado = "En ${f.nombre}" } } })
+            PaginaActualExplorar.text = "En ${porWeb.joinToString(", ") { it.first.nombre }}"
+            aviso(tr("No está en {0}, pero sí en {1}", principal.nombre, porWeb.joinToString(tr(" y en ")) { it.first.nombre }), largo = true)
+        }
+        return true
     }
 
     private fun aviso(texto: String, largo: Boolean = false) {
@@ -340,12 +381,12 @@ class ExploreFragment : Fragment() {
     }
 
     private fun actualizarTextoPagina() {
-        val base = "Página $Pagina de $UltimaPagina"
-        fun conTotal(n: Int) = "$base · $n resultado${if (n == 1) "" else "s"}"
+        val base = tr("Página {0} de {1}", Pagina, UltimaPagina)
+        fun conTotal(n: Int) = tr("{0} · {1} resultado{2}", base, n, if (n == 1) "" else "s")
         PaginaActualExplorar.text = when {
             modoWeb() -> base
             BusquedaGeneral.length > 1 && !indice.listo ->
-                if (indice.error) "Búsqueda básica" else "Preparando búsqueda completa ${indice.progreso}%"
+                if (indice.error) tr("Búsqueda básica") else tr("Preparando búsqueda completa {0}%", indice.progreso)
             BusquedaGeneral.isNotEmpty() && indice.listo -> conTotal(resultadosLocales.size)
             totalServidor >= 0 -> conTotal(totalServidor)
             else -> base
@@ -369,7 +410,7 @@ class ExploreFragment : Fragment() {
             ultima = u
             val pagActual = p
             withContext(Dispatchers.Main) {
-                if (isAdded) PaginaActualExplorar.text = "Buscando… $pagActual de ${minOf(ultima, MAX_PAGINAS_SERVIDOR)}"
+                if (isAdded) PaginaActualExplorar.text = tr("Buscando… {0} de {1}", pagActual, minOf(ultima, MAX_PAGINAS_SERVIDOR))
             }
             p++
             if (p <= ultima && p <= MAX_PAGINAS_SERVIDOR) delay(1200)
@@ -418,9 +459,9 @@ class ExploreFragment : Fragment() {
     }
 
     private fun estadoLegible(estado: String): String = when {
-        estado.contains("Concluido", ignoreCase = true) -> "Finalizado"
-        estado.contains("emision", ignoreCase = true) -> "En emisión"
-        estado.contains("Por estrenar", ignoreCase = true) -> "Por estrenar"
+        estado.contains("Concluido", ignoreCase = true) -> tr("Finalizado")
+        estado.contains("emision", ignoreCase = true) -> tr("En emisión")
+        estado.contains("Por estrenar", ignoreCase = true) -> tr("Por estrenar")
         else -> estado
     }
 
@@ -440,7 +481,7 @@ class ExploreFragment : Fragment() {
     private fun actualizarBotonFiltros() {
         if (modoWeb()) { actualizarBotonFiltrosWeb(); return }
         val activos = filtros.activos()
-        Filtros.text = if (activos == 0) "Filtros" else "Filtros ($activos)"
+        Filtros.text = if (activos == 0) tr("Filtros") else tr("Filtros ({0})", activos)
 
         // Chips con los filtros puestos; la X saca ese filtro
         val grupo = ChipsActivos ?: return
@@ -484,15 +525,15 @@ class ExploreFragment : Fragment() {
         fun actualizarConteo() {
             botonAplicar.text = if (BusquedaGeneral.isNotEmpty() && indice.listo && sePuedeLocal(borrador)) {
                 val n = IndiceAnimes.buscar(indice.animes, BusquedaGeneral, borrador).size
-                if (n == 0) "Sin resultados" else "Ver $n resultado${if (n == 1) "" else "s"}"
-            } else "Ver resultados"
+                if (n == 0) tr("Sin resultados") else tr("Ver {0} resultado{1}", n, if (n == 1) "" else "s")
+            } else tr("Ver resultados")
         }
 
         val generos = IndiceGeneros.estado.value
         if (BusquedaGeneral.isNotEmpty() && !generos.completo) {
             aviso.isVisible = true
-            aviso.text = "Preparando los géneros para combinarlos al instante con tu búsqueda " +
-                "(${generos.progreso}%, solo con Wi-Fi). Mientras tanto se buscan en las páginas de jkanime."
+            aviso.text = tr("Preparando los géneros para combinarlos al instante con tu búsqueda ") +
+                tr("({0}%, solo con Wi-Fi). Mientras tanto se buscan en las páginas de jkanime.", generos.progreso)
         }
 
         /** Una sección: título + chips de opción única. */
@@ -546,14 +587,14 @@ class ExploreFragment : Fragment() {
         fun armar() {
             contenedor.removeAllViews()
             val f = borrador
-            seccion("Ordenar por", Catalogo.ORDENES, f.orden) { borrador.copy(orden = it.ifEmpty { "recientes" }) }
-            seccion("Tipo", Catalogo.TIPOS, f.tipo) { borrador.copy(tipo = it) }
-            seccion("Estado", Catalogo.ESTADOS, f.estado) { borrador.copy(estado = it) }
-            seccion("Género", Catalogo.GENEROS.filter { it.first !in aparte }, f.genero) { borrador.copy(genero = it) }
-            seccion("Demografía", Catalogo.DEMOGRAFIAS, f.demografia) { borrador.copy(demografia = it) }
-            seccion("Idioma / origen", Catalogo.CATEGORIAS, f.categoria) { borrador.copy(categoria = it) }
-            seccion("Año", listOf("" to "Todos") + Catalogo.anios().map { it to it }, f.anio, unaLinea = true) { borrador.copy(anio = it) }
-            seccion("Temporada", Catalogo.TEMPORADAS, f.temporada) { borrador.copy(temporada = it) }
+            seccion(tr("Ordenar por"), Catalogo.ORDENES, f.orden) { borrador.copy(orden = it.ifEmpty { "recientes" }) }
+            seccion(tr("Tipo"), Catalogo.TIPOS, f.tipo) { borrador.copy(tipo = it) }
+            seccion(tr("Estado"), Catalogo.ESTADOS, f.estado) { borrador.copy(estado = it) }
+            seccion(tr("Género"), Catalogo.GENEROS.filter { it.first !in aparte }, f.genero) { borrador.copy(genero = it) }
+            seccion(tr("Demografía"), Catalogo.DEMOGRAFIAS, f.demografia) { borrador.copy(demografia = it) }
+            seccion(tr("Idioma / origen"), Catalogo.CATEGORIAS, f.categoria) { borrador.copy(categoria = it) }
+            seccion(tr("Año"), listOf("" to tr("Todos")) + Catalogo.anios().map { it to it }, f.anio, unaLinea = true) { borrador.copy(anio = it) }
+            seccion(tr("Temporada"), Catalogo.TEMPORADAS, f.temporada) { borrador.copy(temporada = it) }
             actualizarConteo()
         }
         armar()
@@ -665,7 +706,7 @@ class ExploreFragment : Fragment() {
     private fun cargarDesdeLaWeb(busqueda: String, pagina: Int) {
         val fuente = Fuentes.principal() as? FuenteConFiltros ?: return
         val elegidos = filtrosWeb
-        PaginaActualExplorar.text = "Cargando..."
+        PaginaActualExplorar.text = tr("Cargando...")
         BotonSiguienteExplorar.isInvisible = true
         BotonAnteriorExplorar.isInvisible = true
         cargaActual = viewLifecycleOwner.lifecycleScope.launch {
@@ -677,18 +718,18 @@ class ExploreFragment : Fragment() {
                 totalServidor = -1
                 resultadosLocales = emptyList()
                 mostrar(r.animes.map { aAgregadoDe(it) })
-                if (r.animes.isEmpty()) aviso(
-                    if (busqueda.isEmpty() && elegidos.isEmpty()) "La web no devolvió animes"
-                    else "No se encontraron animes con esa búsqueda y filtros")
+                if (r.animes.isEmpty() && !(pagina == 1 && buscarEnOtrasWebs(busqueda))) aviso(
+                    if (busqueda.isEmpty() && elegidos.isEmpty()) tr("La web no devolvió animes")
+                    else tr("No se encontraron animes con esa búsqueda y filtros"))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 Log.e("EXPLORAR", "Error buscando en la web", e)
                 if (!isAdded) return@launch
                 val limitado = e is HttpStatusException && e.statusCode == 429
-                PaginaActualExplorar.text = if (limitado) "Esperá un momento" else "Sin conexión"
-                aviso(if (limitado) "La web está limitando los pedidos. Probá de nuevo en un minuto."
-                      else "No se pudo cargar. Revisá tu conexión e intentá de nuevo.", largo = true)
+                PaginaActualExplorar.text = if (limitado) tr("Esperá un momento") else tr("Sin conexión")
+                aviso(if (limitado) tr("La web está limitando los pedidos. Probá de nuevo en un minuto.")
+                      else tr("No se pudo cargar. Revisá tu conexión e intentá de nuevo."), largo = true)
             }
         }
     }
@@ -709,7 +750,7 @@ class ExploreFragment : Fragment() {
         fun normal(t: String) = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD)
             .replace(Regex("\\p{M}"), "").lowercase().trim()
         val buscados = listOf(f.genero, f.demografia).filter { it.isNotEmpty() }
-            .flatMap { listOf(normal(it), normal(Catalogo.nombre(Catalogo.GENEROS, it))) }
+            .flatMap { listOf(normal(it), normal(it.replace('-', ' ')), normal(Catalogo.nombre(Catalogo.GENEROS, it))) }
         val r = mutableMapOf<String, List<String>>()
         for (def in defFiltrosWeb) {
             val elegidas = def.opciones.filter { o -> normal(o.valor) in buscados || normal(o.nombre) in buscados }
@@ -729,7 +770,7 @@ class ExploreFragment : Fragment() {
 
     private fun actualizarBotonFiltrosWeb() {
         val elegidos = elegidosVisibles()
-        Filtros.text = if (elegidos.isEmpty()) "Filtros" else "Filtros (${elegidos.size})"
+        Filtros.text = if (elegidos.isEmpty()) tr("Filtros") else tr("Filtros ({0})", elegidos.size)
         val grupo = ChipsActivos ?: return
         grupo.removeAllViews()
         elegidos.forEach { (def, valor, nombre) ->
@@ -771,14 +812,14 @@ class ExploreFragment : Fragment() {
         val botonAplicar = vista.findViewById<MaterialButton>(R.id.AplicarFiltros)
         vista.findViewById<TextView>(R.id.AvisoFiltros)?.apply {
             isVisible = true
-            text = "Filtros de ${Fuentes.principal()?.nombre ?: "la web"}: se combinan con lo que escribas."
+            text = tr("Filtros de {0}: se combinan con lo que escribas.", Fuentes.principal()?.nombre ?: tr("la web"))
         }
-        botonAplicar.text = "Ver resultados"
+        botonAplicar.text = tr("Ver resultados")
         val borrador = filtrosWeb.toMutableMap()
 
         fun seccion(def: FiltroFuente) {
             contenedor.addView(TextView(ctx).apply {
-                text = (def.titulo + if (def.multiple) " (podés elegir varios)" else "").uppercase()
+                text = (def.titulo + if (def.multiple) tr(" (podés elegir varios)") else "").uppercase()
                 alpha = 0.6f
                 letterSpacing = 0.08f
                 textSize = 12f
@@ -788,7 +829,7 @@ class ExploreFragment : Fragment() {
             })
             // Las de opción única sin valor por defecto llevan "Todos" para poder sacarlas
             val opciones = if (!def.multiple && def.porDefecto.isEmpty())
-                listOf("" to "Todos") + def.opciones.map { it.valor to it.nombre }
+                listOf("" to tr("Todos")) + def.opciones.map { it.valor to it.nombre }
             else def.opciones.map { it.valor to it.nombre }
             val actuales = borrador[def.clave].orEmpty().ifEmpty {
                 if (def.multiple) emptyList() else listOf(def.porDefecto)

@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 
 /**
@@ -30,7 +31,7 @@ object AceleradorVideo {
     fun revisarArranque() {
         if (!Datos.archivo(MARCA).exists()) return
         Datos.archivo(MARCA).delete()
-        if (activo) apagar("NyAnime se cerró de golpe mientras la usaba")
+        if (activo) apagar(tr("NyAnime se cerró de golpe mientras la usaba"))
     }
 
     private fun apagar(porQue: String) {
@@ -63,7 +64,7 @@ object AceleradorVideo {
     fun falloLaPlaca() {
         val n = Ajustes.numero(FALLOS) + 1
         Ajustes.poner(FALLOS, n)
-        if (n >= 3 && activo) apagar("varios videos fallaron con ella y anduvieron con el procesador")
+        if (n >= 3 && activo) apagar(tr("varios videos fallaron con ella y anduvieron con el procesador"))
     }
 
     /** VLC avisa con qué está decodificando. */

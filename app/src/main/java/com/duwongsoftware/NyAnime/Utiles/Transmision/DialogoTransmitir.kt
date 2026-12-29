@@ -1,5 +1,7 @@
 package com.duwongsoftware.NyAnime.Utiles.Transmision
 
+import com.duwongsoftware.nyanime.idioma.trFrase
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.AlertDialog
 import android.text.InputType
 import android.util.TypedValue
@@ -68,7 +70,7 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
         vista.findViewById<View>(R.id.TrBuscarDeNuevo).setOnClickListener { buscar() }
         vista.findViewById<View>(R.id.TrPorIp).setOnClickListener { pedirIp() }
         vista.findViewById<View>(R.id.TrOtraTele).setOnClickListener {
-            if (video == null) Toast.makeText(actividad, "Abrí un episodio para mandarlo a otra tele", Toast.LENGTH_SHORT).show()
+            if (video == null) Toast.makeText(actividad, tr("Abrí un episodio para mandarlo a otra tele"), Toast.LENGTH_SHORT).show()
             else mostrarBusqueda()
         }
         prepararControles()
@@ -90,7 +92,7 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
         panelBuscar.isVisible = true
         trabajoPosicion?.cancel()
         if (video == null) {
-            estadoBusqueda.text = "No hay ningún video para mandar."
+            estadoBusqueda.text = tr("No hay ningún video para mandar.")
             buscando.isVisible = false
             return
         }
@@ -102,10 +104,10 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
         lista.removeAllViews()
         vistos.clear()
         buscando.isVisible = true
-        estadoBusqueda.text = "Buscando televisores y Chromecast en tu Wi‑Fi…"
+        estadoBusqueda.text = tr("Buscando televisores y Chromecast en tu Wi‑Fi…")
         if (ServidorTransmision.ipLocal() == null) {
             buscando.isVisible = false
-            estadoBusqueda.text = "Conectá el celular al Wi‑Fi (el mismo de la tele)."
+            estadoBusqueda.text = tr("Conectá el celular al Wi‑Fi (el mismo de la tele).")
             return
         }
         trabajoBusqueda = actividad.lifecycleScope.launch {
@@ -114,8 +116,8 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
             }
             buscando.isVisible = false
             estadoBusqueda.text = if (encontrados.isEmpty())
-                "No apareció ninguna tele. Fijate que esté prendida y en el mismo Wi‑Fi."
-            else "Elegí dónde ver el episodio:"
+                tr("No apareció ninguna tele. Fijate que esté prendida y en el mismo Wi‑Fi.")
+            else tr("Elegí dónde ver el episodio:")
         }
     }
 
@@ -143,15 +145,15 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         }
         AlertDialog.Builder(actividad, R.style.CustomAlertDialogStyle)
-            .setTitle("IP del televisor LG")
-            .setMessage("La ves en la tele en Configuración → Red → Estado de la red.")
+            .setTitle(tr("IP del televisor LG"))
+            .setMessage(tr("La ves en la tele en Configuración → Red → Estado de la red."))
             .setView(campo)
-            .setPositiveButton("Conectar") { _, _ ->
+            .setPositiveButton(tr("Conectar")) { _, _ ->
                 val ip = campo.text.toString().trim()
                 if (Regex("""\d{1,3}(\.\d{1,3}){3}""").matches(ip)) transmitir(Televisor("LG webOS ($ip)", ip, TipoTV.WEBOS))
-                else Toast.makeText(actividad, "Esa IP no parece válida", Toast.LENGTH_SHORT).show()
+                else Toast.makeText(actividad, tr("Esa IP no parece válida"), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr("Cancelar"), null)
             .show()
     }
 
@@ -159,21 +161,21 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
         val v = video ?: return
         trabajoBusqueda?.cancel()
         buscando.isVisible = true
-        estadoBusqueda.text = "Conectando con ${tv.nombre}…"
+        estadoBusqueda.text = tr("Conectando con {0}…", tv.nombre)
         lista.isEnabled = false
         actividad.lifecycleScope.launch {
             try {
                 SesionTransmision.empezar(actividad, tv, v) {
                     actividad.runOnUiThread {
-                        estadoBusqueda.text = "Aceptá el aviso de NyAnime que apareció en la tele."
-                        Toast.makeText(actividad, "Mirá la tele: aceptá la conexión de NyAnime", Toast.LENGTH_LONG).show()
+                        estadoBusqueda.text = tr("Aceptá el aviso de NyAnime que apareció en la tele.")
+                        Toast.makeText(actividad, tr("Mirá la tele: aceptá la conexión de NyAnime"), Toast.LENGTH_LONG).show()
                     }
                 }
                 mostrarControl()
             } catch (e: Exception) {
                 SesionTransmision.detener(actividad)
                 buscando.isVisible = false
-                estadoBusqueda.text = "No se pudo: ${e.message ?: "error desconocido"}"
+                estadoBusqueda.text = tr("No se pudo: {0}", e.message ?: tr("error desconocido"))
             }
         }
     }
@@ -184,7 +186,7 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
         fun accion(trabajo: suspend () -> Unit) {
             actividad.lifecycleScope.launch {
                 try { trabajo() } catch (e: Exception) {
-                    Toast.makeText(actividad, "La tele no respondió: ${e.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(actividad, tr("La tele no respondió: {0}", e.message), Toast.LENGTH_SHORT).show()
                 }
                 actualizarTextos()
             }
@@ -205,7 +207,7 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
         vista.findViewById<View>(R.id.TrDetener).setOnClickListener {
             actividad.lifecycleScope.launch {
                 SesionTransmision.detener(actividad)
-                Toast.makeText(actividad, "Transmisión detenida", Toast.LENGTH_SHORT).show()
+                Toast.makeText(actividad, tr("Transmisión detenida"), Toast.LENGTH_SHORT).show()
                 hoja.dismiss()
             }
         }
@@ -226,7 +228,7 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
         panelBuscar.isVisible = false
         panelControl.isVisible = true
         val tv = SesionTransmision.tv
-        dispositivo.text = "En ${tv?.nombre ?: "la tele"} (${tv?.tipo?.etiqueta.orEmpty()})"
+        dispositivo.text = "En ${tv?.nombre ?: tr("la tele")} (${tv?.tipo?.etiqueta.orEmpty()})"
         // En LG webOS no hay forma de saber la posición ni de saltar a un minuto
         val buscable = SesionTransmision.permiteBuscar
         panelBarra.isVisible = buscable
@@ -253,15 +255,15 @@ class DialogoTransmitir(private val actividad: AppCompatActivity, private val vi
 
     private fun actualizarTextos() {
         val pausa = SesionTransmision.enPausa
-        playPausa.text = if (pausa) "Seguir" else "Pausa"
+        playPausa.text = if (pausa) tr("Seguir") else tr("Pausa")
         SesionTransmision.video?.titulo?.let { subtitulo.text = it }
         val sig = SesionTransmision.siguienteEpisodio
         botonSiguiente.isVisible = SesionTransmision.activa && sig != null
-        botonSiguiente.text = "Siguiente: ${sig?.Cap.orEmpty()}"
+        botonSiguiente.text = tr("Siguiente: {0}", trFrase(sig?.Cap.orEmpty()))
         estado.text = SesionTransmision.aviso ?: when {
-            !SesionTransmision.activa -> "Sin transmisión"
-            pausa -> "En pausa"
-            else -> "Reproduciendo en la tele. Podés bloquear el celular: los controles quedan en la notificación."
+            !SesionTransmision.activa -> tr("Sin transmisión")
+            pausa -> tr("En pausa")
+            else -> tr("Reproduciendo en la tele. Podés bloquear el celular: los controles quedan en la notificación.")
         }
     }
 }

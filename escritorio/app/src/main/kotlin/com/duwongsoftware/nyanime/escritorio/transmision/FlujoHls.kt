@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.transmision
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import java.io.ByteArrayInputStream
 import java.io.IOException
@@ -125,7 +126,7 @@ class FlujoHls private constructor(
                 Log.w(TAG, "Parte falló (intento ${intento + 1}): ${e.message}")
             }
         }
-        throw IOException("No se pudo bajar una parte del video: ${ultimo?.message}")
+        throw IOException(tr("No se pudo bajar una parte del video: {0}", ultimo?.message))
     }
 
     private fun pedir(url: String, rango: LongRange?): InputStream {
@@ -145,13 +146,13 @@ class FlujoHls private constructor(
             val conAudioAparte = Regex("#EXT-X-MEDIA:[^\n]*TYPE=AUDIO[^\n]*URI=").containsMatchIn(texto)
             if (texto.contains("#EXT-X-STREAM-INF")) {
                 codecs = Regex("""CODECS="([^"]+)"""").find(texto)?.groupValues?.get(1)
-                val variante = elegirVariante(texto, base) ?: throw IOException("La lista no tiene calidades")
+                val variante = elegirVariante(texto, base) ?: throw IOException(tr("La lista no tiene calidades"))
                 val r = bajarTexto(variante, encabezados)
                 texto = r.first; base = r.second
             }
-            if (!texto.trimStart().startsWith("#EXTM3U")) throw IOException("El servidor no devolvió una lista HLS")
+            if (!texto.trimStart().startsWith("#EXTM3U")) throw IOException(tr("El servidor no devolvió una lista HLS"))
             return interpretar(texto, base, encabezados).also {
-                if (it.segmentos.isEmpty()) throw IOException("La lista HLS está vacía")
+                if (it.segmentos.isEmpty()) throw IOException(tr("La lista HLS está vacía"))
                 it.audioAparte = conAudioAparte
                 it.detectarCodec(codecs)
                 Log.i(TAG, "HLS ${if (it.fmp4) "fMP4" else "TS"}, códec ${it.codec ?: "desconocido"}, ${it.segmentos.size} partes")
@@ -198,10 +199,10 @@ class FlujoHls private constructor(
                         clave = when (metodo) {
                             null, "NONE" -> null
                             "AES-128" -> Clave(
-                                resolver(base, uri.find(l)?.groupValues?.get(1) ?: throw IOException("Clave sin URI")),
+                                resolver(base, uri.find(l)?.groupValues?.get(1) ?: throw IOException(tr("Clave sin URI"))),
                                 Regex("""IV=0[xX]([0-9a-fA-F]+)""").find(l)?.groupValues?.get(1)?.let { hexA16(it) },
                             )
-                            else -> throw IOException("Este video viene cifrado con $metodo y la tele no puede leerlo")
+                            else -> throw IOException(tr("Este video viene cifrado con {0} y la tele no puede leerlo", metodo))
                         }
                     }
                     l.startsWith("#EXT-X-MAP:") -> {
@@ -240,7 +241,7 @@ class FlujoHls private constructor(
         fun bajarTexto(url: String, encabezados: Map<String, String>): Pair<String, String> {
             val con = conectar(url, encabezados)
             val codigo = con.responseCode
-            if (codigo >= 400) { con.disconnect(); throw IOException("el servidor del video respondió HTTP $codigo") }
+            if (codigo >= 400) { con.disconnect(); throw IOException(tr("el servidor del video respondió HTTP {0}", codigo)) }
             val texto = con.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
             return texto to con.url.toString()
         }

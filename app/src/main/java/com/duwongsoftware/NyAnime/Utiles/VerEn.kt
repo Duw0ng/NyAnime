@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.util.Log
@@ -66,11 +67,11 @@ object VerEn {
         if (a == null || !lugar.isVisible) return
         val texto = ContextCompat.getColor(c, R.color.color_text_primary)
         val fila = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL }
-        fila.addView(TextView(c).apply { text = "Ver en:"; textSize = 14f; alpha = 0.7f; setTextColor(texto) })
+        fila.addView(TextView(c).apply { text = tr("Ver en:"); textSize = 14f; alpha = 0.7f; setTextColor(texto) })
         // Siempre en el mismo orden, para que no salten al cambiar
         for (f in webs) fila.addView(TextView(c).apply {
             val elegida = f.id == a.web
-            text = if (f.id == enBusca) "Buscando…" else f.nombre
+            text = if (f.id == enBusca) tr("Buscando…") else f.nombre
             textSize = 13f
             setTextColor(if (elegida) ContextCompat.getColor(c, R.color.white) else texto)
             if (elegida) typeface = Typeface.DEFAULT_BOLD
@@ -104,21 +105,21 @@ object VerEn {
                 val parecidos = withContext(Dispatchers.IO) { f.buscar(PorTitulo.consulta(a.titulo)) }.distinctBy { it.urlAnime }.take(8)
                 buscando.value = null
                 if (actividad.isFinishing) return@launch
-                if (parecidos.isEmpty()) avisar(actividad, "No está en ${f.nombre}")
+                if (parecidos.isEmpty()) avisar(actividad, tr("No está en {0}", f.nombre))
                 else AlertDialog.Builder(actividad, R.style.CustomAlertDialogStyle)
-                    .setTitle("En ${f.nombre} no hay uno igual. ¿Es alguno de estos?")
+                    .setTitle(tr("En {0} no hay uno igual. ¿Es alguno de estos?", f.nombre))
                     .setItems(parecidos.map { it.titulo }.toTypedArray()) { _, i ->
                         val r = parecidos[i]
                         pasar(actividad, a, LibroWebs.Lugar(f.id, r.urlAnime, r.titulo, r.imagen, false))
                     }
-                    .setNegativeButton("Ninguno", null)
+                    .setNegativeButton(tr("Ninguno"), null)
                     .show()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 Log.w("VerEn", "No se pudo buscar ${a.titulo} en ${f.nombre}: ${e.message}")
                 buscando.value = null
-                avisar(actividad, "${f.nombre} no responde. Probá más tarde")
+                avisar(actividad, tr("{0} no responde. Probá más tarde", f.nombre))
             }
         }
     }

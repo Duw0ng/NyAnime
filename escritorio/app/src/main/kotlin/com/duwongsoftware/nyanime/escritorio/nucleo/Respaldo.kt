@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import com.duwongsoftware.nyanime.api.ResultadoBusqueda
 import org.json.JSONArray
@@ -98,8 +99,8 @@ object Respaldo {
         val avisos = Avisos.sumar(r.avisos)
         val enListas = runCatching { JSONObject(texto).optJSONObject("listas") }.getOrNull()?.let { MisListas.listas.sumar(it) } ?: 0
         completarPortadas()
-        val extra = if (r.sinFicha > 0) " Sin pasar: ${r.sinFicha} del historial, porque el archivo no trae el link de su ficha." else ""
-        return "Listo. Favoritos nuevos: ${s.favoritos}. Animes actualizados en el historial: ${s.historial}. Animes con más episodios vistos: ${s.vistos}. Avisos de episodios nuevos: $avisos. Animes nuevos en tus listas: $enListas.$extra"
+        val extra = if (r.sinFicha > 0) tr(" Sin pasar: {0} del historial, porque el archivo no trae el link de su ficha.", r.sinFicha) else ""
+        return tr("Listo. Favoritos nuevos: {0}. Animes actualizados en el historial: {1}. Animes con más episodios vistos: {2}. Avisos de episodios nuevos: {3}. Animes nuevos en tus listas: {4}.{5}", s.favoritos, s.historial, s.vistos, avisos, enListas, extra)
     }
 
     /** Último recurso para una web que no se conoce: buscar el anime en ella por su nombre exacto. */
@@ -145,7 +146,7 @@ object Respaldo {
     }
 
     fun leer(texto: String, buscar: (nombre: String, urlEpisodio: String) -> ResultadoBusqueda? = { _, _ -> null }): Leido {
-        val raiz = runCatching { JSONObject(texto) }.getOrElse { throw IllegalArgumentException("el archivo no se puede leer") }
+        val raiz = runCatching { JSONObject(texto) }.getOrElse { throw IllegalArgumentException(tr("el archivo no se puede leer")) }
         require(raiz.optString("app") == "NyAnime") { "este archivo no es un respaldo de NyAnime" }
         val fecha = raiz.optLong("fecha").takeIf { it > 0 } ?: System.currentTimeMillis()
         val prefs = raiz.optJSONObject("preferencias") ?: JSONObject()

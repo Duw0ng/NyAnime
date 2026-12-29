@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Adaptadores
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentStatePagerAdapter
@@ -9,7 +10,7 @@ import com.duwongsoftware.NyAnime.Fragmentos.info_anime
 class info_eps_anime(var fragmentManager: FragmentManager) : FragmentStatePagerAdapter(fragmentManager) {
 
     override fun getPageTitle(position: Int): String {
-        return if (position==0) "Informacion" else "Episodios"
+        return if (position==0) tr("Informacion") else tr("Episodios")
     }
 
     override fun getItem(position: Int): Fragment {

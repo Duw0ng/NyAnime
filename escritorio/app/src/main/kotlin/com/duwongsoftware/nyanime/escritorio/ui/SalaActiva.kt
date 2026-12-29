@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -34,7 +35,7 @@ object SalaActiva {
         val dev = com.duwongsoftware.nyanime.escritorio.Desarrollo.carpeta != null
         val clave = if (dev) "sala_id_dev" else "sala_id"
         val id = Ajustes.texto(clave) ?: UUID.randomUUID().toString().also { Ajustes.poner(clave, it) }
-        val nombre = Ajustes.texto("sala_nombre") ?: "Anónimo"
+        val nombre = Ajustes.texto("sala_nombre") ?: tr("Anónimo")
         return Perfil(id, if (dev) "$nombre (dev)" else nombre, Ajustes.texto("sala_avatar") ?: "🐱", "pc")
     }
 
@@ -147,14 +148,14 @@ object SalaActiva {
         salir()
         try {
             val codigo = codigoAleatorio()
-            val servidor = ServidorSalaLocal(codigo, nombreSala.ifBlank { "Sala de ${perfil().nombre}" })
+            val servidor = ServidorSalaLocal(codigo, nombreSala.ifBlank { tr("Sala de {0}", perfil().nombre) })
             servidor.iniciar()
             servidorLocal = servidor
             servidorEnRed = ipLocal()?.let { "http://$it:${servidor.puertoReal}" }
             entrar("http://127.0.0.1:${servidor.puertoReal}", codigo, crear = false, nombreSala = "", local = true, salirAntes = false)
         } catch (e: Exception) {
             Log.w(TAG, "No se pudo crear la sala local", e)
-            ultimoError = "No se pudo crear la sala en tu red: ${e.message}"
+            ultimoError = tr("No se pudo crear la sala en tu red: {0}", e.message)
         }
     }
 
@@ -176,7 +177,7 @@ object SalaActiva {
                     cliente = null
                     servidorLocal?.detener() // si era una sala local recién creada, no queda anunciada vacía
                     servidorLocal = null
-                    ultimoError = "No se pudo conectar con el servidor de salas: ${e.message}"
+                    ultimoError = tr("No se pudo conectar con el servidor de salas: {0}", e.message)
                 }
             }
         }.apply { isDaemon = true }.start()
@@ -186,7 +187,7 @@ object SalaActiva {
         val r = okhttp3.OkHttpClient().newCall(okhttp3.Request.Builder().url("${servidor.trimEnd('/')}/nuevo").build()).execute()
         r.use {
             val cuerpo = it.body?.string().orEmpty()
-            if (!it.isSuccessful) throw IllegalStateException("el servidor respondió ${it.code}")
+            if (!it.isSuccessful) throw IllegalStateException(tr("el servidor respondió {0}", it.code))
             return org.json.JSONObject(cuerpo).getString("codigo")
         }
     }
@@ -212,16 +213,16 @@ object SalaActiva {
     /** Pide a la sala que se vea este episodio. Devuelve false (y avisa) si no hay permiso. */
     fun ponerEpisodio(medio: Medio, pos: Long = 0): Boolean {
         val c = cliente ?: return false
-        if (!puedoControlar) { avisar("El anfitrión elige el episodio (no tenés permiso)", true); return false }
+        if (!puedoControlar) { avisar(tr("El anfitrión elige el episodio (no tenés permiso)"), true); return false }
         c.ponerMedio(medio, pos)
         return true
     }
 
     fun agregarACola(medio: Medio) {
         val c = cliente ?: return
-        if (!puedoControlar) { avisar("No tenés permiso para armar la cola", true); return }
+        if (!puedoControlar) { avisar(tr("No tenés permiso para armar la cola"), true); return }
         c.colaAgregar(medio)
-        avisar("Agregado a la cola: ${medio.descripcion}")
+        avisar(tr("Agregado a la cola: {0}", medio.descripcion))
     }
 
     /** Propone un anime para que la sala vote. No hace falta permiso. */
@@ -257,11 +258,11 @@ object SalaActiva {
             val yo = cliente?.miId
             val propio = sala?.miembros?.firstOrNull { it.id == yo }?.nombre == por
             if (!propio && por.isNotBlank()) when (accion) {
-                "play" -> avisar("$por puso play")
-                "pausa" -> avisar("$por pausó")
-                "ir" -> avisar("$por fue a ${minuto(rep.pos)}")
+                "play" -> avisar(tr("{0} puso play", por))
+                "pausa" -> avisar(tr("{0} pausó", por))
+                "ir" -> avisar(tr("{0} fue a {1}", por, minuto(rep.pos)))
             }
-            if (accion == "esperar" && esperando != null && esperando != "todos") avisar("Esperando a $esperando…")
+            if (accion == "esperar" && esperando != null && esperando != "todos") avisar(tr("Esperando a {0}…", esperando))
         }
 
         override fun alChat(msg: MensajeChat) = enUi {

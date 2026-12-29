@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -33,8 +34,8 @@ object RespaldoDatos {
     private val ARCHIVOS_EXTRA = listOf("perfil_usuario.json")
 
     data class Resumen(val favoritos: Int, val historial: Int, val vistos: Int, val notificaciones: Int, val preferencias: Int) {
-        fun texto() = "$favoritos favoritos, $historial del historial, $vistos ya vistos, " +
-            "$notificaciones avisos de episodios y $preferencias grupos de ajustes/progreso"
+        fun texto() = tr("{0} favoritos, {1} del historial, {2} ya vistos, ", favoritos, historial, vistos) +
+            tr("{0} avisos de episodios y {1} grupos de ajustes/progreso", notificaciones, preferencias)
     }
 
     // ------------------------------------------------------------------ exportar
@@ -99,7 +100,7 @@ object RespaldoDatos {
         raiz.put("listas", SincroAndroid.listas.exportar())
 
         ctx.contentResolver.openOutputStream(destino, "wt")?.use { it.write(raiz.toString(1).toByteArray(Charsets.UTF_8)) }
-            ?: throw IllegalStateException("No se pudo escribir el archivo")
+            ?: throw IllegalStateException(tr("No se pudo escribir el archivo"))
 
         return Resumen(favoritos.size, historial.size, vistos.size, avisos.size, prefs.length())
     }
@@ -109,7 +110,7 @@ object RespaldoDatos {
     fun importar(context: Context, origen: Uri): Resumen {
         val ctx = context.applicationContext
         val texto = ctx.contentResolver.openInputStream(origen)?.use { it.readBytes().toString(Charsets.UTF_8) }
-            ?: throw IllegalStateException("No se pudo leer el archivo")
+            ?: throw IllegalStateException(tr("No se pudo leer el archivo"))
         val raiz = JSONObject(texto)
         require(raiz.optString("app") == "NyAnime") { "Este archivo no es un respaldo de NyAnime" }
 

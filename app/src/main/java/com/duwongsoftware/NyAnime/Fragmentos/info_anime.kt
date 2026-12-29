@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Fragmentos
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import android.app.AlertDialog
 import android.graphics.drawable.GradientDrawable.Orientation
@@ -49,7 +50,7 @@ class info_anime : Fragment() {
 
             builder.setMessage("${Sinopsis.text}")
 
-            builder.setNegativeButton("Cerrar"){ _, _ ->
+            builder.setNegativeButton(tr("Cerrar")){ _, _ ->
                 builder.setCancelable(true)
             }
             val alertDialog: AlertDialog = builder.create()

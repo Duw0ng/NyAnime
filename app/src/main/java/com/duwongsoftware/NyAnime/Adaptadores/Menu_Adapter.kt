@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Adaptadores
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import android.os.Bundle
 import androidx.fragment.app.Fragment
@@ -17,7 +18,7 @@ class Menu_Adapter(fm: FragmentManager, lifecycle: Lifecycle, private var number
             0 -> {
                 // # Music Fragment
                 val bundle = Bundle()
-                bundle.putString("fragmentName", "Inicio")
+                bundle.putString("fragmentName", tr("Inicio"))
                 val musicFragment = HomeFragment()
                 musicFragment.arguments = bundle
                 return musicFragment
@@ -25,7 +26,7 @@ class Menu_Adapter(fm: FragmentManager, lifecycle: Lifecycle, private var number
             1 -> {
                 // # Music Fragment
                 val bundle = Bundle()
-                bundle.putString("fragmentName", "Explorar")
+                bundle.putString("fragmentName", tr("Explorar"))
                 val musicFragment = ExploreFragment()
                 musicFragment.arguments = bundle
                 return musicFragment
@@ -33,7 +34,7 @@ class Menu_Adapter(fm: FragmentManager, lifecycle: Lifecycle, private var number
             2 -> {
                 // # Music Fragment
                 val bundle = Bundle()
-                bundle.putString("fragmentName", "Favortiso")
+                bundle.putString("fragmentName", tr("Favortiso"))
                 val musicFragment = FavoritosFragment()
                 musicFragment.arguments = bundle
                 return musicFragment
@@ -41,7 +42,7 @@ class Menu_Adapter(fm: FragmentManager, lifecycle: Lifecycle, private var number
             3 -> {
                 // # Music Fragment
                 val bundle = Bundle()
-                bundle.putString("fragmentName", "Estrenos")
+                bundle.putString("fragmentName", tr("Estrenos"))
                 val musicFragment =
                     // Diseño moderno o clásico según Ajustes -> Personalización
                     if (Diseno.moderno) EstrenosModernoFragment() else NewEstrenosFragment2()
@@ -51,7 +52,7 @@ class Menu_Adapter(fm: FragmentManager, lifecycle: Lifecycle, private var number
             4 -> {
                 // # Music Fragment
                 val bundle = Bundle()
-                bundle.putString("fragmentName", "Ajustes")
+                bundle.putString("fragmentName", tr("Ajustes"))
                 val musicFragment = AjustesFragment()
                 musicFragment.arguments = bundle
                 return musicFragment

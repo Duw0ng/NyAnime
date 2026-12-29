@@ -1,5 +1,7 @@
 package com.duwongsoftware.NyAnime.Adaptadores.Recyclers
 
+import com.duwongsoftware.nyanime.idioma.trFrase
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
@@ -57,7 +59,7 @@ class RecyclerView_DiasEstreno(
         val colorTexto = ContextCompat.getColor(context, R.color.color_text_primary)
         val blanco = ContextCompat.getColor(context, R.color.white)
 
-        holder.corto.text = if (dia.esHoy) "HOY" else dia.corto
+        holder.corto.text = if (dia.esHoy) tr("HOY") else dia.corto
         holder.numero.text = dia.numero
         holder.cantidad.text = if (dia.cantidad > 0) "${dia.cantidad}" else "–"
 
@@ -108,21 +110,21 @@ class RecyclerView_EstrenosModerno(
         holder.titulo.text = if (sigue) "★ ${anime.Titulo}" else anime.Titulo
         holder.card.strokeColor = com.duwongsoftware.NyAnime.Utiles.Tema.acento(context)
         holder.card.strokeWidth = if (sigue) (2 * context.resources.displayMetrics.density).toInt() else 0
-        holder.episodio.text = anime.Episodio
+        holder.episodio.text = trFrase(anime.Episodio)
         holder.hora.text = formatoHora.format(anime.timestamp)
 
         // Estado según cuánto falta: "en 2 h 15 min", "En emisión", "Emitido"
         val faltaMin = (anime.timestamp - System.currentTimeMillis()) / 60_000
         holder.estado.text = when {
-            faltaMin < -30 -> "Emitido"
-            faltaMin <= 0 -> "En emisión"
-            faltaMin < 60 -> "en $faltaMin min"
+            faltaMin < -30 -> tr("Emitido")
+            faltaMin <= 0 -> tr("En emisión")
+            faltaMin < 60 -> tr("en {0} min", faltaMin)
             faltaMin < 24 * 60 -> {
                 val h = faltaMin / 60
                 val m = faltaMin % 60
-                if (m == 0L) "en $h h" else "en $h h $m min"
+                if (m == 0L) tr("en {0} h", h) else tr("en {0} h {1} min", h, m)
             }
-            else -> "en ${faltaMin / (24 * 60)} d"
+            else -> tr("en {0} d", faltaMin / (24 * 60))
         }
         // Los que ya salieron se ven más tenues
         holder.card.alpha = if (faltaMin < -30) 0.55f else 1f

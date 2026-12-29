@@ -48,6 +48,15 @@ def buscar_apk(modulo: Path):
     return apk, variante
 
 
+def idioma_de(modulo: Path) -> str:
+    """El idioma que declara la fuente (en la API, si no dice nada es español)."""
+    for kt in sorted((modulo / "src").rglob("*.kt")):
+        m = re.search(r'override\s+val\s+idioma(?:\s*:\s*String)?\s*(?:get\(\)\s*)?=\s*"([^"]+)"', leer(kt))
+        if m:
+            return m.group(1)
+    return "es"
+
+
 def agregar_windows(indice, notas: str):
     """Suma el instalador de Windows de la versión actual, si está armado."""
     m = re.search(r'versionApp\s*=\s*"([^"]+)"', leer(RAIZ / "escritorio" / "app" / "build.gradle.kts"))
@@ -81,7 +90,8 @@ def agregar_extensiones_windows(indice):
         nombre = f"NyAnime-ext-{jar.stem.replace('extension-', '')}-v{version.split('.')[-1]}.jar"
         shutil.copy(jar, SALIDA / nombre)
         lista.append({"paquete": datos["NyAnime-Paquete"], "nombre": datos["NyAnime-Nombre"], "version": version,
-                      "api": int(datos["NyAnime-Api"]), "archivo": nombre, "sha256": hashlib.sha256(jar.read_bytes()).hexdigest()})
+                      "api": int(datos["NyAnime-Api"]), "archivo": nombre, "sha256": hashlib.sha256(jar.read_bytes()).hexdigest(),
+                      "idioma": idioma_de(RAIZ / jar.stem)})
         print(f"Extensión de Windows {datos['NyAnime-Nombre']} {version}")
     indice["windowsExtensiones"] = lista
 
@@ -121,7 +131,8 @@ def main():
         corto = modulo.name.replace("extension-", "")
         nombre_apk = f"NyAnime-ext-{corto}-v{version}.apk"
         shutil.copy(apk, SALIDA / nombre_apk)
-        indice["extensiones"].append({"paquete": paquete, "nombre": nombre_ext, "versionCode": version, "apk": nombre_apk})
+        indice["extensiones"].append({"paquete": paquete, "nombre": nombre_ext, "versionCode": version, "apk": nombre_apk,
+                                       "sha256": hashlib.sha256((SALIDA / nombre_apk).read_bytes()).hexdigest(), "idioma": idioma_de(modulo)})
         print(f"Extensión {nombre_ext} v{version} <- {apk.relative_to(RAIZ)} [{variante}]")
 
     agregar_windows(indice, notas)

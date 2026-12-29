@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.nyanime.api.EmisionProgramada
 import com.duwongsoftware.nyanime.api.ResultadoBusqueda
 import org.json.JSONArray
@@ -38,12 +39,12 @@ class CopiaInicio(private val datos: JSONObject, private val reloj: () -> Long =
         /** "recién", "hace 25 minutos", "hace 2 horas", "hace 3 días". */
         fun hace(ms: Long): String {
             val m = ms / 60_000
-            fun n(c: Long, uno: String, varios: String) = "hace " + if (c == 1L) "1 $uno" else "$c $varios"
+            fun n(c: Long, uno: String, varios: String) = tr("hace {0} {1}", c, if (c == 1L) uno else varios)
             return when {
-                m < 2 -> "recién"
-                m < 60 -> n(m, "minuto", "minutos")
-                m < 48 * 60 -> n(m / 60, "hora", "horas")
-                else -> n(m / 1440, "día", "días")
+                m < 2 -> tr("recién")
+                m < 60 -> n(m, tr("minuto"), tr("minutos"))
+                m < 48 * 60 -> n(m / 60, tr("hora"), tr("horas"))
+                else -> n(m / 1440, tr("día"), tr("días"))
             }
         }
     }

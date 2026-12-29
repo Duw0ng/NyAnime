@@ -180,6 +180,82 @@
           app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
+    <!-- Cambia cómo ocupa la pantalla el video: ajustar, llenar o estirar -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/Layout_AjustePantalla"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="12dp"
+        android:background="@drawable/bg_circulo_oscuro"
+        android:padding="6dp"
+        app:layout_constraintStart_toEndOf="@+id/Layout_CastTV"
+        app:layout_constraintTop_toTopOf="@+id/Layout_CastTV">
+
+      <androidx.appcompat.widget.AppCompatButton
+          android:id="@+id/Boton_AjustePantalla"
+          android:layout_width="35dp"
+          android:layout_height="35dp"
+          android:background="@drawable/ic_ajuste_pantalla"
+          android:contentDescription="Cambiar cómo ocupa la pantalla el video"
+          app:layout_constraintBottom_toBottomOf="parent"
+          app:layout_constraintEnd_toEndOf="parent"
+          app:layout_constraintStart_toStartOf="parent"
+          app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/Layout_Velocidad"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="12dp"
+        android:background="@drawable/bg_circulo_oscuro"
+        android:padding="6dp"
+        app:layout_constraintStart_toEndOf="@+id/Layout_AjustePantalla"
+        app:layout_constraintTop_toTopOf="@+id/Layout_AjustePantalla">
+
+      <androidx.appcompat.widget.AppCompatButton
+          android:id="@+id/Boton_Velocidad"
+          android:layout_width="35dp"
+          android:layout_height="35dp"
+          android:background="@android:color/transparent"
+          android:contentDescription="Velocidad"
+          android:gravity="center"
+          android:minWidth="0dp"
+          android:minHeight="0dp"
+          android:padding="0dp"
+          android:text="1x"
+          android:textAllCaps="false"
+          android:textColor="#fff"
+          android:textSize="13sp"
+          android:textStyle="bold"
+          app:layout_constraintBottom_toBottomOf="parent"
+          app:layout_constraintEnd_toEndOf="parent"
+          app:layout_constraintStart_toStartOf="parent"
+          app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/Layout_Candado"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="12dp"
+        android:background="@drawable/bg_circulo_oscuro"
+        android:padding="6dp"
+        app:layout_constraintStart_toEndOf="@+id/Layout_Velocidad"
+        app:layout_constraintTop_toTopOf="@+id/Layout_Velocidad">
+
+      <androidx.appcompat.widget.AppCompatButton
+          android:id="@+id/Boton_Candado"
+          android:layout_width="35dp"
+          android:layout_height="35dp"
+          android:background="@drawable/ic_candado"
+          android:contentDescription="Bloquear la pantalla"
+          app:layout_constraintBottom_toBottomOf="parent"
+          app:layout_constraintEnd_toEndOf="parent"
+          app:layout_constraintStart_toStartOf="parent"
+          app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
 
 
   </androidx.constraintlayout.widget.ConstraintLayout>

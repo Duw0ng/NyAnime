@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Adaptadores.Recyclers
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -103,7 +104,7 @@ class RecyclerView_Servidores(
 
                                 view.post {
                                     CargaCapNuevoMetodo(request.url.toString(),context)
-                                    Toast.makeText(context,"Formato compartible con reproductor principal, abriendo..",Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context,tr("Formato compartible con reproductor principal, abriendo.."),Toast.LENGTH_SHORT).show()
                                     view.destroy()
                                     if (context is Activity) {
                                         (context as Activity).finishAndRemoveTask()
@@ -127,7 +128,7 @@ class RecyclerView_Servidores(
             SecundariosSettings.userAgentString ="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/105.0.0.0 Safari/537.36"
 
 
-            Toast.makeText(context,"Seleccionaste: "+ elegido.Servidor, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context,tr("Seleccionaste: ")+ elegido.Servidor, Toast.LENGTH_SHORT).show()
         }
     }
     fun CargaCapNuevoMetodo(url: String?,packageContext: Context){

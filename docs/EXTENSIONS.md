@@ -8,10 +8,10 @@ You can write one for a site in **any language**. One module gives you both vers
 
 | Platform | You get | How users install it |
 |---|---|---|
-| Android | an `.apk` | Install it, then **Ajustes → Extensiones → Confiar** |
-| Windows | a `.jar` | **Ajustes → Agregar .jar**, then mark it as trusted |
+| Android | an `.apk` | From your list or by hand, then **Extensions → Trust** |
+| Windows | a `.jar` | From your list or with **Settings → Add .jar**, then mark it as trusted |
 
-> **Good to know:** the app's menus and the names in the API are in Spanish for now. You don't need to speak it: every name you'll use is translated [below](#api-glossary). Your extension's titles, synopses and filters appear exactly as you return them, in your site's language.
+> **Good to know:** the names in the API are in Spanish. You don't need to speak it: every name you'll use is translated [below](#api-glossary). Your extension's titles, synopses and filters appear exactly as you return them, in your site's language.
 
 ## What you need
 
@@ -63,7 +63,7 @@ You can write one for a site in **any language**. One module gives you both vers
 
    On Windows, use `gradlew.bat` instead of `./gradlew`.
 
-7. **Test it.** Install it, trust it, and tap **Probar** ("Test") in the extensions screen. It runs your source and shows what worked and what didn't.
+7. **Test it.** Install it, trust it, and tap **Test** in the extensions screen. It runs your source and shows what worked and what didn't.
 
 ## Example
 
@@ -192,7 +192,46 @@ If the site has its own filters, also implement [`FuenteConFiltros`](../fuente-a
 
 ## Sharing it
 
-Publish the `.apk` and the `.jar` in your own repository, or open a pull request here to propose adding it to the project.
+Open a pull request here to propose adding your extension to the project, or publish your own **list**, so that people can install and update your extensions from inside the app.
+
+### Publishing a list
+
+1. In your own GitHub repository, create a release with your `.apk` and `.jar` files and an `index.json`:
+
+   ```json
+   {
+     "extensiones": [
+       {
+         "paquete": "com.example.nyanime.mysite",
+         "nombre": "My Site",
+         "versionCode": 1,
+         "apk": "mysite-v1.apk",
+         "idioma": "en"
+       }
+     ],
+     "windowsExtensiones": [
+       {
+         "paquete": "com.example.nyanime.mysite",
+         "nombre": "My Site",
+         "version": "1.1",
+         "api": 2,
+         "archivo": "mysite-v1.jar",
+         "sha256": "the SHA-256 of the .jar, in lowercase",
+         "idioma": "en"
+       }
+     ]
+   }
+   ```
+
+   - Leave out either section if you don't publish for that platform.
+   - On Windows, `version` is always `1.` followed by the version in `build.gradle`: version 3 is `"1.3"`.
+   - `sha256` is required for the `.jar` and optional for the `.apk`. Get it with `certutil -hashfile mysite-v1.jar SHA256` on Windows, or `sha256sum` on Linux.
+
+2. Tell people to add `your-user/your-repo` in the extensions screen, under **Other people's lists**. You can also host the files elsewhere: any `https` link to a `.json` works, with the files in the same folder.
+
+For an update, create a new release with all the files. The app always reads the latest one.
+
+### Good to know
 
 - **Raise `version` with every update.**
 - **Always sign the APK with the same key.** If the signature changes, Android won't install the update.

@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Adaptadores.Recyclers
 
+import com.duwongsoftware.nyanime.idioma.trDato
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import android.app.AlertDialog
 import android.content.Context
@@ -30,7 +31,7 @@ class RecyclerView_InfoExtraAnime(var context : Context, var list : List<ExtraIn
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.Titulo.text = list[position].Info
+        holder.Titulo.text = trDato(list[position].Info)
 
     }
 }

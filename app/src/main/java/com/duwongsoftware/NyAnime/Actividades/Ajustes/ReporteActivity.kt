@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Actividades.Ajustes
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Intent
 import android.graphics.Typeface
 import android.net.Uri
@@ -44,7 +45,7 @@ class ReporteActivity : AppCompatActivity() {
             val ok = withContext(Dispatchers.IO) {
                 runCatching { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(contenido.toByteArray()) } }.isSuccess
             }
-            Toast.makeText(this@ReporteActivity, if (ok) "Informe guardado" else "No se pudo guardar", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@ReporteActivity, if (ok) tr("Informe guardado") else tr("No se pudo guardar"), Toast.LENGTH_SHORT).show()
             if (ok) seguir?.invoke()
         }
     }
@@ -52,12 +53,12 @@ class ReporteActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val contenido = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(24)) }
-        contenido.addView(escribir("Reportar un problema", 22f).apply { setTypeface(typeface, Typeface.BOLD) })
+        contenido.addView(escribir(tr("Reportar un problema"), 22f).apply { setTypeface(typeface, Typeface.BOLD) })
         contenido.addView(escribir(
-            "Se arma un archivo con la versión, tu equipo, el estado de las webs y lo último que registró la app. No lleva tus cuentas, claves ni links, " +
-            "pero puede nombrar algún anime que hayas abierto. No se envía nada solo: lo ves, lo guardás y lo mandás vos.", 14f).apply { alpha = 0.75f; setPadding(0, dp(6), 0, dp(12)) })
+            tr("Se arma un archivo con la versión, tu equipo, el estado de las webs y lo último que registró la app. No lleva tus cuentas, claves ni links, ") +
+            tr("pero puede nombrar algún anime que hayas abierto. No se envía nada solo: lo ves, lo guardás y lo mandás vos."), 14f).apply { alpha = 0.75f; setPadding(0, dp(6), 0, dp(12)) })
         campo = EditText(this).apply {
-            hint = "¿Qué pasó? ¿Qué estabas haciendo?"
+            hint = tr("¿Qué pasó? ¿Qué estabas haciendo?")
             setTextColor(color(R.color.color_text_primary))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             minLines = 3
@@ -65,9 +66,9 @@ class ReporteActivity : AppCompatActivity() {
             setText(savedInstanceState?.getString("problema") ?: intent.getStringExtra("problema").orEmpty())
         }
         contenido.addView(campo)
-        contenido.addView(boton("Reportar en GitHub") { armar { guardar { abrirGitHub() } } })
-        contenido.addView(boton("Solo guardar el archivo") { armar { guardar(null) } })
-        contenido.addView(boton("Ver qué se incluye") { armar { vista.text = recortado(); vista.visibility = View.VISIBLE } })
+        contenido.addView(boton(tr("Reportar en GitHub")) { armar { guardar { abrirGitHub() } } })
+        contenido.addView(boton(tr("Solo guardar el archivo")) { armar { guardar(null) } })
+        contenido.addView(boton(tr("Ver qué se incluye")) { armar { vista.text = recortado(); vista.visibility = View.VISIBLE } })
         vista = escribir("", 11f).apply {
             typeface = Typeface.MONOSPACE
             setTextIsSelectable(true)
@@ -104,7 +105,7 @@ class ReporteActivity : AppCompatActivity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RegistroErrores.link(this, campo.text.toString()))))
         } catch (e: Exception) {
-            Toast.makeText(this, "No hay un navegador para abrir GitHub", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr("No hay un navegador para abrir GitHub"), Toast.LENGTH_SHORT).show()
         }
     }
 

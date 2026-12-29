@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.sincro
 
+import com.duwongsoftware.nyanime.idioma.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -76,10 +77,10 @@ class Motor(private val archivo: File, private val servidor: () -> String, priva
 
     /** Se vincula con el equipo que mostró [escrito]. Lo de los dos se junta en la próxima sincronización. */
     @Synchronized fun tomar(escrito: String) {
-        val codigo = Cifrado.limpiarCodigo(escrito) ?: throw ErrorSincro("El código tiene 8 letras y números")
+        val codigo = Cifrado.limpiarCodigo(escrito) ?: throw ErrorSincro(tr("El código tiene 8 letras y números"))
         val (id, llave) = Cifrado.deCodigo(codigo)
         val r = pedir("tomar", JSONObject().put("id", id))
-        val secreto = Cifrado.descifrar(llave, r.getString("v"), id) ?: throw ErrorSincro("El código no es válido")
+        val secreto = Cifrado.descifrar(llave, r.getString("v"), id) ?: throw ErrorSincro(tr("El código no es válido"))
         if (vinculado && datos.getString("secreto") == secreto.hex()) return
         empezarCon(secreto)
     }
@@ -102,7 +103,7 @@ class Motor(private val archivo: File, private val servidor: () -> String, priva
 
     /** Trae lo de los otros equipos, lo junta con lo de este y manda lo que cambió acá. */
     @Synchronized fun sincronizar(): Resultado {
-        if (!vinculado) throw ErrorSincro("Este equipo no está vinculado")
+        if (!vinculado) throw ErrorSincro(tr("Este equipo no está vinculado"))
         val ll = llaves()
         val base = datos.getJSONObject("base")
         // Una versión anterior pudo pasar de largo lo que no conocía (las estadísticas): se vuelve a leer todo una vez
@@ -131,7 +132,7 @@ class Motor(private val archivo: File, private val servidor: () -> String, priva
             val r = pedir("cambios", JSONObject().put("id", ll.id).put("desde", n))
             if (r.getLong("n") < n) { // el cuaderno se borró desde otro equipo
                 desvincular()
-                throw ErrorSincro("Se desvinculó desde otro equipo")
+                throw ErrorSincro(tr("Se desvinculó desde otro equipo"))
             }
             desfase = r.optLong("ahora", System.currentTimeMillis()) - System.currentTimeMillis()
             for (c in r.getJSONArray("cambios").objetos()) {
@@ -223,9 +224,9 @@ class Motor(private val archivo: File, private val servidor: () -> String, priva
             val texto = (if (estado < 400) c.inputStream else c.errorStream)?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
             val r = runCatching { JSONObject(texto) }.getOrNull()
             if (estado == 200 && r != null) return r
-            throw ErrorSincro(r?.optString("error")?.ifBlank { null } ?: "El servidor contestó $estado")
+            throw ErrorSincro(r?.optString("error")?.ifBlank { null } ?: tr("El servidor contestó {0}", estado))
         } catch (e: IOException) {
-            throw ErrorSincro("No se pudo conectar con el servidor")
+            throw ErrorSincro(tr("No se pudo conectar con el servidor"))
         } finally {
             c.disconnect()
         }

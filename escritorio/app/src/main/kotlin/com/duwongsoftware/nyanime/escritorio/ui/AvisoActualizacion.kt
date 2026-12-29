@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -55,7 +56,7 @@ fun AvisoActualizacion(visible: Boolean, modifier: Modifier) {
     Column(
         modifier.padding(24.dp).width(420.dp).clip(RoundedCornerShape(14.dp)).background(Colores.superficie2).padding(18.dp)
     ) {
-        Text("Hay una versión nueva de NyAnime", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(tr("Hay una versión nueva de NyAnime"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text("${n.actual} → ${n.version}" + if (n.megas > 0) " · ${n.megas} MB" else "", color = Colores.textoSuave, fontSize = 13.sp)
         if (n.notas.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
@@ -66,11 +67,11 @@ fun AvisoActualizacion(visible: Boolean, modifier: Modifier) {
             Button(onClick = { abrirEnNavegador(n.url); EstadoActualizacion.cartelCerrado = true }) {
                 Icon(Icons.Filled.Download, null)
                 Spacer(Modifier.width(6.dp))
-                Text("Descargar")
+                Text(tr("Descargar"))
             }
             Spacer(Modifier.width(6.dp))
-            TextButton(onClick = { EstadoActualizacion.cartelCerrado = true }) { Text("Después") }
-            TextButton(onClick = { Actualizaciones.omitir(n.version); EstadoActualizacion.cartelCerrado = true }) { Text("Omitir esta versión") }
+            TextButton(onClick = { EstadoActualizacion.cartelCerrado = true }) { Text(tr("Después")) }
+            TextButton(onClick = { Actualizaciones.omitir(n.version); EstadoActualizacion.cartelCerrado = true }) { Text(tr("Omitir esta versión")) }
         }
     }
 }
@@ -87,7 +88,7 @@ private fun AvisoExtensiones(visible: Boolean, modifier: Modifier) {
     if (!visible || (resultado == null && (lista.isEmpty() || cerrado))) return
     Column(modifier.padding(24.dp).width(420.dp).clip(RoundedCornerShape(14.dp)).background(Colores.superficie2).padding(18.dp)) {
         resultado?.let { Text(it, fontWeight = FontWeight.SemiBold); return@Column }
-        Text(if (lista.size == 1) "Hay una versión nueva de ${lista[0].nombre}" else "Hay ${lista.size} extensiones para actualizar", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(if (lista.size == 1) tr("Hay una versión nueva de {0}", lista[0].nombre) else tr("Hay {0} extensiones para actualizar", lista.size), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text(lista.joinToString(" · ") { "${it.nombre} ${it.actual} → ${it.version}" }, color = Colores.textoSuave, fontSize = 13.sp)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -97,9 +98,9 @@ private fun AvisoExtensiones(visible: Boolean, modifier: Modifier) {
                     resultado = withContext(Dispatchers.IO) { Actualizaciones.actualizarExtensiones() }
                     trabajando = false
                 }
-            }) { Text(if (trabajando) "Actualizando…" else "Actualizar") }
+            }) { Text(if (trabajando) tr("Actualizando…") else tr("Actualizar")) }
             Spacer(Modifier.width(6.dp))
-            TextButton(onClick = { cerrado = true }) { Text("Después") }
+            TextButton(onClick = { cerrado = true }) { Text(tr("Después")) }
         }
     }
 }
@@ -119,27 +120,27 @@ fun BuscarActualizaciones() {
                 try {
                     val r = withContext(Dispatchers.IO) { Actualizaciones.buscar() }
                     EstadoActualizacion.nueva = r
-                    if (r == null) mensaje = if (Actualizaciones.extensiones.isEmpty()) "Tenés la última versión" else "La app está al día. Hay extensiones para actualizar"
+                    if (r == null) mensaje = if (Actualizaciones.extensiones.isEmpty()) tr("Tenés la última versión") else tr("La app está al día. Hay extensiones para actualizar")
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    mensaje = "No se pudo buscar: ${e.message ?: "sin conexión"}"
+                    mensaje = tr("No se pudo buscar: {0}", e.message ?: tr("sin conexión"))
                 } finally {
                     buscando = false
                 }
             }
-        }) { Text(if (buscando) "Buscando…" else "Buscar actualizaciones") }
+        }) { Text(if (buscando) tr("Buscando…") else tr("Buscar actualizaciones")) }
         Spacer(Modifier.width(12.dp))
         if (n != null) {
-            Button(onClick = { abrirEnNavegador(n.url) }) { Text("Descargar ${n.version}") }
-            TextButton(onClick = { abrirEnNavegador(Actualizaciones.PAGINA) }) { Text("Ver en GitHub") }
+            Button(onClick = { abrirEnNavegador(n.url) }) { Text(tr("Descargar {0}", n.version)) }
+            TextButton(onClick = { abrirEnNavegador(Actualizaciones.PAGINA) }) { Text(tr("Ver en GitHub")) }
         } else mensaje?.let { Text(it, color = Colores.textoSuave, fontSize = 14.sp) }
         if (Actualizaciones.extensiones.isNotEmpty()) {
             Spacer(Modifier.width(12.dp))
             Button(enabled = !buscando, onClick = {
                 buscando = true
                 alcance.launch { mensaje = withContext(Dispatchers.IO) { Actualizaciones.actualizarExtensiones() }; buscando = false }
-            }) { Text("Actualizar ${Actualizaciones.extensiones.joinToString { it.nombre }}") }
+            }) { Text(tr("Actualizar {0}", Actualizaciones.extensiones.joinToString { it.nombre })) }
         }
     }
 }

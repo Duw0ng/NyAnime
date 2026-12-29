@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -73,19 +74,19 @@ fun SelectorColor(titulo: String, inicial: Int, ajustar: (Int) -> Int, muestra: 
                                 fuerza = n[1]; brillo = n[2]
                             }
                         },
-                        label = { Text("Código") }, singleLine = true, isError = ReglasTema.leer(codigo) == null, modifier = Modifier.width(130.dp)
+                        label = { Text(tr("Código")) }, singleLine = true, isError = ReglasTema.leer(codigo) == null, modifier = Modifier.width(130.dp)
                     )
                     Spacer(Modifier.width(16.dp))
                     Box(Modifier.weight(1f)) { muestra(final) }
                 }
                 Text(
-                    if (final != elegido) "Lo ajusté un poco para que se pueda leer." else "",
+                    if (final != elegido) tr("Lo ajusté un poco para que se pueda leer.") else "",
                     color = Colores.textoSuave, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp).heightIn(min = 18.dp)
                 )
             }
         },
-        confirmButton = { Button(onClick = { alElegir(final); alCerrar() }) { Text("Usar") } },
-        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } }
+        confirmButton = { Button(onClick = { alElegir(final); alCerrar() }) { Text(tr("Usar")) } },
+        dismissButton = { TextButton(onClick = alCerrar) { Text(tr("Cancelar")) } }
     )
 }
 
@@ -113,12 +114,12 @@ private fun Modifier.arrastrar(mover: (Float, Float) -> Unit): Modifier {
 @Composable
 internal fun MuestraTema(acento: Color, fondo: Color, tarjeta: Color, borde: Color) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(fondo).border(1.dp, borde, RoundedCornerShape(10.dp)).padding(10.dp)) {
-        Text("Así queda", color = Colores.texto, fontSize = 12.sp)
+        Text(tr("Así queda"), color = Colores.texto, fontSize = 12.sp)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(acento).padding(horizontal = 10.dp, vertical = 4.dp)) { Text("Botón", color = Color.Black, fontSize = 12.sp) }
+            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(acento).padding(horizontal = 10.dp, vertical = 4.dp)) { Text(tr("Botón"), color = Color.Black, fontSize = 12.sp) }
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(tarjeta).padding(horizontal = 10.dp, vertical = 4.dp)) { Text("Texto", color = acento, fontSize = 12.sp) }
+            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(tarjeta).padding(horizontal = 10.dp, vertical = 4.dp)) { Text(tr("Texto"), color = acento, fontSize = 12.sp) }
         }
     }
 }

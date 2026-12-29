@@ -41,10 +41,17 @@
         <item name="colorPrimary">#DC2626</item>
         <item name="colorPrimaryVariant">#AC1E1E</item>
     </style>
+    <!-- "A tu gusto": Tema.kt cambia estos colores por los del usuario (ver colors.xml) -->
+    <style name="AcentoPropio" parent="">
+        <item name="nyAcento">@color/ny_propio_acento</item>
+        <item name="colorPrimary">@color/ny_propio_acento</item>
+        <item name="colorPrimaryVariant">@color/ny_propio_acento_oscuro</item>
+    </style>
 
     <!-- Los fondos son oscuros: solo cambian algo en modo oscuro (ver values-night/temas.xml) -->
     <style name="FondoNegro" parent="" />
     <style name="FondoNoche" parent="" />
     <style name="FondoUva" parent="" />
     <style name="FondoBosque" parent="" />
+    <style name="FondoPropio" parent="" />
 </resources>

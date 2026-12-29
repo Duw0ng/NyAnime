@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -30,22 +31,22 @@ fun BotonListas(url: String, titulo: String, imagen: String) {
         OutlinedButton(onClick = { abierto = true }, modifier = Modifier.height(48.dp)) {
             Icon(if (esta.isEmpty()) Icons.Outlined.BookmarkBorder else Icons.Filled.Bookmark, null, tint = if (esta.isEmpty()) Colores.texto else Colores.naranja)
             Spacer(Modifier.width(6.dp))
-            Text(when (esta.size) { 0 -> "Agregar a una lista"; 1 -> todas.firstOrNull { it.id in esta }?.nombre ?: "En una lista"; else -> "En ${esta.size} listas" })
+            Text(when (esta.size) { 0 -> tr("Agregar a una lista"); 1 -> todas.firstOrNull { it.id in esta }?.nombre ?: tr("En una lista"); else -> tr("En {0} listas", esta.size) })
         }
         DropdownMenu(abierto, { abierto = false }) {
             todas.forEachIndexed { i, l ->
                 if (i > 0 && !l.fija && todas[i - 1].fija) HorizontalDivider()
                 DropdownMenuItem(
                     text = { Text(l.nombre) },
-                    leadingIcon = { if (l.id in esta) Icon(Icons.Filled.Check, "Está", tint = Colores.naranja) else Spacer(Modifier.size(24.dp)) },
+                    leadingIcon = { if (l.id in esta) Icon(Icons.Filled.Check, tr("Está"), tint = Colores.naranja) else Spacer(Modifier.size(24.dp)) },
                     onClick = { MisListas.listas.poner(url, titulo, imagen, l.id, l.id !in esta) }
                 )
             }
             HorizontalDivider()
-            DropdownMenuItem(text = { Text("Nueva lista…") }, leadingIcon = { Icon(Icons.Filled.Add, null) }, onClick = { abierto = false; creando = true })
+            DropdownMenuItem(text = { Text(tr("Nueva lista…")) }, leadingIcon = { Icon(Icons.Filled.Add, null) }, onClick = { abierto = false; creando = true })
         }
     }
-    if (creando) DialogoNombre("Nueva lista", "", "Crear", { creando = false }) { n ->
+    if (creando) DialogoNombre(tr("Nueva lista"), "", tr("Crear"), { creando = false }) { n ->
         MisListas.listas.crear(n)?.also { MisListas.listas.poner(url, titulo, imagen, it.id, true) } != null
     }
 }
@@ -70,19 +71,19 @@ fun PanelListas() {
                 val cuantos = remember(cambios, l.id) { MisListas.listas.en(l.id).size }
                 FilterChip(l.id == lista.id, { elegida = l.id }, { Text(if (cuantos > 0) "${l.nombre} ($cuantos)" else l.nombre) })
             }
-            TextButton(onClick = { creando = true }) { Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("Nueva lista") }
+            TextButton(onClick = { creando = true }) { Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(tr("Nueva lista")) }
         }
         if (!lista.fija) Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { renombrando = true }) { Text("Cambiar nombre") }
-            TextButton(onClick = { borrando = true }) { Text("Borrar lista") }
+            TextButton(onClick = { renombrando = true }) { Text(tr("Cambiar nombre")) }
+            TextButton(onClick = { borrando = true }) { Text(tr("Borrar lista")) }
         }
         Spacer(Modifier.height(14.dp))
         if (animes.isEmpty()) Text(
             when (lista.id) {
-                Listas.PARA_VER -> "Guardá acá lo que querés ver después. Abrí un anime y tocá \"Agregar a una lista\". Cuando termines su primer episodio, sale solo."
-                Listas.PAUSADOS -> "Lo que dejaste para más adelante. Cuando vuelvas a ver un episodio, sale solo de acá."
-                Listas.ABANDONADOS -> "Lo que no vas a seguir viendo."
-                else -> "Esta lista está vacía. Abrí un anime y tocá \"Agregar a una lista\"."
+                Listas.PARA_VER -> tr("Guardá acá lo que querés ver después. Abrí un anime y tocá \"Agregar a una lista\". Cuando termines su primer episodio, sale solo.")
+                Listas.PAUSADOS -> tr("Lo que dejaste para más adelante. Cuando vuelvas a ver un episodio, sale solo de acá.")
+                Listas.ABANDONADOS -> tr("Lo que no vas a seguir viendo.")
+                else -> tr("Esta lista está vacía. Abrí un anime y tocá \"Agregar a una lista\".")
             }, color = Colores.textoSuave
         ) else LazyVerticalGrid(
             GridCells.Adaptive(160.dp),
@@ -93,20 +94,20 @@ fun PanelListas() {
             items(animes, key = { it.url }) { a ->
                 Column {
                     TarjetaAnime(a.titulo, a.imagen, ancho = 200.dp) { nav.ir(Pantalla.Ficha(a.url, a.titulo, a.imagen)) }
-                    TextButton(onClick = { MisListas.listas.poner(a.url, "", "", lista.id, false) }) { Text("Quitar", fontSize = 13.sp, color = Colores.textoSuave) }
+                    TextButton(onClick = { MisListas.listas.poner(a.url, "", "", lista.id, false) }) { Text(tr("Quitar"), fontSize = 13.sp, color = Colores.textoSuave) }
                 }
             }
         }
     }
 
-    if (creando) DialogoNombre("Nueva lista", "", "Crear", { creando = false }) { n -> MisListas.listas.crear(n)?.also { elegida = it.id } != null }
-    if (renombrando) DialogoNombre("Cambiar nombre", lista.nombre, "Guardar", { renombrando = false }) { MisListas.listas.renombrar(lista.id, it) }
+    if (creando) DialogoNombre(tr("Nueva lista"), "", tr("Crear"), { creando = false }) { n -> MisListas.listas.crear(n)?.also { elegida = it.id } != null }
+    if (renombrando) DialogoNombre(tr("Cambiar nombre"), lista.nombre, tr("Guardar"), { renombrando = false }) { MisListas.listas.renombrar(lista.id, it) }
     if (borrando) AlertDialog(
         onDismissRequest = { borrando = false },
-        title = { Text("¿Borrar \"${lista.nombre}\"?") },
-        text = { Text("Se borra la lista, también en tus equipos vinculados. No cambia nada en favoritos, vistos ni descargas.") },
-        confirmButton = { TextButton(onClick = { MisListas.listas.borrar(lista.id); borrando = false }) { Text("Borrar") } },
-        dismissButton = { TextButton(onClick = { borrando = false }) { Text("Cancelar") } }
+        title = { Text(tr("¿Borrar \"{0}\"?", lista.nombre)) },
+        text = { Text(tr("Se borra la lista, también en tus equipos vinculados. No cambia nada en favoritos, vistos ni descargas.")) },
+        confirmButton = { TextButton(onClick = { MisListas.listas.borrar(lista.id); borrando = false }) { Text(tr("Borrar")) } },
+        dismissButton = { TextButton(onClick = { borrando = false }) { Text(tr("Cancelar")) } }
     )
 }
 
@@ -119,10 +120,10 @@ private fun DialogoNombre(titulo: String, inicial: String, boton: String, cerrar
         onDismissRequest = cerrar,
         title = { Text(titulo) },
         text = {
-            OutlinedTextField(nombre, { nombre = it.take(40); error = false }, singleLine = true, isError = error, placeholder = { Text("Para ver con amigos") },
-                supportingText = if (error) { { Text("Ya hay una lista con ese nombre") } } else null)
+            OutlinedTextField(nombre, { nombre = it.take(40); error = false }, singleLine = true, isError = error, placeholder = { Text(tr("Para ver con amigos")) },
+                supportingText = if (error) { { Text(tr("Ya hay una lista con ese nombre")) } } else null)
         },
         confirmButton = { TextButton(enabled = nombre.isNotBlank(), onClick = { if (alAceptar(nombre)) cerrar() else error = true }) { Text(boton) } },
-        dismissButton = { TextButton(onClick = cerrar) { Text("Cancelar") } }
+        dismissButton = { TextButton(onClick = cerrar) { Text(tr("Cancelar")) } }
     )
 }

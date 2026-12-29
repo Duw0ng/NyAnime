@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -103,7 +104,7 @@ class EpisodiosNuevosWorker(contexto: Context, params: WorkerParameters) : Corou
 
     private fun notificar(anime: AnimeNewEpisodeEntity, episodio: Int, descarga: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val canal = NotificationChannel(CANAL, "Episodios nuevos", NotificationManager.IMPORTANCE_HIGH)
+            val canal = NotificationChannel(CANAL, tr("Episodios nuevos"), NotificationManager.IMPORTANCE_HIGH)
             applicationContext.getSystemService(NotificationManager::class.java)?.createNotificationChannel(canal)
         }
         val abrir = Intent(applicationContext, Animes_Info_Activity::class.java).apply {
@@ -114,10 +115,10 @@ class EpisodiosNuevosWorker(contexto: Context, params: WorkerParameters) : Corou
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notificacion = NotificationCompat.Builder(applicationContext, CANAL)
             .setSmallIcon(R.drawable.ic_stat_name)
-            .setContentTitle("${anime.nombreAnime}: nuevo episodio")
-            .setContentText(if (!descarga) "El episodio $episodio ya está disponible para ver"
-                else if (DescargaAutomatica.modo(applicationContext, anime.animeUrl) == DescargaAutomatica.SOLO_WIFI) "El episodio $episodio se descarga cuando haya wifi"
-                else "El episodio $episodio se está descargando")
+            .setContentTitle(tr("{0}: nuevo episodio", anime.nombreAnime))
+            .setContentText(if (!descarga) tr("El episodio {0} ya está disponible para ver", episodio)
+                else if (DescargaAutomatica.modo(applicationContext, anime.animeUrl) == DescargaAutomatica.SOLO_WIFI) tr("El episodio {0} se descarga cuando haya wifi", episodio)
+                else tr("El episodio {0} se está descargando", episodio))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendiente)
             .setAutoCancel(true)

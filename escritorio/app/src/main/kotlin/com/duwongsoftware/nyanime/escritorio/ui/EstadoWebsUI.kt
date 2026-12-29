@@ -1,5 +1,7 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.trFrase
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,14 +39,14 @@ fun AvisoWeb(f: Fuente, modifier: Modifier = Modifier, reintentar: () -> Unit) {
         Icon(Icons.Outlined.ErrorOutline, null, tint = Colores.naranja)
         Spacer(Modifier.width(12.dp))
         Text(
-            if (hayNueva) "${f.nombre} cambió su página, y ya hay una versión de la extensión que lo arregla." else d.explicacion(f.nombre),
+            if (hayNueva) tr("{0} cambió su página, y ya hay una versión de la extensión que lo arregla.", f.nombre) else trFrase(d.explicacion(f.nombre)),
             Modifier.weight(1f), color = Colores.textoSuave, fontSize = 14.sp
         )
         if (hayNueva) Button(enabled = !trabajando, onClick = {
             trabajando = true
             alcance.launch { withContext(Dispatchers.IO) { Actualizaciones.actualizarExtensiones() }; trabajando = false; reintentar() }
-        }) { Text(if (trabajando) "Actualizando…" else "Actualizar") }
-        else TextButton(onClick = reintentar) { Text("Reintentar") }
+        }) { Text(if (trabajando) tr("Actualizando…") else tr("Actualizar")) }
+        else TextButton(onClick = reintentar) { Text(tr("Reintentar")) }
     }
 }
 
@@ -56,13 +58,13 @@ internal fun ProbarWeb(fuentes: List<Fuente>) {
     val probando = f.id in EstadoWebs.probando
     if (d != null && !probando) {
         val texto = when (d.estado) {
-            EstadoWeb.ANDA -> "Anda bien"
-            EstadoWeb.SIN_INTERNET -> "Sin conexión"
-            EstadoWeb.NO_RESPONDE -> "No responde"
-            EstadoWeb.BLOQUEA -> "No deja entrar"
-            EstadoWeb.CAMBIO -> "Cambió la página"
+            EstadoWeb.ANDA -> tr("Anda bien")
+            EstadoWeb.SIN_INTERNET -> tr("Sin conexión")
+            EstadoWeb.NO_RESPONDE -> tr("No responde")
+            EstadoWeb.BLOQUEA -> tr("No deja entrar")
+            EstadoWeb.CAMBIO -> tr("Cambió la página")
         }
         Text("$texto · ${CopiaInicio.hace(System.currentTimeMillis() - d.fecha)}", fontSize = 13.sp, color = if (d.estado == EstadoWeb.ANDA) Colores.verde else Colores.naranja)
     }
-    TextButton(enabled = !probando, onClick = { EstadoWebs.sospecha(f, ya = true) }) { Text(if (probando) "Probando…" else "Probar") }
+    TextButton(enabled = !probando, onClick = { EstadoWebs.sospecha(f, ya = true) }) { Text(if (probando) tr("Probando…") else tr("Probar")) }
 }

@@ -1,5 +1,7 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.trDato
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,7 +54,7 @@ fun PantallaFicha(p: Pantalla.Ficha) {
     val fuente = remember(p.url, extensiones) { Fuentes.paraFicha(p.url) }
     if (fuente == null) {
         Box(Modifier.fillMaxSize().padding(32.dp)) {
-            MensajeError("No hay ninguna extensión activa que abra animes de ${Fuentes.webDe(p.url)}.")
+            MensajeError(tr("No hay ninguna extensión activa que abra animes de {0}.", Fuentes.webDe(p.url)))
         }
         return
     }
@@ -116,9 +118,9 @@ fun PantallaFicha(p: Pantalla.Ficha) {
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 when {
-                                    lista.isEmpty() -> "Sin episodios"
-                                    indiceSeguir != null -> "Continuar episodio ${lista[indice].numero}"
-                                    else -> "Ver episodio ${lista[indice].numero}"
+                                    lista.isEmpty() -> tr("Sin episodios")
+                                    indiceSeguir != null -> tr("Continuar episodio {0}", lista[indice].numero)
+                                    else -> tr("Ver episodio {0}", lista[indice].numero)
                                 }, fontSize = 16.sp
                             )
                         }
@@ -130,7 +132,7 @@ fun PantallaFicha(p: Pantalla.Ficha) {
                             Icon(if (favorito) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null,
                                 tint = if (favorito) Colores.naranja else Colores.texto)
                             Spacer(Modifier.width(6.dp))
-                            Text(if (favorito) "En favoritos" else "Agregar a favoritos")
+                            Text(if (favorito) tr("En favoritos") else tr("Agregar a favoritos"))
                         }
                         Spacer(Modifier.width(12.dp))
                         BotonListas(p.url, titulo, imagen)
@@ -144,7 +146,7 @@ fun PantallaFicha(p: Pantalla.Ficha) {
                             ) {
                                 Icon(Icons.Filled.HowToVote, null)
                                 Spacer(Modifier.width(6.dp))
-                                Text("Proponer en la sala")
+                                Text(tr("Proponer en la sala"))
                             }
                         }
                         // Solo si hay una cuenta de AniList o MyAnimeList conectada
@@ -155,7 +157,7 @@ fun PantallaFicha(p: Pantalla.Ficha) {
                             OutlinedButton(onClick = { seguimiento = true }, modifier = Modifier.height(48.dp)) {
                                 Icon(Icons.Filled.Sync, null)
                                 Spacer(Modifier.width(6.dp))
-                                Text("Seguimiento")
+                                Text(tr("Seguimiento"))
                             }
                             if (seguimiento) DialogoSeguimiento(p.url, titulo) { seguimiento = false }
                         }
@@ -165,10 +167,10 @@ fun PantallaFicha(p: Pantalla.Ficha) {
             Spacer(Modifier.height(32.dp))
 
             when (val e = episodios) {
-                is Carga.Cargando -> Cargando(texto = "Buscando episodios…")
+                is Carga.Cargando -> Cargando(texto = tr("Buscando episodios…"))
                 is Carga.Error -> {
                     if (EstadoWebs.problema(fuente.id) != null) AvisoWeb(fuente) { recarga++ }
-                    else MensajeError("No se pudieron cargar los episodios: ${e.mensaje}") { recarga++ }
+                    else MensajeError(tr("No se pudieron cargar los episodios: {0}", e.mensaje)) { recarga++ }
                     BuscarEnOtraWeb(fuente, p.url, titulo)
                 }
                 is Carga.Listo -> ListaEpisodios(e.valor, vistos, historial?.urlEpisodio, p.url, titulo, ::reproducir,
@@ -180,7 +182,7 @@ fun PantallaFicha(p: Pantalla.Ficha) {
 
             datos?.relacionados?.takeIf { it.isNotEmpty() }?.let { rel ->
                 Spacer(Modifier.height(32.dp))
-                TituloSeccion("Relacionados")
+                TituloSeccion(tr("Relacionados"))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(rel, key = { it.urlAnime }) { a ->
                         TarjetaAnime(a.titulo, a.imagen, etiqueta = a.tipo.ifBlank { null }) {
@@ -201,7 +203,7 @@ private fun DatosFicha(f: FichaAnime) {
     Column {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (f.estado.isNotBlank()) Etiqueta(f.estado, Colores.naranja)
-            f.totalEpisodios?.let { Etiqueta("$it episodios") }
+            f.totalEpisodios?.let { Etiqueta(tr("{0} episodios", it)) }
             f.datos.forEach { (k, v) -> if (v.isNotBlank()) Etiqueta("$k: $v") }
         }
         if (f.generos.isNotEmpty()) {
@@ -224,7 +226,7 @@ private fun DatosFicha(f: FichaAnime) {
 @Composable
 private fun Etiqueta(texto: String, color: Color = Colores.texto) {
     Text(
-        texto, fontSize = 13.sp, color = color,
+        trDato(texto), fontSize = 13.sp, color = color,
         modifier = Modifier.clip(RoundedCornerShape(8.dp)).border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
             .padding(horizontal = 10.dp, vertical = 4.dp)
     )
@@ -246,7 +248,7 @@ private fun ListaEpisodios(
     var filtro by remember { mutableStateOf("") }
     val todas by Descargas.lista.collectAsState()
     val descargas = remember(todas, urlAnime) { todas.filter { it.urlAnime == urlAnime }.associateBy { it.urlEpisodio } }
-    TituloSeccion("Episodios (${lista.size})") {
+    TituloSeccion(tr("Episodios ({0})", lista.size)) {
         OutlinedTextField(
             filtro, { filtro = it.filter(Char::isDigit) }, placeholder = { Text("Nº") }, singleLine = true,
             modifier = Modifier.width(110.dp).height(52.dp)
@@ -254,10 +256,10 @@ private fun ListaEpisodios(
         Spacer(Modifier.width(8.dp))
         MenuDescargar(lista, vistos, descargas, alDescargar)
         TextButton(onClick = { Biblioteca.marcar(urlAnime, lista.map { it.numero }, vistos.size < lista.size, titulo) }) {
-            Text(if (vistos.size < lista.size) "Marcar todos vistos" else "Desmarcar todos")
+            Text(if (vistos.size < lista.size) tr("Marcar todos vistos") else tr("Desmarcar todos"))
         }
         IconButton(onClick = { descendente = !descendente }) {
-            Icon(if (descendente) Icons.Filled.ArrowDownward else Icons.Filled.ArrowUpward, "Orden")
+            Icon(if (descendente) Icons.Filled.ArrowDownward else Icons.Filled.ArrowUpward, tr("Orden"))
         }
     }
     val indices = lista.indices.let { if (descendente) it.reversed() else it.toList() }
@@ -276,17 +278,17 @@ private fun ListaEpisodios(
                 Icon(Icons.Filled.PlayCircle, null, tint = if (visto) Colores.textoSuave else Colores.naranja)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Episodio ${ep.numero}", fontWeight = FontWeight.Medium, color = if (visto) Colores.textoSuave else Colores.texto)
+                    Text(tr("Episodio {0}", ep.numero), fontWeight = FontWeight.Medium, color = if (visto) Colores.textoSuave else Colores.texto)
                     val t = ep.titulo.takeIf { it.isNotBlank() && !it.equals("Capitulo ${ep.numero}", true) && !it.equals("Episodio ${ep.numero}", true) }
                     if (t != null) Text(t, fontSize = 12.sp, color = Colores.textoSuave, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (alEncolar != null) IconButton(onClick = { alEncolar(i) }) {
-                    Icon(Icons.Filled.PlaylistAdd, "Agregar a la cola de la sala", tint = Colores.naranja, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.PlaylistAdd, tr("Agregar a la cola de la sala"), tint = Colores.naranja, modifier = Modifier.size(20.dp))
                 }
                 BotonDescarga(descargas[ep.urlEpisodio]) { alDescargar(listOf(ep)) }
                 IconButton(onClick = { Biblioteca.marcar(urlAnime, listOf(ep.numero), !visto, titulo) }) {
                     Icon(if (visto) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                        if (visto) "Visto" else "Sin ver", tint = if (visto) Colores.verde else Colores.textoSuave,
+                        if (visto) tr("Visto") else tr("Sin ver"), tint = if (visto) Colores.verde else Colores.textoSuave,
                         modifier = Modifier.size(20.dp))
                 }
             }
@@ -310,12 +312,12 @@ private fun BuscarEnOtraWeb(fuente: com.duwongsoftware.nyanime.api.Fuente, url: 
     }
     Spacer(Modifier.height(16.dp))
     when (val r = resultado) {
-        is Carga.Cargando -> Cargando(texto = "Buscando $titulo en tus otras webs…")
+        is Carga.Cargando -> Cargando(texto = tr("Buscando {0} en tus otras webs…", titulo))
         is Carga.Error -> {}
         is Carga.Listo ->
-            if (r.valor.isEmpty()) Text("Tampoco se encontró en tus otras webs.", color = Colores.textoSuave)
+            if (r.valor.isEmpty()) Text(tr("Tampoco se encontró en tus otras webs."), color = Colores.textoSuave)
             else {
-                Text("Está en otras webs:", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Está en otras webs:"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     r.valor.forEach { e ->
@@ -324,7 +326,7 @@ private fun BuscarEnOtraWeb(fuente: com.duwongsoftware.nyanime.api.Fuente, url: 
                             val vistos = Biblioteca.vistos(url)
                             if (vistos.isNotEmpty()) Biblioteca.marcar(e.urlAnime, vistos, true)
                             nav.ir(Pantalla.Ficha(e.urlAnime, e.titulo, e.imagen, directa = true))
-                        }) { Text("${e.fuente.nombre} · ${e.episodios.size} episodios") }
+                        }) { Text(tr("{0} · {1} episodios", e.fuente.nombre, e.episodios.size)) }
                     }
                 }
             }

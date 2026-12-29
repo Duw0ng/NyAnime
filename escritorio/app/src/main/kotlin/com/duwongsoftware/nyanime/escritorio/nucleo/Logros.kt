@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -42,8 +43,8 @@ object Logros {
 
     private fun avisar(r: LibroLogros.Revision) {
         if (r.nuevos.isEmpty()) return
-        val textos = if (r.primeraVez && r.nuevos.size > 1) listOf("Ya tenés ${r.nuevos.size} logros por lo que viste. Están en Biblioteca → Logros")
-            else r.nuevos.map { "Logro conseguido: ${it.nombre}" }
+        val textos = if (r.primeraVez && r.nuevos.size > 1) listOf(tr("Ya tenés {0} logros por lo que viste. Están en Biblioteca → Logros", r.nuevos.size))
+            else r.nuevos.map { tr("Logro conseguido: {0}", it.nombre) }
         synchronized(this) { avisos = avisos + textos }
     }
 

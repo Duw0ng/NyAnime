@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -25,8 +26,8 @@ object DescargaAutomatica {
         if (a.isFinishing) return
         fun poner(modo: Int) = prefs(a).edit().putInt(clave(url), modo).putString(clave(url) + "|titulo", titulo).apply()
         AlertDialog.Builder(a, R.style.CustomAlertDialogStyle)
-            .setTitle("¿Querés que los episodios nuevos se descarguen solos?")
-            .setItems(arrayOf<CharSequence>("Sí, solo con wifi", "Sí, también con datos móviles", "No, solo avisarme")) { _, i ->
+            .setTitle(tr("¿Querés que los episodios nuevos se descarguen solos?"))
+            .setItems(arrayOf<CharSequence>(tr("Sí, solo con wifi"), tr("Sí, también con datos móviles"), tr("No, solo avisarme"))) { _, i ->
                 when (i) { 0 -> poner(SOLO_WIFI); 1 -> poner(SIEMPRE); else -> quitar(a, url) }
             }
             .show()

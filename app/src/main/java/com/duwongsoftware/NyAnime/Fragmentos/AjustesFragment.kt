@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Fragmentos
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import android.app.AlertDialog
 import android.content.Context
@@ -25,6 +26,7 @@ class AjustesFragment : Fragment() {
     }
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        view.findViewById<android.widget.LinearLayout>(R.id.AccesosAjustes)?.let { com.duwongsoftware.NyAnime.Utiles.Accesos.armar(it) }
         val ConfiguracionGeneral =view.findViewById<RelativeLayout>(R.id.ConfiguracionGeneral)
         ConfiguracionGeneral.setOnClickListener {
             startActivity(Intent(context, ConfiguracionPrincipal::class.java))
@@ -40,17 +42,17 @@ class AjustesFragment : Fragment() {
         val BotonCreditos = view.findViewById<RelativeLayout>(R.id.Creditos)
         BotonCreditos.setOnClickListener {
             val alertDialogBuilder = AlertDialog.Builder(context)
-            alertDialogBuilder.setTitle("Creditos")
-            alertDialogBuilder.setMessage("Esta aplicacion tanto su diseño como programacion la llevaron a cabo 2 personas\n" +
+            alertDialogBuilder.setTitle(tr("Creditos"))
+            alertDialogBuilder.setMessage(tr("Esta aplicacion tanto su diseño como programacion la llevaron a cabo 2 personas\n") +
                     "\n" +
-                    "Duw0ng(Unico programador de la aplicacion)\n" +
-                    "Maddy(Unica diseñadora y consultora del proyecto)\n" +
+                    tr("Duw0ng(Unico programador de la aplicacion)\n") +
+                    tr("Maddy(Unica diseñadora y consultora del proyecto)\n") +
                     "\n" +
-                    "De esta ultima nacio la aplicacion en primer lugar, siendo una simple idea loca a una hecha realidad\n\n" +
-                    "**Todos los animes que se encuentran en la aplicacion no son de nuestra propiedad y no promovemos ningun acto de pirateria ni nada similar\n" +
-                    "Estos contenidos se encuentran fuera de nuestros servidores en el internet y la app lo unico que hace es recopilarlos, usen la aplicacion bajo su propia responsabilidad**\n" +
+                    tr("De esta ultima nacio la aplicacion en primer lugar, siendo una simple idea loca a una hecha realidad\n\n") +
+                    tr("**Todos los animes que se encuentran en la aplicacion no son de nuestra propiedad y no promovemos ningun acto de pirateria ni nada similar\n") +
+                    tr("Estos contenidos se encuentran fuera de nuestros servidores en el internet y la app lo unico que hace es recopilarlos, usen la aplicacion bajo su propia responsabilidad**\n") +
                     "\n" +
-                    "Gracias por descargar y usar la aplicacion!!\n -El Duo de NyAnime")
+                    tr("Gracias por descargar y usar la aplicacion!!\n -El Duo de NyAnime"))
 
             val alertDialog = alertDialogBuilder.create()
             alertDialog.show()

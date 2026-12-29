@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles.Fuentes
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -75,20 +76,20 @@ object Extensiones {
 
     private fun leer(ctx: Context, pm: PackageManager, paquete: String, usadas: MutableSet<String>): ExtensionInstalada {
         val info = paqueteInfo(pm, paquete)
-        val app = info.applicationInfo ?: error("sin datos de aplicación")
+        val app = info.applicationInfo ?: error(tr("sin datos de aplicación"))
         val meta = app.metaData
         val nombre = pm.getApplicationLabel(app).toString().removePrefix("NyAnime:").trim()
         val version = info.versionName ?: info.longVersionCodeCompat().toString()
         val versionApi = meta?.getInt(ApiFuentes.META_API, 0) ?: 0
         val firma = firmaDe(info)
-        val confiable = esConfiable(ctx, paquete, firma)
+        val confiable = esConfiable(ctx, paquete, firma) || confirmarPedida(ctx, pm, paquete, firma)
         val base = ExtensionInstalada(paquete, nombre, version, versionApi, firma, confiable)
 
         if (!confiable) return base
         if (versionApi != ApiFuentes.VERSION)
-            return base.copy(error = "Hecha para la API $versionApi; esta versión de NyAnime usa la API ${ApiFuentes.VERSION}")
+            return base.copy(error = tr("Hecha para la API {0}; esta versión de NyAnime usa la API {1}", versionApi, ApiFuentes.VERSION))
         val clases = meta?.getString(ApiFuentes.META_CLASE)?.split(';')?.map { it.trim() }?.filter { it.isNotEmpty() }
-        if (clases.isNullOrEmpty()) return base.copy(error = "Falta el meta-data ${ApiFuentes.META_CLASE}")
+        if (clases.isNullOrEmpty()) return base.copy(error = tr("Falta el meta-data {0}", ApiFuentes.META_CLASE))
 
         // El cargador hijo usa la app como padre: Fuente, Jsoup y Kotlin salen de NyAnime,
         // así la extensión y la app hablan de las mismas clases.
@@ -98,14 +99,14 @@ object Extensiones {
             when (val obj = instanciar(Class.forName(completo, true, cargador))) {
                 is Fuente -> listOf(obj)
                 is FabricaFuentes -> obj.crear()
-                else -> throw IllegalStateException("$completo no implementa Fuente ni FabricaFuentes")
+                else -> throw IllegalStateException(tr("{0} no implementa Fuente ni FabricaFuentes", completo))
             }
         }.filter { f ->
             val libre = usadas.add(f.id)
             if (!libre) Log.w(TAG, "Fuente ${f.id} de $paquete ignorada: ese id ya existe")
             libre
         }
-        if (fuentes.isEmpty()) return base.copy(error = "No trajo fuentes nuevas (¿id repetido?)")
+        if (fuentes.isEmpty()) return base.copy(error = tr("No trajo fuentes nuevas (¿id repetido?)"))
         return base.copy(fuentes = fuentes)
     }
 
@@ -127,6 +128,27 @@ object Extensiones {
 
     fun dejarDeConfiar(ctx: Context, ext: ExtensionInstalada) {
         prefs(ctx).edit().remove(ext.paquete).apply()
+    }
+
+    private const val PREFS_PEDIDAS = "extensiones_pedidas"
+
+    /** El usuario tocó Instalar en la lista de NyAnime (ver InstaladorApk). */
+    fun pedida(ctx: Context, paquete: String) {
+        ctx.getSharedPreferences(PREFS_PEDIDAS, Context.MODE_PRIVATE).edit().putBoolean(paquete, true).apply()
+    }
+
+    /**
+     * Una extensión instalada desde la lista de la app no necesita otra confirmación, pero solo si está firmada con
+     * la misma clave que NyAnime. Cualquier otra sigue bloqueada hasta que el usuario confíe en ella.
+     */
+    private fun confirmarPedida(ctx: Context, pm: PackageManager, paquete: String, firma: String): Boolean {
+        val pedidas = ctx.getSharedPreferences(PREFS_PEDIDAS, Context.MODE_PRIVATE)
+        if (!pedidas.getBoolean(paquete, false) || firma.isEmpty()) return false
+        pedidas.edit().remove(paquete).apply()
+        val nuestra = runCatching { firmaDe(paqueteInfo(pm, ctx.packageName)) }.getOrDefault("")
+        if (firma != nuestra) return false
+        prefs(ctx).edit().putString(paquete, firma).apply()
+        return true
     }
 
     // --- Utilidades de PackageManager ---

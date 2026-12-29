@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,38 +80,38 @@ fun PanelEstadisticas() {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Este mes", "$anio", "Siempre").forEachIndexed { i, t ->
+            listOf(tr("Este mes"), "$anio", tr("Siempre")).forEachIndexed { i, t ->
                 FilterChip(periodo == i, { periodo = i }, { Text(t) })
             }
             Spacer(Modifier.weight(1f))
-            if (!r.vacio) Button(onClick = { verImagen = true }) { Text(if (periodo == 1) "Ver mi resumen de $anio" else "Ver como imagen") }
+            if (!r.vacio) Button(onClick = { verImagen = true }) { Text(if (periodo == 1) tr("Ver mi resumen de {0}", anio) else tr("Ver como imagen")) }
         }
         Spacer(Modifier.height(18.dp))
         if (r.vacio) {
             Text(
-                if (d.desde == null) "Todavía no hay nada anotado. Desde ahora, NyAnime cuenta el tiempo que mirás de verdad (sin pausas ni cargas)."
-                else "No viste nada en este período.",
+                if (d.desde == null) tr("Todavía no hay nada anotado. Desde ahora, NyAnime cuenta el tiempo que mirás de verdad (sin pausas ni cargas).")
+                else tr("No viste nada en este período."),
                 color = Colores.textoSuave
             )
         } else {
             Row(Modifier.widthIn(max = 1000.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Dato(Estadisticas.tiempo(r.ms), "viendo anime", Modifier.weight(1f))
-                Dato("${r.episodios}", if (r.episodios == 1) "episodio terminado" else "episodios terminados", Modifier.weight(1f))
-                Dato("${r.animes.size}", if (r.animes.size == 1) "anime distinto" else "animes distintos", Modifier.weight(1f))
-                Dato(if (d.rachaActual == 1) "1 día" else "${d.rachaActual} días", "de racha ahora · la mejor: ${r.racha}", Modifier.weight(1f))
+                Dato(Estadisticas.tiempo(r.ms), tr("viendo anime"), Modifier.weight(1f))
+                Dato("${r.episodios}", if (r.episodios == 1) tr("episodio terminado") else tr("episodios terminados"), Modifier.weight(1f))
+                Dato("${r.animes.size}", if (r.animes.size == 1) tr("anime distinto") else tr("animes distintos"), Modifier.weight(1f))
+                Dato(if (d.rachaActual == 1) tr("1 día") else tr("{0} días", d.rachaActual), tr("de racha ahora · la mejor: {0}", r.racha), Modifier.weight(1f))
             }
             Spacer(Modifier.height(26.dp))
             when (periodo) {
-                0 -> Barras("Por día", (1..Dias.delMes(anio, mes)).map { dia -> "$dia" to (r.porDia[hoy / 100 * 100 + dia] ?: 0L) })
-                1 -> Barras("Por mes", r.porMes.mapIndexed { i, t -> Dias.MESES[i].take(3) to t })
+                0 -> Barras(tr("Por día"), (1..Dias.delMes(anio, mes)).map { dia -> "$dia" to (r.porDia[hoy / 100 * 100 + dia] ?: 0L) })
+                1 -> Barras(tr("Por mes"), r.porMes.mapIndexed { i, t -> Dias.MESES[i].take(3) to t })
                 else -> {
                     val meses = (0..11).map { n -> (anio * 12 + mes - 1 - (11 - n)).let { it / 12 * 100 + it % 12 + 1 } }
                     val total = r.porDia.entries.groupBy { it.key / 100 }.mapValues { e -> e.value.sumOf { it.value } }
-                    Barras("Últimos 12 meses", meses.map { m -> Dias.MESES[m % 100 - 1].take(3) to (total[m] ?: 0L) })
+                    Barras(tr("Últimos 12 meses"), meses.map { m -> Dias.MESES[m % 100 - 1].take(3) to (total[m] ?: 0L) })
                 }
             }
             Spacer(Modifier.height(26.dp))
-            TituloSeccion("Lo que más viste")
+            TituloSeccion(tr("Lo que más viste"))
             val mayor = r.animes.first().ms.coerceAtLeast(1)
             r.animes.take(10).forEach { a ->
                 Row(
@@ -133,7 +134,7 @@ fun PanelEstadisticas() {
             }
             if (d.generos.isNotEmpty()) {
                 Spacer(Modifier.height(26.dp))
-                TituloSeccion("Tus géneros")
+                TituloSeccion(tr("Tus géneros"))
                 val mas = d.generos.first().second.coerceAtLeast(1)
                 d.generos.take(6).forEach { (g, t) ->
                     Row(Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -145,31 +146,31 @@ fun PanelEstadisticas() {
             }
             r.mejorDia?.let { (dia, t) ->
                 Spacer(Modifier.height(20.dp))
-                Text("Tu día con más anime fue el ${Dias.SEMANA[Dias.deSemana(dia)]} ${Dias.texto(dia)}: ${Estadisticas.tiempo(t)}.", color = Colores.texto)
+                Text(tr("Tu día con más anime fue el {0} {1}: {2}.", Dias.SEMANA[Dias.deSemana(dia)], Dias.texto(dia), Estadisticas.tiempo(t)), color = Colores.texto)
             }
         }
         Spacer(Modifier.height(24.dp))
         val marcados = remember(vuelta) { Biblioteca.todosLosVistos().values.sumOf { it.size } }
         Text(
             buildString {
-                d.desde?.let { append("Se cuenta desde el ${Dias.texto(it)} de ${it / 10000}. ") }
-                if (marcados > 0) append("En total tenés $marcados episodios marcados como vistos, contando los de antes. ")
-                if (SincroPC.estado.value.vinculado) append("Incluye lo de tus equipos vinculados.")
+                d.desde?.let { append(tr("Se cuenta desde el {0} de {1}. ", Dias.texto(it), it / 10000)) }
+                if (marcados > 0) append(tr("En total tenés {0} episodios marcados como vistos, contando los de antes. ", marcados))
+                if (SincroPC.estado.value.vinculado) append(tr("Incluye lo de tus equipos vinculados."))
             },
             color = Colores.textoSuave, fontSize = 13.sp
         )
-        if (d.desde != null) TextButton(onClick = { confirmar = true }) { Text("Borrar estadísticas") }
+        if (d.desde != null) TextButton(onClick = { confirmar = true }) { Text(tr("Borrar estadísticas")) }
         Spacer(Modifier.height(20.dp))
     }
 
-    if (verImagen) ResumenEnImagen(if (periodo == 1) "Mi $anio en NyAnime" else if (periodo == 0) "Mi ${Dias.MESES[mes - 1]} en NyAnime" else "Mi anime en NyAnime",
+    if (verImagen) ResumenEnImagen(if (periodo == 1) tr("Mi {0} en NyAnime", anio) else if (periodo == 0) tr("Mi {0} en NyAnime", Dias.MESES[mes - 1]) else tr("Mi anime en NyAnime"),
         d, "NyAnime-${if (periodo == 0) "$anio-${"%02d".format(mes)}" else if (periodo == 1) "$anio" else "siempre"}.png") { verImagen = false }
     if (confirmar) AlertDialog(
         onDismissRequest = { confirmar = false },
-        title = { Text("¿Borrar las estadísticas?") },
-        text = { Text("Se borra el tiempo anotado, también en tus otros equipos vinculados. El historial, los vistos y los favoritos quedan como están.") },
-        confirmButton = { TextButton(onClick = { MisEstadisticas.borrar(); SincroPC.pedir(); confirmar = false; vuelta++ }) { Text("Borrar") } },
-        dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } }
+        title = { Text(tr("¿Borrar las estadísticas?")) },
+        text = { Text(tr("Se borra el tiempo anotado, también en tus otros equipos vinculados. El historial, los vistos y los favoritos quedan como están.")) },
+        confirmButton = { TextButton(onClick = { MisEstadisticas.borrar(); SincroPC.pedir(); confirmar = false; vuelta++ }) { Text(tr("Borrar")) } },
+        dismissButton = { TextButton(onClick = { confirmar = false }) { Text(tr("Cancelar")) } }
     )
 }
 
@@ -193,7 +194,7 @@ private fun Barras(titulo: String, datos: List<Pair<String, Long>>) {
     val mayor = datos.maxOf { it.second }.coerceAtLeast(1)
     val juntas = datos.size > 12
     TituloSeccion(titulo)
-    Text("El más alto: ${Estadisticas.tiempo(mayor)}", color = Colores.textoSuave, fontSize = 13.sp)
+    Text(tr("El más alto: {0}", Estadisticas.tiempo(mayor)), color = Colores.textoSuave, fontSize = 13.sp)
     Spacer(Modifier.height(8.dp))
     Row(Modifier.widthIn(max = 1000.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (juntas) 3.dp else 10.dp)) {
         datos.forEachIndexed { i, (nombre, t) ->
@@ -232,21 +233,21 @@ private fun ResumenEnImagen(titulo: String, d: DatosPeriodo, archivo: String, ce
                 Button(enabled = img != null, onClick = {
                     aviso = runCatching {
                         Toolkit.getDefaultToolkit().systemClipboard.setContents(ImagenCopiada(img!!), null)
-                        "Copiada: pegala en Discord con Ctrl+V"
-                    }.getOrElse { "No se pudo copiar. Probá guardarla" }
-                }) { Text("Copiar") }
+                        tr("Copiada: pegala en Discord con Ctrl+V")
+                    }.getOrElse { tr("No se pudo copiar. Probá guardarla") }
+                }) { Text(tr("Copiar")) }
                 OutlinedButton(enabled = img != null, onClick = {
-                    val dialogo = FileDialog(null as Frame?, "Guardar resumen", FileDialog.SAVE)
+                    val dialogo = FileDialog(null as Frame?, tr("Guardar resumen"), FileDialog.SAVE)
                     dialogo.file = archivo
                     dialogo.isVisible = true
                     dialogo.file?.let { n ->
                         val f = File(dialogo.directory, if (n.endsWith(".png", true)) n else "$n.png")
                         alcance.launch {
-                            aviso = if (withContext(Dispatchers.IO) { runCatching { ImageIO.write(img!!, "png", f) }.getOrDefault(false) }) "Guardada en ${f.path}" else "No se pudo guardar ahí"
+                            aviso = if (withContext(Dispatchers.IO) { runCatching { ImageIO.write(img!!, "png", f) }.getOrDefault(false) }) tr("Guardada en {0}", f.path) else tr("No se pudo guardar ahí")
                         }
                     }
-                }) { Text("Guardar") }
-                TextButton(onClick = cerrar) { Text("Cerrar") }
+                }) { Text(tr("Guardar")) }
+                TextButton(onClick = cerrar) { Text(tr("Cerrar")) }
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -21,7 +22,7 @@ fun SelectorFuente(fuente: Fuente?, alElegir: (Fuente) -> Unit) {
         OutlinedButton(onClick = { abierto = true }) {
             Icon(Icons.Outlined.Extension, null, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(fuente?.nombre ?: "Sin fuentes")
+            Text(fuente?.nombre ?: tr("Sin fuentes"))
             Icon(Icons.Filled.ArrowDropDown, null)
         }
         DropdownMenu(abierto, onDismissRequest = { abierto = false }) {
@@ -44,10 +45,10 @@ fun SinExtensiones() {
         verticalArrangement = Arrangement.Center) {
         Icon(Icons.Outlined.Extension, null, Modifier.size(64.dp), tint = Colores.naranja)
         Spacer(Modifier.height(16.dp))
-        Text("No hay extensiones cargadas", style = MaterialTheme.typography.headlineSmall)
+        Text(tr("No hay extensiones cargadas"), style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(8.dp))
-        Text("NyAnime saca los animes de extensiones. Agregá o activá una desde Ajustes.", color = Colores.textoSuave)
+        Text(tr("NyAnime saca los animes de extensiones. Agregá o activá una desde Ajustes."), color = Colores.textoSuave)
         Spacer(Modifier.height(20.dp))
-        Button(onClick = { nav.raiz(Pantalla.Ajustes) }) { Text("Ir a extensiones") }
+        Button(onClick = { nav.raiz(Pantalla.Ajustes) }) { Text(tr("Ir a extensiones")) }
     }
 }

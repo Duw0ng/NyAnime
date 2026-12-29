@@ -1,6 +1,8 @@
 package com.duwongsoftware.NyAnime.Actividades
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Utiles.DescargaWorker
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes
+import com.duwongsoftware.NyAnime.Utiles.Fuentes.SeguirEnOtraWeb
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.EpisodiosActuales
 import com.duwongsoftware.NyAnime.Utiles.EpisodiosVistos
 import com.duwongsoftware.NyAnime.Utiles.Extractores.Extractores
@@ -92,7 +94,7 @@ class VideoExtractor : AppCompatActivity()
 
         progressBarVideo = findViewById(R.id.progressBarVideo)
         CargandoVideo = findViewById(R.id.CargandoVideo)
-        CargandoVideo.text = "Cargando..."
+        CargandoVideo.text = tr("Cargando...")
 
         supportActionBar?.hide()
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
@@ -101,7 +103,7 @@ class VideoExtractor : AppCompatActivity()
             if (isReadExternalStoragePermissionGranted()){
                 //Permiso concedido
             }else{
-                Toast.makeText(this,"Aceptá el permiso para poder descargar y ver el progreso",Toast.LENGTH_LONG).show()
+                Toast.makeText(this,tr("Aceptá el permiso para poder descargar y ver el progreso"),Toast.LENGTH_LONG).show()
                 requestReadExternalStoragePermission()
             }
         }
@@ -122,15 +124,15 @@ class VideoExtractor : AppCompatActivity()
 
             builder.setCancelable(false)
             builder.setMessage(
-                "Cuando el reproductor termine de cargar por favor tocar el boton de play(Boton en el centro de la pantalla)," +
-                        " automaticamente se abrira el reproductor personalizado de la app y ya podra ver el capitulo"
+                tr("Cuando el reproductor termine de cargar por favor tocar el boton de play(Boton en el centro de la pantalla),") +
+                        tr(" automaticamente se abrira el reproductor personalizado de la app y ya podra ver el capitulo")
             )
-            builder.setPositiveButton("OK. No repetir otra vez"){ _, _ ->
+            builder.setPositiveButton(tr("OK. No repetir otra vez")){ _, _ ->
                 val edit = prefs.edit()
                 edit.putBoolean("Ayuda",true)
                 edit.apply()
             }
-            builder.setNeutralButton("OK, Recordarmelo"){_, _ ->
+            builder.setNeutralButton(tr("OK, Recordarmelo")){_, _ ->
                 val edit = prefs.edit()
                 edit.putBoolean("Ayuda",false)
                 edit.apply()
@@ -262,7 +264,7 @@ class VideoExtractor : AppCompatActivity()
                     request.url.toString().contains("jk.php?u=stream") or
                     request.url.toString().contains("jkokru.php")){
                     view.post {
-                        Toast.makeText(this@VideoExtractor,"No esta disponible el server principal, usando secundarios",Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@VideoExtractor,tr("No esta disponible el server principal, usando secundarios"),Toast.LENGTH_SHORT).show()
                         view.stopLoading()
 
                         // Los servidores alternativos los da la extensión
@@ -346,13 +348,13 @@ class VideoExtractor : AppCompatActivity()
     private fun resolverConExtension() {
         val fuente = Fuentes.paraFicha(url)   // solo la extensión de la web del episodio
         if (fuente == null) { webView.loadUrl(url); return }
-        CargandoVideo.text = "Buscando el video en ${fuente.nombre}..."
+        CargandoVideo.text = tr("Buscando el video en {0}...", fuente.nombre)
         val episodio = url
         lifecycleScope.launch {
             // 1) link directo de la extensión, 2) cada servidor con los extractores propios
             val video = withContext(Dispatchers.IO) {
                 ResolverEpisodio.resolver(fuente, episodio) { nombre ->
-                    runOnUiThread { if (!isFinishing) CargandoVideo.text = "Probando $nombre..." }
+                    runOnUiThread { if (!isFinishing) CargandoVideo.text = tr("Probando {0}...", nombre) }
                 }
             }
             if (isFinishing) return@launch
@@ -360,8 +362,33 @@ class VideoExtractor : AppCompatActivity()
                 reproducir(video)
                 return@launch
             }
-            // 3) ninguno salió solo: que el usuario elija (Filemoon, Mega... se abren en el navegador)
-            Toast.makeText(this@VideoExtractor, "No se pudo abrir automáticamente. Elegí un servidor.", Toast.LENGTH_SHORT).show()
+            // 3) el mismo episodio en otra de las webs con extensión
+            if (Descargar != "Si" && SeguirEnOtraWeb.activo(this@VideoExtractor) && Fuentes.todas.size > 1) {
+                var cortar = false
+                fun decir(t: String) { CargandoVideo.text = tr("{0}\n\nTocá acá para elegir un servidor de {1}", t, fuente.nombre) }
+                decir(tr("{0} no anda. Buscando en otras webs...", fuente.nombre))
+                CargandoVideo.setOnClickListener {
+                    if (cortar) return@setOnClickListener
+                    cortar = true
+                    CargandoVideo.setOnClickListener(null)
+                    lifecycleScope.launch { mostrarServidoresDeFuente(siNoHayAbrirPagina = true) }
+                }
+                val otra = withContext(Dispatchers.IO) {
+                    SeguirEnOtraWeb.buscar(episodio, Companion.NombreAnime, Companion.CapActual, Companion.CapsMax.toIntOrNull() ?: 0,
+                        seguir = { !cortar && !isFinishing }) { nombre ->
+                        runOnUiThread { if (!isFinishing && !cortar) decir(tr("Probando en {0}...", nombre)) }
+                    }
+                }
+                CargandoVideo.setOnClickListener(null)
+                if (isFinishing || cortar) return@launch
+                if (otra != null) {
+                    Toast.makeText(this@VideoExtractor, tr("{0} no anda: se abre en {1}", fuente.nombre, otra.fuente.nombre), Toast.LENGTH_LONG).show()
+                    reproducir(otra.video)
+                    return@launch
+                }
+            }
+            // 4) ninguno salió solo: que el usuario elija (Filemoon, Mega... se abren en el navegador)
+            Toast.makeText(this@VideoExtractor, tr("No se pudo abrir automáticamente. Elegí un servidor."), Toast.LENGTH_SHORT).show()
             mostrarServidoresDeFuente(siNoHayAbrirPagina = true)
         }
     }
@@ -385,7 +412,7 @@ class VideoExtractor : AppCompatActivity()
         if (!Extractores.puedeExtraer(servidor.url, nombre)) { abrirEnNavegador(); return }
         CargandoVideo.isVisible = true
         progressBarVideo.isVisible = true
-        CargandoVideo.text = "Abriendo $nombre..."
+        CargandoVideo.text = tr("Abriendo {0}...", nombre)
         val episodio = url
         lifecycleScope.launch {
             val video = withContext(Dispatchers.IO) { Extractores.extraer(servidor.url, nombre, episodio) }
@@ -394,7 +421,7 @@ class VideoExtractor : AppCompatActivity()
                 Fuentes.paraFicha(episodio)?.let { com.duwongsoftware.NyAnime.Utiles.Extractores.ServidorPreferido.recordar(it.id, nombre) }
                 reproducir(video)
             } else {
-                Toast.makeText(this@VideoExtractor, "$nombre no respondió, abriendo su reproductor...", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@VideoExtractor, tr("{0} no respondió, abriendo su reproductor...", nombre), Toast.LENGTH_SHORT).show()
                 CargandoVideo.isVisible = false
                 progressBarVideo.isVisible = false
                 abrirEnNavegador()
@@ -414,10 +441,10 @@ class VideoExtractor : AppCompatActivity()
         }
         if (servidores.isEmpty()) {
             if (siNoHayAbrirPagina) {
-                CargandoVideo.text = "Abriendo la página del episodio..."
+                CargandoVideo.text = tr("Abriendo la página del episodio...")
                 webView.loadUrl(url)
             } else {
-                Toast.makeText(this, "No se encontró ningún servidor para este episodio", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr("No se encontró ningún servidor para este episodio"), Toast.LENGTH_LONG).show()
             }
             return siNoHayAbrirPagina
         }
@@ -426,7 +453,7 @@ class VideoExtractor : AppCompatActivity()
                 url = s.url
                 Servidor = ResolverEpisodio.nombreLindo(s.nombre)
                 // Los que la app abre sola (sin el reproductor de la web) van marcados
-                if (Extractores.puedeExtraer(s.url, s.nombre)) Servidor = "$Servidor (Recomendado) "
+                if (Extractores.puedeExtraer(s.url, s.nombre)) Servidor = tr("{0} (Recomendado) ", Servidor)
             }
         }.sortedBy { if (Extractores.puedeExtraer(it.url, it.Servidor)) Extractores.prioridad(it.url, it.Servidor) else 99 }
         val builder = AlertDialog.Builder(this@VideoExtractor).create()
@@ -459,7 +486,7 @@ class VideoExtractor : AppCompatActivity()
                 // (así usa los encabezados correctos de esa web)
                 DescargaWorker.encolar(applicationContext, Companion.url, Companion.NombreAnime, Companion.CapActual)
                 runOnUiThread {
-                    Toast.makeText(this@VideoExtractor, "Descarga iniciada. Mirá el progreso en las notificaciones.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@VideoExtractor, tr("Descarga iniciada. Mirá el progreso en las notificaciones."), Toast.LENGTH_LONG).show()
                     finishAndRemoveTask()
                 }
             }
@@ -494,7 +521,7 @@ class VideoExtractor : AppCompatActivity()
             webView.destroy()
         }
         else {
-            Toast.makeText(baseContext, "Presione otra vez para salir", Toast.LENGTH_SHORT).show()
+            Toast.makeText(baseContext, tr("Presione otra vez para salir"), Toast.LENGTH_SHORT).show()
         }
         pressedTime = System.currentTimeMillis()
     }
@@ -504,7 +531,7 @@ class VideoExtractor : AppCompatActivity()
     private fun cargarPaginaWebConJavaScript(url: String?, JS1: String?, JSResult: String?): String? {
         // Crear un WebClient de HtmlUnit
         progressBarVideo.progress = 10
-        CargandoVideo.text = "Comunicandose con servidor"
+        CargandoVideo.text = tr("Comunicandose con servidor")
 
         val webClient = WebClient(BrowserVersion.CHROME)
         webClient.options.isThrowExceptionOnScriptError = false
@@ -515,7 +542,7 @@ class VideoExtractor : AppCompatActivity()
             // Cargar la página web
             val page: HtmlPage = webClient.getPage(url)
             progressBarVideo.progress = 23
-            CargandoVideo.text = "Verificando capitulo"
+            CargandoVideo.text = tr("Verificando capitulo")
 
             // Código JavaScript que deseas ejecutar en la página cargada
             val javascriptCode = """
@@ -529,7 +556,7 @@ $JS1
 $JSResult
             """
             progressBarVideo.progress = 57
-            CargandoVideo.text = "Cargando Reproductor"
+            CargandoVideo.text = tr("Cargando Reproductor")
 
             // Ejecutar el JavaScript en la página cargada
             webClient.waitForBackgroundJavaScript(2000)
@@ -537,7 +564,7 @@ $JSResult
             val result = page.executeJavaScript(javascriptCode).javaScriptResult
             webClient.waitForBackgroundJavaScript(3000)
             progressBarVideo.progress = 80
-            CargandoVideo.text = "Ya casi listo..."
+            CargandoVideo.text = tr("Ya casi listo...")
 
             val result2 = page.executeJavaScript(javascriptCode2).javaScriptResult
 
@@ -600,7 +627,7 @@ $JSResult
         // Log.i("Nombre Descarga", NombreAnime)
         // Log.i("Cap Descarga", NombreCap)
 
-        request.setDescription("Descargando")
+        request.setDescription(tr("Descargando"))
         request.allowScanningByMediaScanner()
         request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
         val GeneralDir = File(Environment.DIRECTORY_DOWNLOADS, "NyAnime(Descargas)/")
@@ -637,8 +664,8 @@ $JSResult
                         val uri = downloadManager.getString(downloadManager.getColumnIndexOrThrow(
                             DownloadManager.COLUMN_LOCAL_URI))
                         val builder = AlertDialog.Builder(this@VideoExtractor)
-                        builder.setTitle("Se Completo la descarga")
-                        builder.setMessage("¿Quieres ver el episodio descargado ahora?")
+                        builder.setTitle(tr("Se Completo la descarga"))
+                        builder.setMessage(tr("¿Quieres ver el episodio descargado ahora?"))
                         builder.setPositiveButton("Si") { dialog, _ ->
                             val intent_yes = Intent(Intent.ACTION_VIEW)
                             intent_yes.setDataAndType(Uri.parse(uri), "video/mp4")

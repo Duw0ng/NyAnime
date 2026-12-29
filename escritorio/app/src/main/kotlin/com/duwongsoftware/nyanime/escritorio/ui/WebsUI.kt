@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -57,13 +58,13 @@ fun VerEn(fuente: Fuente, url: String, titulo: String, imagen: String, cuantos: 
                 if (e != null) { buscando = null; pasar(LibroWebs.Lugar(f.id, e.urlAnime, e.titulo, e.imagen, cuantos > 0)); return@launch }
                 // No es seguro que sea el mismo: que elija el usuario
                 val parecidos = withContext(Dispatchers.IO) { f.buscar(PorTitulo.consulta(titulo)) }.distinctBy { it.urlAnime }.take(8)
-                if (parecidos.isEmpty()) aviso = "No está en ${f.nombre}" else dudosos = f to parecidos
+                if (parecidos.isEmpty()) aviso = tr("No está en {0}", f.nombre) else dudosos = f to parecidos
                 buscando = null
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 android.util.Log.w("VerEn", "No se pudo buscar $titulo en ${f.nombre}: ${e.message}")
-                aviso = "${f.nombre} no responde. Probá más tarde"
+                aviso = tr("{0} no responde. Probá más tarde", f.nombre)
                 buscando = null
             }
         }
@@ -71,7 +72,7 @@ fun VerEn(fuente: Fuente, url: String, titulo: String, imagen: String, cuantos: 
 
     Column {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
-            Text("Ver en:", color = Colores.textoSuave, fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterVertically))
+            Text(tr("Ver en:"), color = Colores.textoSuave, fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterVertically))
             // Siempre en el mismo orden, para que no salten al cambiar
             Fuentes.todas.forEach { f ->
                 FilterChip(
@@ -82,14 +83,14 @@ fun VerEn(fuente: Fuente, url: String, titulo: String, imagen: String, cuantos: 
         }
         aviso?.let { Text(it, color = Colores.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
         dudosos?.let { (f, l) ->
-            Text("En ${f.nombre} no hay uno igual. ¿Es alguno de estos?", fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+            Text(tr("En {0} no hay uno igual. ¿Es alguno de estos?", f.nombre), fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 l.forEach { r ->
                     OutlinedButton(onClick = { pasar(LibroWebs.Lugar(f.id, r.urlAnime, r.titulo, r.imagen, false)) }) {
                         Text(r.titulo, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 320.dp))
                     }
                 }
-                TextButton(onClick = { dudosos = null }) { Text("Ninguno") }
+                TextButton(onClick = { dudosos = null }) { Text(tr("Ninguno")) }
             }
         }
     }
@@ -111,18 +112,18 @@ fun EnOtrasWebs(actual: Fuente, texto: String, alElegir: (Fuente) -> Unit) {
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
         when (val c = carga) {
-            is Carga.Cargando -> Cargando(texto = "Buscando en tus otras webs…")
+            is Carga.Cargando -> Cargando(texto = tr("Buscando en tus otras webs…"))
             is Carga.Error -> {}
             is Carga.Listo ->
-                if (c.valor.isEmpty()) Text("Tampoco se encontró en tus otras webs.", color = Colores.textoSuave)
+                if (c.valor.isEmpty()) Text(tr("Tampoco se encontró en tus otras webs."), color = Colores.textoSuave)
                 else {
-                    Text("Pero hay resultados en:", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Pero hay resultados en:"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(10.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         c.valor.forEach { h ->
                             Button(onClick = { alElegir(h.fuente) }) {
                                 Text(h.fuente.nombre, fontWeight = FontWeight.SemiBold)
-                                Text(" · " + h.resultados.first().titulo + if (h.resultados.size > 1) " y ${h.resultados.size - 1} más" else "",
+                                Text(" · " + h.resultados.first().titulo + if (h.resultados.size > 1) tr(" y {0} más", h.resultados.size - 1) else "",
                                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 300.dp))
                             }
                         }

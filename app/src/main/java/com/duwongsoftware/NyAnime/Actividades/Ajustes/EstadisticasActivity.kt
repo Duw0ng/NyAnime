@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Actividades.Ajustes
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
@@ -90,7 +91,7 @@ class EstadisticasActivity : AppCompatActivity() {
         val mayor = valores.maxOf { it.second }.coerceAtLeast(1)
         val juntas = valores.size > 12
         addView(EstiloSala.texto(context, titulo, 17f, negrita = true))
-        addView(EstiloSala.texto(context, "El más alto: ${Estadisticas.tiempo(mayor)}", 13f, EstiloSala.SUAVE))
+        addView(EstiloSala.texto(context, tr("El más alto: {0}", Estadisticas.tiempo(mayor)), 13f, EstiloSala.SUAVE))
         espacio()
         addView(LinearLayout(context).apply {
             valores.forEach { (_, t) ->
@@ -118,32 +119,32 @@ class EstadisticasActivity : AppCompatActivity() {
         val anio = hoy / 10000
         val mes = hoy / 100 % 100
         contenido.removeAllViews()
-        contenido.addView(EstiloSala.texto(this, "Estadísticas", 28f, negrita = true))
+        contenido.addView(EstiloSala.texto(this, tr("Estadísticas"), 28f, negrita = true))
         contenido.espacio(14)
-        contenido.addView(fila(*listOf("Este mes", "$anio", "Siempre").mapIndexed { i, t ->
+        contenido.addView(fila(*listOf(tr("Este mes"), "$anio", tr("Siempre")).mapIndexed { i, t ->
             EstiloSala.boton(this, t, lleno = periodo == i) { if (periodo != i) { periodo = i; leer() } } as View
         }.toTypedArray()))
         contenido.espacio(6)
 
         if (r.vacio) {
             contenido.addView(EstiloSala.texto(this,
-                if (desde == null) "Todavía no hay nada anotado. Desde ahora, NyAnime cuenta el tiempo que mirás de verdad (sin pausas ni cargas)."
-                else "No viste nada en este período.", 15f, EstiloSala.SUAVE))
+                if (desde == null) tr("Todavía no hay nada anotado. Desde ahora, NyAnime cuenta el tiempo que mirás de verdad (sin pausas ni cargas).")
+                else tr("No viste nada en este período."), 15f, EstiloSala.SUAVE))
         } else {
-            contenido.addView(fila(dato(Estadisticas.tiempo(r.ms), "viendo anime"), dato("${r.episodios}", if (r.episodios == 1) "episodio terminado" else "episodios terminados")))
-            contenido.addView(fila(dato("${r.animes.size}", if (r.animes.size == 1) "anime distinto" else "animes distintos"),
-                dato(if (racha == 1) "1 día" else "$racha días", "de racha ahora\nla mejor: ${r.racha}")))
+            contenido.addView(fila(dato(Estadisticas.tiempo(r.ms), tr("viendo anime")), dato("${r.episodios}", if (r.episodios == 1) tr("episodio terminado") else tr("episodios terminados"))))
+            contenido.addView(fila(dato("${r.animes.size}", if (r.animes.size == 1) tr("anime distinto") else tr("animes distintos")),
+                dato(if (racha == 1) tr("1 día") else tr("{0} días", racha), tr("de racha ahora\nla mejor: {0}", r.racha))))
             contenido.addView(when (periodo) {
-                0 -> barras("Por día", (1..Dias.delMes(anio, mes)).map { "$it" to (r.porDia[hoy / 100 * 100 + it] ?: 0L) })
-                1 -> barras("Por mes", r.porMes.mapIndexed { i, t -> Dias.MESES[i].take(3) to t })
+                0 -> barras(tr("Por día"), (1..Dias.delMes(anio, mes)).map { "$it" to (r.porDia[hoy / 100 * 100 + it] ?: 0L) })
+                1 -> barras(tr("Por mes"), r.porMes.mapIndexed { i, t -> Dias.MESES[i].take(3) to t })
                 else -> {
                     val total = r.porDia.entries.groupBy { it.key / 100 }.mapValues { e -> e.value.sumOf { it.value } }
-                    barras("Últimos 12 meses", (0..11).map { n -> (anio * 12 + mes - 1 - (11 - n)).let { it / 12 * 100 + it % 12 + 1 } }
+                    barras(tr("Últimos 12 meses"), (0..11).map { n -> (anio * 12 + mes - 1 - (11 - n)).let { it / 12 * 100 + it % 12 + 1 } }
                         .map { m -> Dias.MESES[m % 100 - 1].take(3) to (total[m] ?: 0L) })
                 }
             })
             contenido.addView(tarjeta().apply {
-                addView(EstiloSala.texto(context, "Lo que más viste", 17f, negrita = true))
+                addView(EstiloSala.texto(context, tr("Lo que más viste"), 17f, negrita = true))
                 val mayor = r.animes.first().ms.coerceAtLeast(1)
                 r.animes.take(10).forEach { a ->
                     espacio(12)
@@ -153,34 +154,34 @@ class EstadisticasActivity : AppCompatActivity() {
                 }
             })
             r.mejorDia?.let { (d, t) ->
-                contenido.addView(EstiloSala.texto(this, "Tu día con más anime fue el ${Dias.SEMANA[Dias.deSemana(d)]} ${Dias.texto(d)}: ${Estadisticas.tiempo(t)}.", 14f))
+                contenido.addView(EstiloSala.texto(this, tr("Tu día con más anime fue el {0} {1}: {2}.", Dias.SEMANA[Dias.deSemana(d)], Dias.texto(d), Estadisticas.tiempo(t)), 14f))
                 contenido.espacio(14)
             }
-            val nombre = when (periodo) { 0 -> "Mi ${Dias.MESES[mes - 1]} en NyAnime"; 1 -> "Mi $anio en NyAnime"; else -> "Mi anime en NyAnime" }
-            contenido.addView(EstiloSala.boton(this, "Compartir") { compartir(nombre, r) })
+            val nombre = when (periodo) { 0 -> tr("Mi {0} en NyAnime", Dias.MESES[mes - 1]); 1 -> tr("Mi {0} en NyAnime", anio); else -> tr("Mi anime en NyAnime") }
+            contenido.addView(EstiloSala.boton(this, tr("Compartir")) { compartir(nombre, r) })
             contenido.espacio()
         }
         if (desde != null) {
             contenido.espacio(6)
-            contenido.addView(EstiloSala.texto(this, "Se cuenta desde el ${Dias.texto(desde)} de ${desde / 10000}." +
-                if (SincroAndroid.estado.value.vinculado) " Incluye lo de tus equipos vinculados." else "", 13f, EstiloSala.SUAVE))
+            contenido.addView(EstiloSala.texto(this, tr("Se cuenta desde el {0} de {1}.", Dias.texto(desde), desde / 10000) +
+                if (SincroAndroid.estado.value.vinculado) tr(" Incluye lo de tus equipos vinculados.") else "", 13f, EstiloSala.SUAVE))
             contenido.espacio()
-            contenido.addView(EstiloSala.boton(this, "Borrar estadísticas", lleno = false) {
-                AlertDialog.Builder(this).setTitle("¿Borrar las estadísticas?")
-                    .setMessage("Se borra el tiempo anotado, también en tus otros equipos vinculados. El historial, los vistos y los favoritos quedan como están.")
-                    .setPositiveButton("Borrar") { _, _ ->
+            contenido.addView(EstiloSala.boton(this, tr("Borrar estadísticas"), lleno = false) {
+                AlertDialog.Builder(this).setTitle(tr("¿Borrar las estadísticas?"))
+                    .setMessage(tr("Se borra el tiempo anotado, también en tus otros equipos vinculados. El historial, los vistos y los favoritos quedan como están."))
+                    .setPositiveButton(tr("Borrar")) { _, _ ->
                         lifecycleScope.launch { withContext(Dispatchers.IO) { datos.borrar() }; SincroAndroid.sincronizar(); leer() }
                     }
-                    .setNegativeButton("Cancelar", null).show()
+                    .setNegativeButton(tr("Cancelar"), null).show()
             })
         }
     }
 
     private fun compartir(titulo: String, r: Estadisticas.Resumen) {
         val texto = buildString {
-            append("🍊 $titulo\n\n⏱ ${Estadisticas.tiempo(r.ms)} de anime\n🎬 ${r.episodios} episodios de ${r.animes.size} animes\n🔥 Mejor racha: ${r.racha} días\n\nLo que más vi:\n")
+            append(tr("🍊 {0}\n\n⏱ {1} de anime\n🎬 {2} episodios de {3} animes\n🔥 Mejor racha: {4} días\n\nLo que más vi:\n", titulo, Estadisticas.tiempo(r.ms), r.episodios, r.animes.size, r.racha))
             r.animes.take(5).forEachIndexed { i, a -> append("${i + 1}. ${a.titulo} (${Estadisticas.tiempo(a.ms)})\n") }
         }
-        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto.trim()), "Compartir"))
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto.trim()), tr("Compartir")))
     }
 }

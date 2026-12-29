@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -51,7 +52,7 @@ internal object RecorteMp4 {
         return c
     }
 
-    private fun mal(): Nothing = throw IOException("VLC no pudo pasar el video")
+    private fun mal(): Nothing = throw IOException(tr("VLC no pudo pasar el video"))
 
     private fun leerPista(t: ByteArray, escalaVideo: Long): Pista? {
         val hdlr = t.dentro("mdia", "hdlr") ?: return null
@@ -127,7 +128,7 @@ internal object RecorteMp4 {
      * null: lo del final.
      */
     fun cortar(entrada: File, salida: File, desdeMs: Long?, duraMs: Long) {
-        if (!entrada.exists()) throw IOException("VLC no pudo abrir el video")
+        if (!entrada.exists()) throw IOException(tr("VLC no pudo abrir el video"))
         RandomAccessFile(entrada, "r").use { r ->
             var ftyp: ByteArray? = null
             var moov: ByteArray? = null
@@ -150,7 +151,7 @@ internal object RecorteMp4 {
             val mvhd = m.dentro("mvhd") ?: mal()
             val escala = m.entero(mvhd.desde + (if (m[mvhd.desde + 8].toInt() == 1) 28 else 20))
             val pistas = cajas(m, 0, m.size).filter { it.tipo == "trak" }.mapNotNull { leerPista(m.copyOfRange(it.desde + 8, it.hasta), escala) }
-            val video = pistas.firstOrNull { it.esVideo } ?: throw IOException("VLC no pudo pasar la imagen")
+            val video = pistas.firstOrNull { it.esVideo } ?: throw IOException(tr("VLC no pudo pasar la imagen"))
             val finVideo = video.inicio + video.dura
             val dura = duraMs / 1000.0
             val a = if (desdeMs != null) video.inicio + desdeMs / 1000.0 else maxOf(video.inicio, finVideo - dura)
@@ -161,7 +162,7 @@ internal object RecorteMp4 {
         }
     }
 
-    class ImagenRota : IOException("VLC no puede recortar este video")
+    class ImagenRota : IOException(tr("VLC no puede recortar este video"))
 
     private class Corte(val p: Pista, val primera: Int, val ultima: Int) {
         /** Grupos de muestras de medio segundo, para que la imagen y el sonido queden cerca en el archivo. */
@@ -194,7 +195,7 @@ internal object RecorteMp4 {
         }
         ubicar(0)
         val total = lugar
-        if (total > 1_500_000_000) throw IOException("El clip es demasiado grande")
+        if (total > 1_500_000_000) throw IOException(tr("El clip es demasiado grande"))
         val cabeza = ftyp ?: caja("ftyp") { writeBytes("isom"); writeInt(512); writeBytes("isomavc1mp42") }
         val base = cabeza.size + indice(mvhd, escala, cortes, a, b).size + 8L
         ubicar(base)

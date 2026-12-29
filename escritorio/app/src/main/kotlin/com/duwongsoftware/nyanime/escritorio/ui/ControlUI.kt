@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
@@ -28,9 +29,9 @@ fun AjustesControl() {
     var listo by remember { mutableStateOf(false) }
     var preparando by remember { mutableStateOf(false) }
 
-    OpcionSiNo(ControlRemoto.CLAVE, false, "Controlar NyAnime desde el celular",
-        "Pausar, adelantar, cambiar de episodio y de volumen, los dos en el mismo wifi. Solo pueden los celulares que vincules. " +
-            "La primera vez, si Windows pregunta, permitile el acceso en redes privadas.",
+    OpcionSiNo(ControlRemoto.CLAVE, false, tr("Controlar NyAnime desde el celular"),
+        tr("Pausar, adelantar, cambiar de episodio y de volumen, los dos en el mismo wifi. Solo pueden los celulares que vincules. ") +
+            tr("La primera vez, si Windows pregunta, permitile el acceso en redes privadas."),
         alCambiar = { activo = it; ControlRemoto.actualizar() })
     if (!activo) return
 
@@ -38,7 +39,7 @@ fun AjustesControl() {
     celulares.forEach { c ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(c.nombre, Modifier.widthIn(min = 200.dp), fontSize = 15.sp)
-            TextButton(onClick = { ControlRemoto.servidor.quitar(c.id) }) { Text("Quitar") }
+            TextButton(onClick = { ControlRemoto.servidor.quitar(c.id) }) { Text(tr("Quitar")) }
         }
     }
     OutlinedButton(enabled = !preparando, onClick = {
@@ -48,7 +49,7 @@ fun AjustesControl() {
             codigo = withContext(Dispatchers.IO) { ControlRemoto.servidor.ofrecer() to ipLocal().orEmpty() }
             preparando = false
         }
-    }) { Text("Vincular un celular") }
+    }) { Text(tr("Vincular un celular")) }
 
     codigo?.let { (c, ip) ->
         val antes = remember(c) { celulares.map { it.id }.toSet() }
@@ -56,19 +57,19 @@ fun AjustesControl() {
         fun cerrar() { ControlRemoto.servidor.dejarDeOfrecer(); codigo = null }
         AlertDialog(
             onDismissRequest = { cerrar() },
-            title = { Text(if (listo) "¡Listo!" else "Vincular un celular") },
+            title = { Text(if (listo) tr("¡Listo!") else tr("Vincular un celular")) },
             text = {
-                if (listo) Text("El celular ya puede controlar NyAnime. Abrí un episodio acá y probalo.")
+                if (listo) Text(tr("El celular ya puede controlar NyAnime. Abrí un episodio acá y probalo."))
                 else Column {
-                    Text("En el celular abrí NyAnime → Ajustes → Control remoto de la PC y escribí:")
+                    Text(tr("En el celular abrí NyAnime → Ajustes → Control remoto de la PC y escribí:"))
                     Spacer(Modifier.height(14.dp))
                     SelectionContainer { Text(c, fontSize = 36.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = Colores.naranja) }
                     Spacer(Modifier.height(14.dp))
-                    Text("Dura 5 minutos y sirve una sola vez." + if (ip.isNotBlank()) " Si el celular no encuentra la PC, la dirección es $ip" +
+                    Text(tr("Dura 5 minutos y sirve una sola vez.") + if (ip.isNotBlank()) tr(" Si el celular no encuentra la PC, la dirección es {0}", ip) +
                         (if (ControlRemoto.servidor.puertoReal != PUERTO_REMOTO) ":${ControlRemoto.servidor.puertoReal}" else "") + "." else "", color = Colores.textoSuave, fontSize = 13.sp)
                 }
             },
-            confirmButton = { TextButton(onClick = { cerrar() }) { Text(if (listo) "Cerrar" else "Cancelar") } }
+            confirmButton = { TextButton(onClick = { cerrar() }) { Text(if (listo) tr("Cerrar") else tr("Cancelar")) } }
         )
     }
 }

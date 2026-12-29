@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles.Salas
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.app.Activity
@@ -77,14 +78,14 @@ object EstiloSala {
 
     fun copiar(c: Context, texto: String) {
         (c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("NyAnime", texto))
-        Toast.makeText(c, "Copiado", Toast.LENGTH_SHORT).show()
+        Toast.makeText(c, tr("Copiado"), Toast.LENGTH_SHORT).show()
     }
 
     fun compartir(c: Context, link: String) {
         c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, "¡Vení a ver anime conmigo en NyAnime! $link")
-        }, "Invitar a la sala"))
+            putExtra(Intent.EXTRA_TEXT, tr("¡Vení a ver anime conmigo en NyAnime! {0}", link))
+        }, tr("Invitar a la sala")))
     }
 }
 
@@ -95,7 +96,8 @@ fun vistaVotacion(c: Context): View = LinearLayout(c).apply {
     val yo = SalaAndroid.cliente?.miId
     fun margen(arriba: Int) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = EstiloSala.dp(c, arriba) }
     if (sala.opciones.isEmpty()) {
-        addView(EstiloSala.texto(c, "Todavía no hay propuestas. Abrí un anime, tocá un episodio y elegí \"Proponer para votar\". Cualquiera puede proponer y votar.", 13f, EstiloSala.SUAVE))
+        addView(EstiloSala.texto(c, tr("Todavía no hay propuestas. Cualquiera puede proponer y votar."), 13f, EstiloSala.SUAVE))
+        addView(EstiloSala.boton(c, tr("Proponer un anime")) { ProponerAnime.abrir(c) }, margen(10))
         return@apply
     }
     val maximo = sala.opciones.maxOf { it.votos.size }
@@ -109,17 +111,18 @@ fun vistaVotacion(c: Context): View = LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(EstiloSala.texto(c, o.medio.tituloAnime, 15f))
                 val quien = if (o.de == yo) "vos" else sala.miembros.firstOrNull { it.id == o.de }?.nombre
-                addView(EstiloSala.texto(c, "Episodio ${o.medio.numero}" + (quien?.let { " · propuesto por $it" } ?: ""), 12f, EstiloSala.SUAVE))
+                addView(EstiloSala.texto(c, tr("Episodio {0}", o.medio.numero) + (quien?.let { tr(" · propuesto por {0}", it) } ?: ""), 12f, EstiloSala.SUAVE))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(EstiloSala.texto(c, "${o.votos.size}", 20f, if (maximo > 0 && o.votos.size == maximo) EstiloSala.NARANJA else EstiloSala.SUAVE, true).apply { setPadding(p, 0, 0, 0) })
             setOnClickListener { SalaAndroid.cliente?.votar(o.id) }
         }, margen(8))
     }
-    addView(EstiloSala.texto(c, "Votaron ${sala.opciones.sumOf { it.votos.size }} de ${sala.miembros.size}", 12f, EstiloSala.SUAVE), margen(8))
+    addView(EstiloSala.texto(c, tr("Votaron {0} de {1}", sala.opciones.sumOf { it.votos.size }, sala.miembros.size), 12f, EstiloSala.SUAVE), margen(8))
+    addView(EstiloSala.boton(c, tr("Proponer un anime"), lleno = !SalaAndroid.puedoControlar) { ProponerAnime.abrir(c) }, margen(10))
     if (SalaAndroid.puedoControlar) {
-        addView(EstiloSala.boton(c, "Ver la más votada") { SalaAndroid.cliente?.cerrarVotacion() }, margen(10))
-        addView(EstiloSala.boton(c, "Cancelar la votación", lleno = false) { SalaAndroid.cliente?.cancelarVotacion() }, margen(8))
-    } else addView(EstiloSala.texto(c, "El anfitrión cierra la votación.", 12f, EstiloSala.SUAVE), margen(4))
+        addView(EstiloSala.boton(c, tr("Ver la más votada")) { SalaAndroid.cliente?.cerrarVotacion() }, margen(10))
+        addView(EstiloSala.boton(c, tr("Cancelar la votación"), lleno = false) { SalaAndroid.cliente?.cancelarVotacion() }, margen(8))
+    } else addView(EstiloSala.texto(c, tr("El anfitrión cierra la votación."), 12f, EstiloSala.SUAVE), margen(4))
 }
 
 /**
@@ -185,7 +188,7 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
         // Pestañas
         val sala = SalaAndroid.sala
         contenido.addView(LinearLayout(c).apply {
-            listOf("Chat", "Gente (${sala?.miembros?.size ?: 0})", "Votar (${sala?.opciones?.size ?: 0})", "Cola (${sala?.cola?.size ?: 0})").forEachIndexed { i, t ->
+            listOf(tr("Chat"), tr("Gente ({0})", sala?.miembros?.size ?: 0), tr("Votar ({0})", sala?.opciones?.size ?: 0), tr("Cola ({0})", sala?.cola?.size ?: 0)).forEachIndexed { i, t ->
                 addView(TextView(c).apply {
                     text = t; textSize = 14f; gravity = Gravity.CENTER
                     setTextColor(if (i == pestana) EstiloSala.NARANJA else EstiloSala.SUAVE)
@@ -212,15 +215,15 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
             gravity = Gravity.CENTER_VERTICAL
             addView(LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(EstiloSala.texto(c, sala?.nombre ?: "Sala", 16f, negrita = true))
+                addView(EstiloSala.texto(c, sala?.nombre ?: tr("Sala"), 16f, negrita = true))
                 val estado = when {
-                    sala?.esperando != null -> "Esperando a ${sala.esperando}…"
-                    else -> "Código ${sala?.codigo ?: "…"}"
+                    sala?.esperando != null -> tr("Esperando a {0}…", sala.esperando)
+                    else -> tr("Código {0}", sala?.codigo ?: "…")
                 }
                 addView(EstiloSala.texto(c, estado, 12f, if (sala?.esperando != null) EstiloSala.NARANJA else EstiloSala.SUAVE))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             SalaAndroid.linkInvitacion()?.let { link ->
-                addView(EstiloSala.texto(c, "Invitar", 14f, EstiloSala.NARANJA, true).apply {
+                addView(EstiloSala.texto(c, tr("Invitar"), 14f, EstiloSala.NARANJA, true).apply {
                     setPadding(EstiloSala.dp(c, 8), 0, EstiloSala.dp(c, 8), 0)
                     setOnClickListener { EstiloSala.compartir(c, link) }
                 })
@@ -236,12 +239,12 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
         scrollChat = ScrollView(c)
         listaChat = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         scrollChat.addView(listaChat)
-        if (SalaAndroid.chat.isEmpty()) listaChat.addView(EstiloSala.texto(c, "Todavía no hay mensajes. ¡Saludá!", 13f, EstiloSala.SUAVE))
+        if (SalaAndroid.chat.isEmpty()) listaChat.addView(EstiloSala.texto(c, tr("Todavía no hay mensajes. ¡Saludá!"), 13f, EstiloSala.SUAVE))
         SalaAndroid.chat.forEach { listaChat.addView(filaChat(it)) }
         contenido.addView(scrollChat, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, EstiloSala.dp(c, 220)))
         bajarChat()
 
-        val campo = EstiloSala.campo(c, "Escribí algo…").apply {
+        val campo = EstiloSala.campo(c, tr("Escribí algo…")).apply {
             imeOptions = EditorInfo.IME_ACTION_SEND
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         }
@@ -283,14 +286,14 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
         val yo = SalaAndroid.cliente?.miId
         sala.miembros.forEach { m -> contenido.addView(filaMiembro(m, m.id == yo)) }
         if (SalaAndroid.soyAnfitrion) {
-            contenido.addView(interruptor("Todos pueden pausar, adelantar y elegir episodio", sala.controlLibre) {
+            contenido.addView(interruptor(tr("Todos pueden pausar, adelantar y elegir episodio"), sala.controlLibre) {
                 SalaAndroid.cliente?.ajustes(controlLibre = it)
             })
-            contenido.addView(interruptor("Esperar a todos (si a alguien se le traba, se pausa)", sala.esperarATodos) {
+            contenido.addView(interruptor(tr("Esperar a todos (si a alguien se le traba, se pausa)"), sala.esperarATodos) {
                 SalaAndroid.cliente?.ajustes(esperarATodos = it)
             })
         }
-        contenido.addView(EstiloSala.texto(c, "Salir de la sala", 15f, EstiloSala.ROJO, true).apply {
+        contenido.addView(EstiloSala.texto(c, tr("Salir de la sala"), 15f, EstiloSala.ROJO, true).apply {
             setPadding(0, EstiloSala.dp(c, 16), 0, 0)
             setOnClickListener { SalaAndroid.salir(); dialogo.dismiss() }
         })
@@ -310,11 +313,11 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
         addView(LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(EstiloSala.dp(c, 10), 0, 0, 0)
-            addView(EstiloSala.texto(c, m.nombre + if (soyYo) " (vos)" else "", 15f))
+            addView(EstiloSala.texto(c, m.nombre + if (soyYo) tr(" (vos)") else "", 15f))
             val detalle = buildString {
                 append(if (m.cliente == "android") "Android" else "PC")
-                if (m.anfitrion) append(" · anfitrión") else if (m.puedeControlar) append(" · puede controlar")
-                if (m.cargando) append(" · cargando…")
+                if (m.anfitrion) append(tr(" · anfitrión")) else if (m.puedeControlar) append(tr(" · puede controlar"))
+                if (m.cargando) append(tr(" · cargando…"))
             }
             addView(EstiloSala.texto(c, detalle, 12f, if (m.cargando) EstiloSala.NARANJA else EstiloSala.SUAVE))
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -323,11 +326,11 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
             setOnClickListener { v ->
                 PopupMenu(c, v).apply {
                     if (SalaAndroid.sala?.controlLibre != true)
-                        menu.add(if (m.puedeControlar) "Quitar permiso de control" else "Dejar que controle").setOnMenuItemClickListener {
+                        menu.add(if (m.puedeControlar) tr("Quitar permiso de control") else tr("Dejar que controle")).setOnMenuItemClickListener {
                             SalaAndroid.cliente?.darPermiso(m.id, !m.puedeControlar); true
                         }
-                    menu.add("Hacer anfitrión").setOnMenuItemClickListener { SalaAndroid.cliente?.pasarAnfitrion(m.id); true }
-                    menu.add("Sacar de la sala").setOnMenuItemClickListener { SalaAndroid.cliente?.expulsar(m.id); true }
+                    menu.add(tr("Hacer anfitrión")).setOnMenuItemClickListener { SalaAndroid.cliente?.pasarAnfitrion(m.id); true }
+                    menu.add(tr("Sacar de la sala")).setOnMenuItemClickListener { SalaAndroid.cliente?.expulsar(m.id); true }
                 }.show()
             }
         })
@@ -337,7 +340,7 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
         val sala = SalaAndroid.sala ?: return
         val puede = SalaAndroid.puedoControlar
         if (sala.cola.isEmpty()) contenido.addView(EstiloSala.texto(c,
-            "La cola está vacía. Cuando termina un episodio sigue el de la cola; si no hay, el anfitrión pasa al próximo.",
+            tr("La cola está vacía. Cuando termina un episodio sigue el de la cola; si no hay, el anfitrión pasa al próximo."),
             13f, EstiloSala.SUAVE))
         sala.cola.forEachIndexed { i, m ->
             contenido.addView(LinearLayout(c).apply {
@@ -353,10 +356,10 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
         if (puede) {
             val sig = siguienteEpisodio()
             if (sig != null && sala.cola.none { it.urlEpisodio == sig.urlEpisodio })
-                contenido.addView(EstiloSala.boton(c, "Agregar episodio ${sig.numero}", lleno = false) { SalaAndroid.agregarACola(sig) }.apply {
+                contenido.addView(EstiloSala.boton(c, tr("Agregar episodio {0}", sig.numero), lleno = false) { SalaAndroid.agregarACola(sig) }.apply {
                     (layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = EstiloSala.dp(c, 10)
                 })
-            if (sala.cola.isNotEmpty()) contenido.addView(EstiloSala.texto(c, "Pasar al siguiente de la cola", 15f, EstiloSala.NARANJA, true).apply {
+            if (sala.cola.isNotEmpty()) contenido.addView(EstiloSala.texto(c, tr("Pasar al siguiente de la cola"), 15f, EstiloSala.NARANJA, true).apply {
                 setPadding(0, EstiloSala.dp(c, 14), 0, 0)
                 setOnClickListener { SalaAndroid.cliente?.colaSiguiente() }
             })

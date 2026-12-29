@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import android.app.ActivityManager
 import android.content.Context
@@ -48,13 +49,13 @@ class MainActivity : AppCompatActivity() {
         }else{
             val builder = AlertDialog.Builder(this,R.style.CustomAlertDialogStyle)
             preferences.edit().putBoolean("Almacenamiento",true).apply()
-            builder.setMessage("En caso de que quieras descargar episodios debes dar permiso de almacenamiento a la app" +
-                    "\nsi no quieres descargar puedes tocar no y esto ya no aparecera")
+            builder.setMessage(tr("En caso de que quieras descargar episodios debes dar permiso de almacenamiento a la app") +
+                    tr("\nsi no quieres descargar puedes tocar no y esto ya no aparecera"))
 
-            builder.setNegativeButton("Cancelar"){ _, _ ->
+            builder.setNegativeButton(tr("Cancelar")){ _, _ ->
                 builder.setCancelable(true)
             }
-            builder.setPositiveButton("Dar permisos de almacenamiento"){ _, _ ->
+            builder.setPositiveButton(tr("Dar permisos de almacenamiento")){ _, _ ->
                 builder.setCancelable(true)
                 checkReadExternalStoragePermission()
             }
@@ -95,33 +96,33 @@ class MainActivity : AppCompatActivity() {
                     tab.setCustomView(R.layout.custom_item_tab)
                     tab.customView?.findViewById<ImageView>(R.id.tabIcon)
                         ?.setImageResource(R.drawable.home_tab)
-                    tab.customView?.findViewById<TextView>(R.id.tabTitle)?.setText("Inicio")
+                    tab.customView?.findViewById<TextView>(R.id.tabTitle)?.setText(tr("Inicio"))
 
                 }
                 1 -> {
                     tab.setCustomView(R.layout.custom_item_tab)
                     tab.customView?.findViewById<ImageView>(R.id.tabIcon)
                         ?.setImageResource(R.drawable.explorar_tab)
-                    tab.customView?.findViewById<TextView>(R.id.tabTitle)?.setText("Explorar")
+                    tab.customView?.findViewById<TextView>(R.id.tabTitle)?.setText(tr("Explorar"))
                 }
                 2 -> {
                     tab.setCustomView(R.layout.custom_item_tab)
                     tab.customView?.findViewById<ImageView>(R.id.tabIcon)
                         ?.setImageResource(R.drawable.fav_tab)
-                    tab.customView?.findViewById<TextView>(R.id.tabTitle)?.setText("Favoritos")
+                    tab.customView?.findViewById<TextView>(R.id.tabTitle)?.setText(tr("Favoritos"))
 
                 }
                 3 -> {
                     tab.setCustomView(R.layout.custom_item_tab)
                     tab.customView?.findViewById<ImageView>(R.id.tabIcon)
                         ?.setImageResource(R.drawable.estreno_estrella)
-                    tab.customView?.findViewById<TextView>(R.id.tabTitle)?.setText("Estrenos")
+                    tab.customView?.findViewById<TextView>(R.id.tabTitle)?.setText(tr("Estrenos"))
                 }
                 4 -> {
                     tab.setCustomView(R.layout.custom_item_tab)
                     tab.customView?.findViewById<ImageView>(R.id.tabIcon)
                         ?.setImageResource(R.drawable.ajustes_icon)
-                    tab.customView?.findViewById<TextView>(R.id.tabTitle)?.setText("Ajustes")
+                    tab.customView?.findViewById<TextView>(R.id.tabTitle)?.setText(tr("Ajustes"))
                 }
 
 
@@ -141,11 +142,11 @@ class MainActivity : AppCompatActivity() {
         // Si la última vez se cerró por un error, se ofrece reportarlo (una sola vez)
         if (com.duwongsoftware.NyAnime.Utiles.RegistroErrores.huboCierreNuevo(this)) {
             AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
-                .setTitle("NyAnime se cerró por un error")
-                .setMessage("¿Querés armar un informe para que se pueda arreglar? Lo ves antes de mandarlo.")
-                .setPositiveButton("Ver informe") { _, _ ->
+                .setTitle(tr("NyAnime se cerró por un error"))
+                .setMessage(tr("¿Querés armar un informe para que se pueda arreglar? Lo ves antes de mandarlo."))
+                .setPositiveButton(tr("Ver informe")) { _, _ ->
                     startActivity(android.content.Intent(this, com.duwongsoftware.NyAnime.Actividades.Ajustes.ReporteActivity::class.java)
-                        .putExtra("problema", "La app se cerró sola."))
+                        .putExtra("problema", tr("La app se cerró sola.")))
                 }
                 .setNegativeButton("No", null)
                 .show()
@@ -160,7 +161,7 @@ class MainActivity : AppCompatActivity() {
             }
             else {
 
-                Toast.makeText(baseContext, "Presione otra vez para salir", Toast.LENGTH_SHORT).show()
+                Toast.makeText(baseContext, tr("Presione otra vez para salir"), Toast.LENGTH_SHORT).show()
             }
             com.duwongsoftware.NyAnime.pressedTime = System.currentTimeMillis()
         }

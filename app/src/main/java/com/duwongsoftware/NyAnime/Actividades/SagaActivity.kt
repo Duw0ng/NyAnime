@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Actividades
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -110,18 +111,18 @@ class SagaActivity : AppCompatActivity() {
     private fun armar() {
         val c = this
         contenido.removeAllViews()
-        contenido.addView(EstiloSala.texto(c, "Orden para ver", 28f, negrita = true))
+        contenido.addView(EstiloSala.texto(c, tr("Orden para ver"), 28f, negrita = true))
         val l = obras
         when {
             fallo -> {
-                contenido.addView(EstiloSala.texto(c, "No se pudo conectar con AniList, que es de donde sale el orden.", 15f, EstiloSala.SUAVE))
+                contenido.addView(EstiloSala.texto(c, tr("No se pudo conectar con AniList, que es de donde sale el orden."), 15f, EstiloSala.SUAVE))
                 contenido.espacio(14)
-                contenido.addView(EstiloSala.boton(c, "Reintentar") { cargar() })
+                contenido.addView(EstiloSala.boton(c, tr("Reintentar")) { cargar() })
             }
-            l == null -> contenido.addView(EstiloSala.texto(c, "Buscando las temporadas de $titulo…", 15f, EstiloSala.SUAVE))
-            l.isEmpty() -> contenido.addView(EstiloSala.texto(c, "No encontré otras temporadas, películas ni OVAs de $titulo.", 15f, EstiloSala.SUAVE))
+            l == null -> contenido.addView(EstiloSala.texto(c, tr("Buscando las temporadas de {0}…", titulo), 15f, EstiloSala.SUAVE))
+            l.isEmpty() -> contenido.addView(EstiloSala.texto(c, tr("No encontré otras temporadas, películas ni OVAs de {0}.", titulo), 15f, EstiloSala.SUAVE))
             else -> {
-                contenido.addView(EstiloSala.texto(c, "Por fecha de estreno." + if (l.any { !it.principal }) " Lo que dice \"opcional\" se puede saltear sin perderse la historia." else "", 14f, EstiloSala.SUAVE))
+                contenido.addView(EstiloSala.texto(c, tr("Por fecha de estreno.") + if (l.any { !it.principal }) tr(" Lo que dice \"opcional\" se puede saltear sin perderse la historia.") else "", 14f, EstiloSala.SUAVE))
                 contenido.espacio(14)
                 val sigue = Sagas.sigue(l) { vistos[it.id] ?: 0 }.takeIf { vistos.values.any { v -> v > 0 } }
                 l.forEachIndexed { i, o -> contenido.addView(fila(i + 1, o, o.id == sigue?.id),
@@ -136,7 +137,7 @@ class SagaActivity : AppCompatActivity() {
         background = EstiloSala.fondo(EstiloSala.SUPERFICIE, 14, context, if (o.actual) EstiloSala.NARANJA else null)
         setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10))
         alpha = if (o.sinEstrenar) 0.6f else 1f
-        addView(EstiloSala.texto(context, if (avance == "Vista") "✓" else "$numero", 17f, if (avance == "Vista") EstiloSala.NARANJA else EstiloSala.TEXTO, true),
+        addView(EstiloSala.texto(context, if (avance == tr("Vista")) "✓" else "$numero", 17f, if (avance == tr("Vista")) EstiloSala.NARANJA else EstiloSala.TEXTO, true),
             LinearLayout.LayoutParams(dp(context, 30), ViewGroup.LayoutParams.WRAP_CONTENT))
         addView(ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -148,10 +149,10 @@ class SagaActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(context, 12), 0, 0, 0)
             addView(EstiloSala.texto(context, o.titulo, 15f, negrita = true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
-            addView(EstiloSala.texto(context, o.detalle + if (o.principal) "" else " · opcional", 13f, EstiloSala.SUAVE))
+            addView(EstiloSala.texto(context, o.detalle + if (o.principal) "" else tr(" · opcional"), 13f, EstiloSala.SUAVE))
             val nota = when {
-                o.actual -> listOfNotNull("Estás acá", avance).joinToString(" · ")
-                toca -> listOfNotNull("Te toca esta", avance).joinToString(" · ")
+                o.actual -> listOfNotNull(tr("Estás acá"), avance).joinToString(" · ")
+                toca -> listOfNotNull(tr("Te toca esta"), avance).joinToString(" · ")
                 else -> avance
             }
             if (nota != null) addView(EstiloSala.texto(context, nota, 13f, EstiloSala.NARANJA))
@@ -164,7 +165,7 @@ class SagaActivity : AppCompatActivity() {
         if (u != null) return abrirFicha(u, o.titulo)
         if (buscando) return
         buscando = true
-        Toast.makeText(this, "Buscando ${o.titulo}…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr("Buscando {0}…", o.titulo), Toast.LENGTH_SHORT).show()
         lifecycleScope.launch {
             val f = Fuentes.porUrl(url) ?: Fuentes.principal()
             val r = try { f?.let { LoQueSigo.buscar(it, o.titulo, o.otroTitulo) } } catch (e: CancellationException) { throw e } catch (e: Throwable) {
@@ -172,7 +173,7 @@ class SagaActivity : AppCompatActivity() {
                 null
             } finally { buscando = false }
             if (r != null) abrirFicha(r.urlAnime, r.titulo)
-            else Toast.makeText(this@SagaActivity, "No está en ${f?.nombre ?: "tu web"}", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(this@SagaActivity, tr("No está en {0}", f?.nombre ?: tr("tu web")), Toast.LENGTH_SHORT).show()
         }
     }
 

@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.nyanime.sincro.Dias
 import com.duwongsoftware.nyanime.sincro.Estadisticas
 import java.awt.BasicStroke
@@ -39,13 +40,13 @@ object ImagenResumen {
         val numero = if (horas > 0) "$horas" else "${r.ms / 60_000}"
         g.texto(numero, MARGEN - 6, 318, 200, acento, true)
         val x = MARGEN + g.fontMetrics.stringWidth(numero) + 22
-        g.texto(if (horas > 0) (if (horas == 1L) "hora" else "horas") else "minutos", x, 262, 54, TEXTO, true)
+        g.texto(if (horas > 0) (if (horas == 1L) tr("hora") else tr("horas")) else tr("minutos"), x, 262, 54, TEXTO, true)
         g.texto("de anime", x, 316, 40, SUAVE)
 
         val cajas = listOf(
-            "${r.episodios}" to (if (r.episodios == 1) "episodio" else "episodios"),
+            "${r.episodios}" to (if (r.episodios == 1) tr("episodio") else tr("episodios")),
             "${r.animes.size}" to (if (r.animes.size == 1) "anime" else "animes"),
-            "${r.racha}" to (if (r.racha == 1) "día seguido" else "días seguidos")
+            "${r.racha}" to (if (r.racha == 1) tr("día seguido") else tr("días seguidos"))
         )
         val ancho = (ANCHO - MARGEN * 2 - 48) / 3
         cajas.forEachIndexed { i, (n, que) ->
@@ -56,7 +57,7 @@ object ImagenResumen {
             g.texto(que, cx + 28, 498, 30, SUAVE)
         }
 
-        g.texto("Lo que más viste", MARGEN, 606, 38, TEXTO, true)
+        g.texto(tr("Lo que más viste"), MARGEN, 606, 38, TEXTO, true)
         val mas = r.animes.take(5)
         val mayor = mas.firstOrNull()?.ms?.coerceAtLeast(1) ?: 1
         mas.forEachIndexed { i, a ->
@@ -86,8 +87,8 @@ object ImagenResumen {
         }
 
         val datos = ArrayList<String>()
-        if (generos.isNotEmpty()) datos += "Tus géneros: " + generos.take(3).joinToString(", ")
-        r.mejorDia?.let { (d, t) -> datos += "Tu día con más anime: ${Dias.texto(d)}, ${Estadisticas.tiempo(t)}" }
+        if (generos.isNotEmpty()) datos += tr("Tus géneros: ") + generos.take(3).joinToString(", ")
+        r.mejorDia?.let { (d, t) -> datos += tr("Tu día con más anime: {0}, {1}", Dias.texto(d), Estadisticas.tiempo(t)) }
         datos.forEachIndexed { i, t -> g.texto(g.cortar(t, ANCHO - MARGEN * 2, 30), MARGEN, 1206 + i * 44, 30, SUAVE) }
         g.font = fuente(30, true)
         g.texto("NyAnime", ANCHO - MARGEN - g.fontMetrics.stringWidth("NyAnime"), ALTO - 40, 30, acento, true)
@@ -96,7 +97,7 @@ object ImagenResumen {
     }
 
     private fun fuente(tam: Int, negrita: Boolean) = Font("Segoe UI", if (negrita) Font.BOLD else Font.PLAIN, tam)
-        .let { if (it.canDisplayUpTo("Año") == -1) it else Font(Font.SANS_SERIF, it.style, tam) }
+        .let { if (it.canDisplayUpTo(tr("Año")) == -1) it else Font(Font.SANS_SERIF, it.style, tam) }
 
     private fun Graphics2D.texto(t: String, x: Int, y: Int, tam: Int, color: Color, negrita: Boolean = false) {
         font = fuenteDe(t, tam, negrita)

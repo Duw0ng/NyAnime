@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.sugerir
 
+import com.duwongsoftware.nyanime.idioma.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -21,11 +22,11 @@ class Obra(
     val anio: Int get() = fecha / 10000
     val sinEstrenar: Boolean get() = estado == "NOT_YET_RELEASED"
     val enEmision: Boolean get() = estado == "RELEASING"
-    val tipo: String get() = when (formato) { "TV" -> "Serie"; "TV_SHORT" -> "Cortos"; "MOVIE" -> "Película"; "SPECIAL" -> "Especial"; "OVA", "ONA" -> formato; else -> "" }
+    val tipo: String get() = when (formato) { "TV" -> tr("Serie"); "TV_SHORT" -> tr("Cortos"); "MOVIE" -> tr("Película"); "SPECIAL" -> tr("Especial"); "OVA", "ONA" -> formato; else -> "" }
 
     /** "Película · 2019 · 1 episodio" */
     val detalle: String get() = listOfNotNull(tipo.ifBlank { null }, anio.takeIf { it > 0 }?.toString(),
-        if (sinEstrenar) "todavía no salió" else if (enEmision) "en emisión" else episodios?.takeIf { it > 1 }?.let { "$it episodios" }).joinToString(" · ")
+        if (sinEstrenar) tr("todavía no salió") else if (enEmision) tr("en emisión") else episodios?.takeIf { it > 1 }?.let { tr("{0} episodios", it) }).joinToString(" · ")
 }
 
 /**
@@ -174,7 +175,7 @@ class Sagas(private val archivo: File, private val pedir: (String) -> String = :
                 c.setRequestProperty("Accept", "application/json")
                 c.setRequestProperty("User-Agent", "NyAnime-App")
                 c.outputStream.use { it.write(cuerpo.toByteArray(Charsets.UTF_8)) }
-                if (c.responseCode !in 200..299) throw IOException("AniList contestó ${c.responseCode}")
+                if (c.responseCode !in 200..299) throw IOException(tr("AniList contestó {0}", c.responseCode))
                 return c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
             } finally {
                 c.disconnect()
@@ -184,9 +185,9 @@ class Sagas(private val archivo: File, private val pedir: (String) -> String = :
         /** Cuánto se vio de una obra, para mostrar. */
         fun avance(o: Obra, vistos: Int): String? = when {
             vistos <= 0 -> null
-            o.episodios == null || o.enEmision -> if (vistos == 1) "1 visto" else "$vistos vistos"
-            vistos >= o.episodios -> "Vista"
-            else -> "$vistos de ${o.episodios} vistos"
+            o.episodios == null || o.enEmision -> if (vistos == 1) tr("1 visto") else tr("{0} vistos", vistos)
+            vistos >= o.episodios -> tr("Vista")
+            else -> tr("{0} de {1} vistos", vistos, o.episodios)
         }
 
         /** La primera de la historia principal que falta ver. [vistos]: cuántos episodios se vieron de cada una. */

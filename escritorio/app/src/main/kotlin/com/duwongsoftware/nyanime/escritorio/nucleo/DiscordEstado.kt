@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
@@ -173,8 +174,8 @@ object DiscordEstado {
     }
 
     internal fun actividad(v: Viendo, desde: Long, conNombre: Boolean): JSONObject {
-        val episodio = "Episodio ${v.numero}" + if (v.total > 1 && v.total >= v.numero) " de ${v.total}" else ""
-        val estado = episodio + when { v.enLaTele -> " · en la tele"; !v.andando -> " · en pausa"; v.linkSala != null -> " · en una sala"; else -> "" }
+        val episodio = tr("Episodio {0}", v.numero) + if (v.total > 1 && v.total >= v.numero) tr(" de {0}", v.total) else ""
+        val estado = episodio + when { v.enLaTele -> tr(" · en la tele"); !v.andando -> tr(" · en pausa"); v.linkSala != null -> tr(" · en una sala"); else -> "" }
         val a = JSONObject()
             .put("type", 3) // "Viendo"
             .put("details", texto(v.titulo)).put("state", texto(estado))
@@ -187,7 +188,7 @@ object DiscordEstado {
         if (v.imagen.startsWith("https://") && v.imagen.length <= 256)
             a.put("assets", JSONObject().put("large_image", v.imagen).put("large_text", texto(v.titulo)))
         v.linkSala?.takeIf { it.startsWith("https://") }?.let {
-            a.put("buttons", JSONArray().put(JSONObject().put("label", "Unirme a la sala").put("url", it)))
+            a.put("buttons", JSONArray().put(JSONObject().put("label", tr("Unirme a la sala")).put("url", it)))
         }
         return a
     }

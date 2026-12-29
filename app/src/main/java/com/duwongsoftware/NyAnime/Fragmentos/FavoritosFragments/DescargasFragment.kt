@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Fragmentos.FavoritosFragments
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.AlertDialog
 import android.app.RecoverableSecurityException
 import android.content.ContentUris
@@ -162,10 +163,10 @@ class DescargasFragment : Fragment() {
 
     private fun confirmarBorrado(d: Descarga) {
         AlertDialog.Builder(requireContext(), R.style.CustomAlertDialogStyle)
-            .setTitle("Borrar descarga")
-            .setMessage("¿Borrar «${d.anime} - ${d.capitulo}» del teléfono? No se puede deshacer.")
-            .setPositiveButton("Borrar") { _, _ -> borrar(d) }
-            .setNegativeButton("Cancelar", null)
+            .setTitle(tr("Borrar descarga"))
+            .setMessage(tr("¿Borrar «{0} - {1}» del teléfono? No se puede deshacer.", d.anime, d.capitulo))
+            .setPositiveButton(tr("Borrar")) { _, _ -> borrar(d) }
+            .setNegativeButton(tr("Cancelar"), null)
             .show()
     }
 
@@ -174,7 +175,7 @@ class DescargasFragment : Fragment() {
         try {
             val ok = if (d.ruta != null) File(d.ruta).delete()
             else ctx.contentResolver.delete(d.uri, null, null) > 0
-            Toast.makeText(ctx, if (ok) "Descarga borrada" else "No se pudo borrar", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, if (ok) tr("Descarga borrada") else tr("No se pudo borrar"), Toast.LENGTH_SHORT).show()
             cargar()
         } catch (e: SecurityException) {
             // El archivo lo creó otra instalación de la app: Android pide permiso al usuario
@@ -189,7 +190,7 @@ class DescargasFragment : Fragment() {
                 pendienteDeBorrar = d
                 pedirPermisoBorrar.launch(IntentSenderRequest.Builder(pedido).build())
             } else {
-                Toast.makeText(ctx, "No se pudo borrar", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, tr("No se pudo borrar"), Toast.LENGTH_SHORT).show()
             }
         }
     }

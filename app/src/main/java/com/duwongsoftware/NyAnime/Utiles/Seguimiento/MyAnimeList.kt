@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles.Seguimiento
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
@@ -32,8 +33,8 @@ object MyAnimeList : Rastreador {
     }
 
     override fun completarLogin(context: Context, uri: Uri) {
-        val codigo = uri.getQueryParameter("code") ?: throw IllegalStateException(uri.getQueryParameter("error") ?: "MyAnimeList no devolvió el acceso")
-        val verificador = prefs(context).getString("verificador", null) ?: throw IllegalStateException("Volvé a intentar conectar")
+        val codigo = uri.getQueryParameter("code") ?: throw IllegalStateException(uri.getQueryParameter("error") ?: tr("MyAnimeList no devolvió el acceso"))
+        val verificador = prefs(context).getString("verificador", null) ?: throw IllegalStateException(tr("Volvé a intentar conectar"))
         guardarTokens(context, Http.pedir("https://myanimelist.net/v1/oauth2/token", "POST", Http.formulario(
             "client_id" to ClavesSeguimiento.mal(context),
             "grant_type" to "authorization_code",

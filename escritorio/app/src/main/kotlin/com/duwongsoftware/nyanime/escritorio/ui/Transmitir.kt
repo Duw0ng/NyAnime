@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -68,8 +69,8 @@ fun DialogoTransmitir(video: VideoParaTV?, alCerrar: () -> Unit, alEmpezar: () -
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Cast, null, tint = Colores.naranja)
                     Spacer(Modifier.width(10.dp))
-                    Text("Transmitir a la TV", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    IconButton(onClick = alCerrar) { Icon(Icons.Filled.Close, "Cerrar") }
+                    Text(tr("Transmitir a la TV"), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    IconButton(onClick = alCerrar) { Icon(Icons.Filled.Close, tr("Cerrar")) }
                 }
                 val titulo = if (mostrarControl) SesionTransmision.video?.titulo else video?.titulo
                 if (!titulo.isNullOrBlank()) {
@@ -111,13 +112,13 @@ private fun BuscarTeles(video: VideoParaTV?, alListo: () -> Unit) {
     }
 
     fun transmitir(tv: Televisor) {
-        val v = video ?: run { mensaje = "Abrí un episodio para mandarlo a la tele"; return }
+        val v = video ?: run { mensaje = tr("Abrí un episodio para mandarlo a la tele"); return }
         conectando = tv
-        mensaje = if (convertir) "Preparando el video convertido para ${tv.nombre}…" else "Conectando con ${tv.nombre}…"
+        mensaje = if (convertir) tr("Preparando el video convertido para {0}…", tv.nombre) else tr("Conectando con {0}…", tv.nombre)
         EstadoTransmision.alcance.launch {
             try {
                 SesionTransmision.empezar(tv, v) {
-                    SwingUtilities.invokeLater { mensaje = "Mirá la tele: aceptá el aviso de NyAnime que apareció en pantalla." }
+                    SwingUtilities.invokeLater { mensaje = tr("Mirá la tele: aceptá el aviso de NyAnime que apareció en pantalla.") }
                 }
                 if (tv.tipo == TipoTV.WEBOS) Ajustes.poner("ultima_ip_webos", tv.ip)
                 SesionTransmision.registrarVisto(v)
@@ -126,7 +127,7 @@ private fun BuscarTeles(video: VideoParaTV?, alListo: () -> Unit) {
                 alListo()
             } catch (e: Exception) {
                 runCatching { SesionTransmision.detener() }
-                mensaje = "No se pudo: ${e.message ?: "error desconocido"}"
+                mensaje = tr("No se pudo: {0}", e.message ?: tr("error desconocido"))
             } finally {
                 conectando = null
             }
@@ -136,11 +137,11 @@ private fun BuscarTeles(video: VideoParaTV?, alListo: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (buscando) "Buscando televisores y Chromecast en tu red…" else if (teles.isEmpty()) "No se encontró ninguna tele." else "Elegí un televisor:",
+                if (buscando) tr("Buscando televisores y Chromecast en tu red…") else if (teles.isEmpty()) tr("No se encontró ninguna tele.") else tr("Elegí un televisor:"),
                 modifier = Modifier.weight(1f), color = Colores.texto
             )
             if (buscando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            else TextButton(onClick = { teles.clear(); ronda++ }) { Text("Buscar de nuevo") }
+            else TextButton(onClick = { teles.clear(); ronda++ }) { Text(tr("Buscar de nuevo")) }
         }
         Spacer(Modifier.height(8.dp))
         Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
@@ -170,7 +171,7 @@ private fun BuscarTeles(video: VideoParaTV?, alListo: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         HorizontalDivider(color = Colores.borde)
         Spacer(Modifier.height(12.dp))
-        Text("¿Tenés un LG que no aparece? Poné su IP (la ves en la tele en Configuración → Red).",
+        Text(tr("¿Tenés un LG que no aparece? Poné su IP (la ves en la tele en Configuración → Red)."),
             color = Colores.textoSuave, fontSize = 13.sp)
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -180,23 +181,23 @@ private fun BuscarTeles(video: VideoParaTV?, alListo: () -> Unit) {
             Button(
                 onClick = {
                     if (Regex("""\d{1,3}(\.\d{1,3}){3}""").matches(ip)) transmitir(Televisor("LG webOS ($ip)", ip, TipoTV.WEBOS))
-                    else mensaje = "Esa IP no parece válida"
+                    else mensaje = tr("Esa IP no parece válida")
                 },
                 enabled = conectando == null
-            ) { Text("Conectar") }
+            ) { Text(tr("Conectar")) }
         }
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(convertir, { convertir = it; Ajustes.poner("convertir_tv", it) })
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("Convertir siempre el video para la tele", fontSize = 14.sp)
-                Text("Si la tele dice \"códec no compatible\". Usa VLC y la PC trabaja más. Los videos AV1/HEVC se convierten solos.",
+                Text(tr("Convertir siempre el video para la tele"), fontSize = 14.sp)
+                Text(tr("Si la tele dice \"códec no compatible\". Usa VLC y la PC trabaja más. Los videos AV1/HEVC se convierten solos."),
                     color = Colores.textoSuave, fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(10.dp))
-        Text("Si Windows pregunta si NyAnime puede usar la red, aceptá en \"Redes privadas\": la tele le pide el video a la PC.",
+        Text(tr("Si Windows pregunta si NyAnime puede usar la red, aceptá en \"Redes privadas\": la tele le pide el video a la PC."),
             color = Colores.textoSuave, fontSize = 12.sp)
     }
 }
@@ -218,14 +219,14 @@ private fun ControlRemoto(puedeOtra: Boolean, alOtraTele: () -> Unit, alCerrar: 
 
     fun accion(trabajo: suspend () -> Unit) {
         alcance.launch {
-            try { trabajo(); error = null } catch (e: Exception) { error = "La tele no respondió: ${e.message}" }
+            try { trabajo(); error = null } catch (e: Exception) { error = tr("La tele no respondió: {0}", e.message) }
             EstadoTransmision.refrescar()
         }
     }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("En ${tv?.nombre ?: "la tele"}", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-        Text(SesionTransmision.aviso ?: if (SesionTransmision.enPausa) "En pausa" else "Reproduciendo",
+        Text("En ${tv?.nombre ?: tr("la tele")}", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        Text(SesionTransmision.aviso ?: if (SesionTransmision.enPausa) tr("En pausa") else tr("Reproduciendo"),
             color = Colores.textoSuave, fontSize = 13.sp)
         Spacer(Modifier.height(14.dp))
 
@@ -247,24 +248,24 @@ private fun ControlRemoto(puedeOtra: Boolean, alOtraTele: () -> Unit, alCerrar: 
                 Text(tiempoTexto(dur), fontSize = 12.sp, color = Colores.textoSuave)
             }
         } else if (tv?.tipo == TipoTV.WEBOS) {
-            Text("En los LG webOS se adelanta con el control de la tele.", color = Colores.textoSuave, fontSize = 12.sp)
+            Text(tr("En los LG webOS se adelanta con el control de la tele."), color = Colores.textoSuave, fontSize = 12.sp)
         }
         Spacer(Modifier.height(8.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { accion { SesionTransmision.volumen(false) } }) { Icon(Icons.AutoMirrored.Filled.VolumeDown, "Bajar volumen") }
+            IconButton(onClick = { accion { SesionTransmision.volumen(false) } }) { Icon(Icons.AutoMirrored.Filled.VolumeDown, tr("Bajar volumen")) }
             if (SesionTransmision.permiteBuscar) IconButton(onClick = { accion { SesionTransmision.mover(-10_000) } }) { Icon(Icons.Filled.Replay10, "-10 s") }
             FilledIconButton(onClick = { accion { SesionTransmision.alternarPausa() } }, modifier = Modifier.size(56.dp)) {
-                Icon(if (SesionTransmision.enPausa) Icons.Filled.PlayArrow else Icons.Filled.Pause, "Pausa", Modifier.size(32.dp))
+                Icon(if (SesionTransmision.enPausa) Icons.Filled.PlayArrow else Icons.Filled.Pause, tr("Pausa"), Modifier.size(32.dp))
             }
             if (SesionTransmision.permiteBuscar) IconButton(onClick = { accion { SesionTransmision.mover(30_000) } }) { Icon(Icons.Filled.Forward30, "+30 s") }
-            IconButton(onClick = { accion { SesionTransmision.volumen(true) } }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, "Subir volumen") }
+            IconButton(onClick = { accion { SesionTransmision.volumen(true) } }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, tr("Subir volumen")) }
         }
         Spacer(Modifier.height(12.dp))
         val sig = SesionTransmision.siguienteEpisodio
         if (sig != null) {
             OutlinedButton(onClick = { accion { SesionTransmision.siguiente() } }) {
-                Icon(Icons.Filled.SkipNext, null); Spacer(Modifier.width(6.dp)); Text("Episodio ${sig.numero}")
+                Icon(Icons.Filled.SkipNext, null); Spacer(Modifier.width(6.dp)); Text(tr("Episodio {0}", sig.numero))
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -272,16 +273,16 @@ private fun ControlRemoto(puedeOtra: Boolean, alOtraTele: () -> Unit, alCerrar: 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(auto, { auto = it; Ajustes.poner("auto_siguiente", it) })
             Spacer(Modifier.width(8.dp))
-            Text("Pasar solo al siguiente episodio", fontSize = 14.sp)
+            Text(tr("Pasar solo al siguiente episodio"), fontSize = 14.sp)
         }
         error?.let { Spacer(Modifier.height(8.dp)); Text(it, color = Colores.rojo, fontSize = 13.sp) }
         Spacer(Modifier.height(16.dp))
         Row {
-            if (puedeOtra) { TextButton(onClick = alOtraTele) { Text("Otra tele") }; Spacer(Modifier.width(8.dp)) }
+            if (puedeOtra) { TextButton(onClick = alOtraTele) { Text(tr("Otra tele")) }; Spacer(Modifier.width(8.dp)) }
             Button(
                 onClick = { accion { SesionTransmision.detener() }; alCerrar() },
                 colors = ButtonDefaults.buttonColors(containerColor = Colores.rojo)
-            ) { Icon(Icons.Filled.Stop, null); Spacer(Modifier.width(6.dp)); Text("Dejar de transmitir") }
+            ) { Icon(Icons.Filled.Stop, null); Spacer(Modifier.width(6.dp)); Text(tr("Dejar de transmitir")) }
         }
     }
 }

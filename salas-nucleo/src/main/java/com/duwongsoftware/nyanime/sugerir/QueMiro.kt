@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.sugerir
 
+import com.duwongsoftware.nyanime.idioma.tr
 import java.text.Normalizer
 import kotlin.random.Random
 
@@ -7,7 +8,7 @@ import kotlin.random.Random
 enum class Origen { SEGUIR, PARA_VER, NUEVO }
 
 enum class Tiempo(val nombre: String, val minutos: Int) {
-    POCO("Media hora", 30), MEDIO("Una o dos horas", 90), MUCHO("Toda la tarde", 240)
+    POCO(tr("Media hora"), 30), MEDIO(tr("Una o dos horas"), 90), MUCHO(tr("Toda la tarde"), 240)
 }
 
 /** Un anime que se puede proponer. Lo que no se sabe va en null (o vacío). */
@@ -80,21 +81,21 @@ object QueMiro {
 
     /** Por qué se propone. */
     fun porQue(p: Propuesta): String = when (p.origen) {
-        Origen.SEGUIR -> if (p.faltan != null) "Lo dejaste por la mitad del episodio ${p.episodio}" else "Te toca el episodio ${p.episodio}"
-        Origen.PARA_VER -> "Lo guardaste en Para ver"
-        Origen.NUEVO -> p.motivo.ifBlank { "Recomendado para vos" }
+        Origen.SEGUIR -> if (p.faltan != null) tr("Lo dejaste por la mitad del episodio {0}", p.episodio) else tr("Te toca el episodio {0}", p.episodio)
+        Origen.PARA_VER -> tr("Lo guardaste en Para ver")
+        Origen.NUEVO -> p.motivo.ifBlank { tr("Recomendado para vos") }
     }
 
     /** Para qué alcanza el tiempo. null si no hay nada para decir. */
     fun alcanza(p: Propuesta, tiempo: Tiempo?): String? {
-        if (p.pelicula) return p.duracion?.let { "Es una película de $it minutos" } ?: "Es una película"
-        if (tiempo == null) return p.faltan?.let { "Quedan $it min de ese episodio" }
+        if (p.pelicula) return p.duracion?.let { tr("Es una película de {0} minutos", it) } ?: tr("Es una película")
+        if (tiempo == null) return p.faltan?.let { tr("Quedan {0} min de ese episodio", it) }
         val n = 1 + ((tiempo.minutos - primero(p)) / dura(p)).coerceAtLeast(0)
         val q = quedan(p)
         return when {
-            q != null && n >= q -> if (q == 1) "Es el último episodio que hay" else "Te da para ver los $q que hay"
-            n <= 1 -> if (p.faltan != null) "Quedan ${p.faltan} min de ese episodio" else "Te da para un episodio"
-            else -> "Te da para unos $n episodios"
+            q != null && n >= q -> if (q == 1) tr("Es el último episodio que hay") else tr("Te da para ver los {0} que hay", q)
+            n <= 1 -> if (p.faltan != null) tr("Quedan {0} min de ese episodio", p.faltan) else tr("Te da para un episodio")
+            else -> tr("Te da para unos {0} episodios", n)
         }
     }
 }

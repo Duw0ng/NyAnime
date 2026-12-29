@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -36,7 +37,7 @@ object CuentasUI {
 
     fun conectar(r: Rastreador) {
         esperando = if (abrirPagina(Seguimiento.empezarLogin(r))) r.id else null
-        if (esperando == null) aviso = "No se pudo abrir el navegador"
+        if (esperando == null) aviso = tr("No se pudo abrir el navegador")
     }
 
     /** Volvió el navegador con un link nyanime://anilist… o nyanime://mal… */
@@ -44,9 +45,9 @@ object CuentasUI {
         thread(isDaemon = true, name = "conectar-cuenta") {
             val texto = try {
                 val r = Seguimiento.completarLogin(link)
-                "${r.nombre} conectado${r.usuario?.let { " como $it" }.orEmpty()}. Los episodios que veas se van a anotar solos."
+                tr("{0} conectado{1}. Los episodios que veas se van a anotar solos.", r.nombre, r.usuario?.let { tr(" como {0}", it) }.orEmpty())
             } catch (e: Exception) {
-                "No se pudo conectar la cuenta: ${e.message}"
+                tr("No se pudo conectar la cuenta: {0}", e.message)
             }
             SwingUtilities.invokeLater { esperando = null; aviso = texto }
         }
@@ -67,7 +68,7 @@ fun AjustesCuentas() {
         CuentasUI.esperando = null
     }
     var pedirId by remember { mutableStateOf<Rastreador?>(null) }
-    Text("Los episodios que veas se anotan solos en tu lista. Nunca se baja el progreso que ya tengas.",
+    Text(tr("Los episodios que veas se anotan solos en tu lista. Nunca se baja el progreso que ya tengas."),
         color = Colores.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(bottom = 10.dp))
     // La cuenta se conecta con links nyanime://, que Windows le pasa a la NyAnime instalada
     if (Desarrollo.carpeta != null) Text(
@@ -80,18 +81,18 @@ fun AjustesCuentas() {
                 Text(r.nombre, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                 Text(
                     when {
-                        conectado -> "Conectado" + remember(cambios) { r.usuario }?.let { " como $it" }.orEmpty()
-                        CuentasUI.esperando == r.id -> "Terminá de autorizar en el navegador…"
-                        !remember(cambios) { r.configurado } -> "Falta el Client ID (gratis, se crea una sola vez)"
-                        else -> "Sin conectar"
+                        conectado -> tr("Conectado") + remember(cambios) { r.usuario }?.let { tr(" como {0}", it) }.orEmpty()
+                        CuentasUI.esperando == r.id -> tr("Terminá de autorizar en el navegador…")
+                        !remember(cambios) { r.configurado } -> tr("Falta el Client ID (gratis, se crea una sola vez)")
+                        else -> tr("Sin conectar")
                     },
                     color = if (conectado) Colores.verde else Colores.textoSuave, fontSize = 13.sp
                 )
             }
             TextButton(onClick = { pedirId = r }) { Text("Client ID") }
             Spacer(Modifier.width(6.dp))
-            if (conectado) OutlinedButton(onClick = { r.desconectar() }) { Text("Desconectar") }
-            else Button(onClick = { if (r.configurado) CuentasUI.conectar(r) else pedirId = r }) { Text("Conectar") }
+            if (conectado) OutlinedButton(onClick = { r.desconectar() }) { Text(tr("Desconectar")) }
+            else Button(onClick = { if (r.configurado) CuentasUI.conectar(r) else pedirId = r }) { Text(tr("Conectar")) }
         }
         Spacer(Modifier.height(10.dp))
     }
@@ -104,23 +105,23 @@ private fun DialogoClientId(r: Rastreador, alCerrar: () -> Unit) {
     val esAniList = r == AniList
     AlertDialog(
         onDismissRequest = alCerrar,
-        title = { Text("Client ID de ${r.nombre}") },
+        title = { Text(tr("Client ID de {0}", r.nombre)) },
         text = {
             Column {
-                if (esAniList) Text("Ya viene uno cargado: dejalo vacío para usarlo, o poné el tuyo.\n", color = Colores.textoSuave)
+                if (esAniList) Text(tr("Ya viene uno cargado: dejalo vacío para usarlo, o poné el tuyo.\n"), color = Colores.textoSuave)
                 SelectionContainer {
-                    Text("1. Entrá a ${r.paginaClientId} con tu cuenta\n" +
-                        "2. Creá una app: nombre NyAnime" + (if (esAniList) "" else ", tipo android") + "\n" +
+                    Text(tr("1. Entrá a {0} con tu cuenta\n", r.paginaClientId) +
+                        tr("2. Creá una app: nombre NyAnime") + (if (esAniList) "" else tr(", tipo android")) + "\n" +
                         "3. Redirect URL: ${r.redireccion}\n" +
-                        "4. Copiá el " + (if (esAniList) "ID (número)" else "Client ID") + " y pegalo acá")
+                        tr("4. Copiá el ") + (if (esAniList) tr("ID (número)") else "Client ID") + tr(" y pegalo acá"))
                 }
-                TextButton(onClick = { abrirPagina(r.paginaClientId) }) { Text("Abrir la página") }
+                TextButton(onClick = { abrirPagina(r.paginaClientId) }) { Text(tr("Abrir la página")) }
                 OutlinedTextField(valor, { valor = it.trim() }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    label = { Text(if (esAniList) "Por defecto: ${AniList.CLIENTE_POR_DEFECTO}" else "Client ID") })
+                    label = { Text(if (esAniList) tr("Por defecto: {0}", AniList.CLIENTE_POR_DEFECTO) else "Client ID") })
             }
         },
-        confirmButton = { Button(onClick = { CuentasGuardadas.ponerCliente(r, valor); alCerrar() }) { Text("Guardar") } },
-        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } }
+        confirmButton = { Button(onClick = { CuentasGuardadas.ponerCliente(r, valor); alCerrar() }) { Text(tr("Guardar")) } },
+        dismissButton = { TextButton(onClick = alCerrar) { Text(tr("Cancelar")) } }
     )
 }
 
@@ -134,18 +135,18 @@ fun AvisosCuentas(nav: Navegacion) {
         fun cerrar() { bienvenida = false; Ajustes.poner("seguimiento_bienvenida", true) }
         AlertDialog(
             onDismissRequest = { cerrar() },
-            title = { Text("¿Usás AniList o MyAnimeList?") },
-            text = { Text("NyAnime puede anotar solo en tu lista los episodios que ves. Es opcional: lo podés hacer cuando quieras en Ajustes → Seguimiento.") },
-            confirmButton = { Button(onClick = { cerrar(); nav.raiz(Pantalla.Ajustes) }) { Text("Conectar") } },
-            dismissButton = { TextButton(onClick = { cerrar() }) { Text("Ahora no") } }
+            title = { Text(tr("¿Usás AniList o MyAnimeList?")) },
+            text = { Text(tr("NyAnime puede anotar solo en tu lista los episodios que ves. Es opcional: lo podés hacer cuando quieras en Ajustes → Seguimiento.")) },
+            confirmButton = { Button(onClick = { cerrar(); nav.raiz(Pantalla.Ajustes) }) { Text(tr("Conectar")) } },
+            dismissButton = { TextButton(onClick = { cerrar() }) { Text(tr("Ahora no")) } }
         )
     }
     CuentasUI.aviso?.let { texto ->
         AlertDialog(
             onDismissRequest = { CuentasUI.aviso = null },
-            title = { Text("Seguimiento") },
+            title = { Text(tr("Seguimiento")) },
             text = { Text(texto) },
-            confirmButton = { Button(onClick = { CuentasUI.aviso = null }) { Text("Entendido") } }
+            confirmButton = { Button(onClick = { CuentasUI.aviso = null }) { Text(tr("Entendido")) } }
         )
     }
 }
@@ -173,7 +174,7 @@ fun DialogoSeguimiento(urlAnime: String, tituloAnime: String, alCerrar: () -> Un
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                mensaje = "${r.nombre}: ${e.message ?: "no respondió"}"
+                mensaje = "${r.nombre}: ${e.message ?: tr("no respondió")}"
             } finally {
                 ocupado = false
             }
@@ -184,9 +185,9 @@ fun DialogoSeguimiento(urlAnime: String, tituloAnime: String, alCerrar: () -> Un
         val maximo = Biblioteca.vistos(urlAnime).maxOrNull()
         val v = if (maximo != null) Seguimiento.sincronizar(r, urlAnime, tituloAnime, maximo, forzar = true) else Seguimiento.vinculo(r, urlAnime)
         when {
-            v == null -> "No apareció con ese nombre exacto. Elegilo a mano."
-            maximo == null -> "Vinculado con ${v.titulo}. Se actualiza cuando veas un episodio."
-            else -> "${r.nombre}: ${v.titulo}, $maximo episodios vistos"
+            v == null -> tr("No apareció con ese nombre exacto. Elegilo a mano.")
+            maximo == null -> tr("Vinculado con {0}. Se actualiza cuando veas un episodio.", v.titulo)
+            else -> tr("{0}: {1}, {2} episodios vistos", r.nombre, v.titulo, maximo)
         }
     }
 
@@ -196,26 +197,26 @@ fun DialogoSeguimiento(urlAnime: String, tituloAnime: String, alCerrar: () -> Un
         hacer(r) {
             val lista = r.buscar(q)
             SwingUtilities.invokeLater { resultados = lista }
-            if (lista.isEmpty()) "No apareció nada con ese nombre" else null
+            if (lista.isEmpty()) tr("No apareció nada con ese nombre") else null
         }
     }
 
     AlertDialog(
         onDismissRequest = alCerrar,
-        title = { Text(buscarEn?.let { "Buscar en ${it.nombre}" } ?: "Seguimiento de este anime") },
+        title = { Text(buscarEn?.let { tr("Buscar en {0}", it.nombre) } ?: tr("Seguimiento de este anime")) },
         text = {
             Column(Modifier.width(520.dp)) {
                 val r = buscarEn
                 if (r == null) {
-                    if (cuentas.isEmpty()) Text("No hay ninguna cuenta conectada.")
+                    if (cuentas.isEmpty()) Text(tr("No hay ninguna cuenta conectada."))
                     cuentas.forEach { c ->
                         val v = remember(cambios) { Seguimiento.vinculo(c, urlAnime) }
                         Text(c.nombre, fontWeight = FontWeight.SemiBold)
-                        Text(v?.let { it.titulo + (it.total?.let { t -> " · $t episodios" } ?: "") } ?: "Sin vincular", color = Colores.textoSuave, fontSize = 14.sp)
+                        Text(v?.let { it.titulo + (it.total?.let { t -> tr(" · {0} episodios", t) } ?: "") } ?: tr("Sin vincular"), color = Colores.textoSuave, fontSize = 14.sp)
                         Row {
-                            TextButton(enabled = !ocupado, onClick = { sincronizar(c) }) { Text(if (v == null) "Vincular solo" else "Actualizar ahora") }
-                            TextButton(enabled = !ocupado, onClick = { mensaje = null; resultados = null; buscarEn = c }) { Text(if (v == null) "Elegir a mano" else "Cambiar") }
-                            if (v != null) TextButton(enabled = !ocupado, onClick = { Seguimiento.desvincular(c, urlAnime) }) { Text("Desvincular") }
+                            TextButton(enabled = !ocupado, onClick = { sincronizar(c) }) { Text(if (v == null) tr("Vincular solo") else tr("Actualizar ahora")) }
+                            TextButton(enabled = !ocupado, onClick = { mensaje = null; resultados = null; buscarEn = c }) { Text(if (v == null) tr("Elegir a mano") else tr("Cambiar")) }
+                            if (v != null) TextButton(enabled = !ocupado, onClick = { Seguimiento.desvincular(c, urlAnime) }) { Text(tr("Desvincular")) }
                         }
                         Spacer(Modifier.height(8.dp))
                     }
@@ -223,7 +224,7 @@ fun DialogoSeguimiento(urlAnime: String, tituloAnime: String, alCerrar: () -> Un
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(texto, { texto = it }, singleLine = true, modifier = Modifier.weight(1f))
                         Spacer(Modifier.width(8.dp))
-                        Button(enabled = !ocupado, onClick = { buscar(r) }) { Text("Buscar") }
+                        Button(enabled = !ocupado, onClick = { buscar(r) }) { Text(tr("Buscar")) }
                     }
                     Spacer(Modifier.height(8.dp))
                     Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
@@ -234,7 +235,7 @@ fun DialogoSeguimiento(urlAnime: String, tituloAnime: String, alCerrar: () -> Un
                                 sincronizar(r)
                             }.padding(10.dp)) {
                                 Text(a.titulo)
-                                Text(listOfNotNull(a.formato, a.anio?.toString(), a.episodios?.let { "$it episodios" }).joinToString(" · "),
+                                Text(listOfNotNull(a.formato, a.anio?.toString(), a.episodios?.let { tr("{0} episodios", it) }).joinToString(" · "),
                                     color = Colores.textoSuave, fontSize = 13.sp)
                             }
                         }
@@ -245,8 +246,8 @@ fun DialogoSeguimiento(urlAnime: String, tituloAnime: String, alCerrar: () -> Un
             }
         },
         confirmButton = {
-            if (buscarEn != null) TextButton(onClick = { buscarEn = null; mensaje = null }) { Text("Volver") }
-            else TextButton(onClick = alCerrar) { Text("Cerrar") }
+            if (buscarEn != null) TextButton(onClick = { buscarEn = null; mensaje = null }) { Text(tr("Volver")) }
+            else TextButton(onClick = alCerrar) { Text(tr("Cerrar")) }
         }
     )
 }

@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles.Transmision
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
@@ -76,7 +77,7 @@ object ServidorTransmision {
                 Log.w(TAG, "No se pudo abrir el puerto $puerto: ${e.message}")
             }
         }
-        throw IllegalStateException("No se pudo iniciar el servidor de transmisión")
+        throw IllegalStateException(tr("No se pudo iniciar el servidor de transmisión"))
     }
 
     @Synchronized
@@ -95,11 +96,11 @@ object ServidorTransmision {
      */
     fun preparar(context: Context, video: String, encabezados: Map<String, String>, esHls: Boolean): Enlace {
         iniciar(context)
-        val base = base() ?: throw IllegalStateException("El celular no está conectado a una red Wi‑Fi")
+        val base = base() ?: throw IllegalStateException(tr("El celular no está conectado a una red Wi‑Fi"))
         val local = video.startsWith("content://") || video.startsWith("file://") || video.startsWith("/")
         if (!local && (esHls || video.contains("m3u8", true))) {
             val flujo = try { FlujoHls.preparar(video, encabezados) } catch (e: Exception) {
-                throw IllegalStateException("No se pudo leer el video: ${e.message}. Probá con otro servidor.")
+                throw IllegalStateException(tr("No se pudo leer el video: {0}. Probá con otro servidor.", e.message))
             }
             val token = UUID.randomUUID().toString().take(8)
             flujos[token] = flujo
@@ -121,7 +122,7 @@ object ServidorTransmision {
         val local = video.startsWith("content://") || video.startsWith("file://") || video.startsWith("/")
         if (!local && (esHls || video.contains("m3u8", true))) {
             val flujo = try { FlujoHls.preparar(video, encabezados) } catch (e: Exception) {
-                throw IllegalStateException("No se pudo leer el video: ${e.message}. Probá con otro servidor.")
+                throw IllegalStateException(tr("No se pudo leer el video: {0}. Probá con otro servidor.", e.message))
             }
             val url = urlPara(context, video, encabezados, true)
             probar(url)
@@ -143,10 +144,10 @@ object ServidorTransmision {
             val codigo = con.responseCode
             if (codigo >= 400) {
                 val detalle = con.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty().take(120)
-                throw IllegalStateException("El servidor del video no dejó bajarlo ($detalle). Probá con otro servidor.")
+                throw IllegalStateException(tr("El servidor del video no dejó bajarlo ({0}). Probá con otro servidor.", detalle))
             }
             val leido = con.inputStream.use { val b = ByteArray(2048); it.read(b) }
-            if (leido <= 0) throw IllegalStateException("El video llegó vacío. Probá con otro servidor.")
+            if (leido <= 0) throw IllegalStateException(tr("El video llegó vacío. Probá con otro servidor."))
         } finally {
             con.disconnect()
         }
@@ -158,7 +159,7 @@ object ServidorTransmision {
      */
     fun urlPara(context: Context, video: String, encabezados: Map<String, String>, esHls: Boolean): String {
         iniciar(context)
-        val base = base() ?: throw IllegalStateException("El celular no está conectado a una red Wi‑Fi")
+        val base = base() ?: throw IllegalStateException(tr("El celular no está conectado a una red Wi‑Fi"))
         if (video.startsWith("content://") || video.startsWith("file://") || video.startsWith("/")) {
             val token = UUID.randomUUID().toString().take(8)
             locales[token] = video
@@ -239,7 +240,7 @@ object ServidorTransmision {
     }
 
     private fun noEncontrado() =
-        NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.NOT_FOUND, NanoHTTPD.MIME_PLAINTEXT, "No encontrado")
+        NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.NOT_FOUND, NanoHTTPD.MIME_PLAINTEXT, tr("No encontrado"))
 
     /** Pide [destino] al servidor real con los encabezados correctos y se lo pasa a la TV. */
     private fun reenviar(session: NanoHTTPD.IHTTPSession, token: String, destino: String, encabezados: Map<String, String>, nombre: String = ""): NanoHTTPD.Response {

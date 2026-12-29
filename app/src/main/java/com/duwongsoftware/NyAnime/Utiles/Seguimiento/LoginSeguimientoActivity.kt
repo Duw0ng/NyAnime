@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles.Seguimiento
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -25,10 +26,10 @@ class LoginSeguimientoActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val mensaje = try {
                 withContext(Dispatchers.IO) { rastreador.completarLogin(this@LoginSeguimientoActivity, uri) }
-                val quien = rastreador.usuario(this@LoginSeguimientoActivity)?.let { " como $it" }.orEmpty()
-                "${rastreador.nombre} conectado$quien. Los episodios que veas se van a anotar solos."
+                val quien = rastreador.usuario(this@LoginSeguimientoActivity)?.let { tr(" como {0}", it) }.orEmpty()
+                tr("{0} conectado{1}. Los episodios que veas se van a anotar solos.", rastreador.nombre, quien)
             } catch (e: Exception) {
-                "No se pudo conectar ${rastreador.nombre}: ${e.message}"
+                tr("No se pudo conectar {0}: {1}", rastreador.nombre, e.message)
             }
             Toast.makeText(this@LoginSeguimientoActivity, mensaje, Toast.LENGTH_LONG).show()
             finish()

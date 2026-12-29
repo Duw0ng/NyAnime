@@ -51,10 +51,10 @@ Todo está en la página de [Releases](https://github.com/Duw0ng/NyAnime/release
 **📱 Android**
 
 1. Bajá el APK de **NyAnime** (`NyAnime-V….apk`).
-2. Bajá las **extensiones** de las webs que quieras usar (`NyAnime-ext-….apk`).
-3. Instalá todo. La app detecta las extensiones sola en **Ajustes → Extensiones**.
+2. Abrilo, tocá **Extensiones** e instalá las webs que quieras con un toque.
 
-> Después, la app te avisa cuando hay una versión nueva.
+> Después, la app te avisa cuando hay una versión nueva y se actualiza desde ahí mismo.
+> También podés bajar las extensiones a mano (`NyAnime-ext-….apk`).
 
 ## 📸 Capturas
 
@@ -82,6 +82,8 @@ Todo está en la página de [Releases](https://github.com/Duw0ng/NyAnime/release
 - **Reproductor propio** (Media3 / ExoPlayer en Android, VLC en Windows): saltar opening y ending, siguiente episodio automático, imagen en imagen.
 - **Extractores de servidores propios**: VOE, Streamwish, Vidhide, Lulustream, Mixdrop, MP4Upload, Streamtape, Doodstream, Uqload, Mediafire y los reproductores de cada web.
 - **Si un servidor se cae, pasa solo al siguiente.** Además recuerda cuál anduvo mejor en cada web y lo prueba primero.
+- **Si una web falla, sigue el mismo episodio en otra**, en el mismo minuto.
+- **Controles con gestos** en el celular: deslizá a la izquierda para el brillo y a la derecha para el volumen. También podés cambiar la velocidad, bloquear la pantalla y elegir entre ajustar, llenar o estirar el video.
 - **Descargas** en segundo plano para ver sin conexión, y descarga automática de los episodios nuevos de lo que seguís.
 
 ### 📋 Organizar
@@ -92,7 +94,10 @@ Todo está en la página de [Releases](https://github.com/Duw0ng/NyAnime/release
 - **Recomendaciones** según lo que ves, **“¿Qué miro?”**, calendario de estrenos y orden para ver cada saga.
 - **“Ver en”**: cambiá de web desde la ficha. Recuerda cuál preferís para cada anime.
 - **Listas propias, estadísticas, resumen del año y logros.**
-- **Temas**: 8 colores y varios fondos.
+- **Si un anime no está en tu web, te muestra en cuáles sí.**
+- **En español o en inglés**: se elige sola según tu equipo, o la cambiás en los ajustes.
+- **Temas**: 8 colores y varios fondos, o los tuyos (en Android, desde la versión 11).
+- **Widget “Continuar viendo”** para la pantalla de inicio del celular.
 - **Copia de seguridad** de tus datos en un archivo, que sirve en Android y en Windows.
 
 ### 📡 Transmitir a la TV
@@ -141,10 +146,8 @@ Además de lo de arriba, la versión de PC tiene:
 - **Capturas y clips** de los últimos segundos, listos para pegar en Discord.
 - **Ventana chica** siempre a la vista, con transparencia y un modo para tocar lo que está atrás.
 - **Estado en Discord**, con un botón para unirse a tu sala.
-- **Si una web falla mientras mirás, sigue el episodio en otra**, en el mismo minuto.
-- **Colores a medida**: además de los temas que trae, podés armar el tuyo.
 
-La lista completa, con las teclas del reproductor, está en [`NOVEDADES-1.2.0.txt`](escritorio/NOVEDADES-1.2.0.txt).
+La lista completa, con las teclas del reproductor, está en [`NOVEDADES-1.3.0.txt`](escritorio/NOVEDADES-1.3.0.txt).
 
 ## 🔌 Extensiones
 
@@ -160,7 +163,7 @@ La lista completa, con las teclas del reproductor, está en [`NOVEDADES-1.2.0.tx
 
 La versión de Windows trae las cinco que están listas.
 
-Por ahora son todas de webs en español, pero **cualquiera puede crear una para una web en cualquier idioma**.
+Por ahora son todas de webs en español, pero **cualquiera puede crear una para una web en cualquier idioma** y publicarla en su propia lista. Las listas de otras personas se agregan desde la app, y sus extensiones no se usan hasta que las marques como confiables.
 
 ## 🔧 Crear una extensión
 

@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Fragmentos.FavoritosFragments
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import android.app.Activity
 import android.os.Bundle
@@ -68,7 +69,7 @@ class Historial_Animes : Fragment() {
             launch(Dispatchers.Main) {
 //                toast("delete ${tasks[position].name}")
 
-                Toast.makeText(context, "En 3 Segundos se eliminara el anime seleccionado", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr("En 3 Segundos se eliminara el anime seleccionado"), Toast.LENGTH_SHORT).show()
 
                 delay(2500) // se cancela si se sale de la pantalla
                     adapter.notifyItemRemoved(position)

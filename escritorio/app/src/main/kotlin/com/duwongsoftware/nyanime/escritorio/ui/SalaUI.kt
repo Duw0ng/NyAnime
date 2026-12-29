@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -72,12 +73,12 @@ fun SeguirSala(nav: Navegacion) {
         if (actual != null && actual.urlAnime == m.urlAnime && actual.fuenteId == m.fuenteId) return@LaunchedEffect
         val fuente = Fuentes.porId(m.fuenteId)
         if (fuente == null) {
-            SalaActiva.avisar("La sala está viendo ${m.descripcion} con la extensión ${m.fuenteNombre}, que no tenés activa", true)
+            SalaActiva.avisar(tr("La sala está viendo {0} con la extensión {1}, que no tenés activa", m.descripcion, m.fuenteNombre), true)
             return@LaunchedEffect
         }
         val lista = withContext(Dispatchers.IO) { runCatching { fuente.episodios(m.urlAnime) }.getOrNull() }.orEmpty()
         var i = lista.indexOfFirst { it.urlEpisodio == m.urlEpisodio }
-        val episodios = if (i >= 0) lista else listOf(EpisodioFuente(m.numero, m.urlEpisodio, m.tituloEpisodio.ifBlank { "Episodio ${m.numero}" })).also { i = 0 }
+        val episodios = if (i >= 0) lista else listOf(EpisodioFuente(m.numero, m.urlEpisodio, m.tituloEpisodio.ifBlank { tr("Episodio {0}", m.numero) })).also { i = 0 }
         if (SalaActiva.medio?.urlEpisodio != m.urlEpisodio) return@LaunchedEffect // cambió mientras se cargaba
         val pantalla = Pantalla.Reproducir(m.fuenteId, m.urlAnime, m.tituloAnime, m.imagen, episodios, i)
         if (nav.actual is Pantalla.Reproducir) nav.reemplazar(pantalla) else nav.ir(pantalla)
@@ -94,9 +95,9 @@ fun PantallaSalas() {
     val scroll = rememberScrollState()
     var editarPerfil by remember { mutableStateOf(!SalaActiva.perfilListo) }
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(32.dp).widthIn(max = 980.dp)) {
-        Text("Salas", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Colores.texto)
+        Text(tr("Salas"), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Colores.texto)
         Text(
-            "Mirá anime con otras personas al mismo tiempo, con chat y reacciones. Funciona entre PC y Android.",
+            tr("Mirá anime con otras personas al mismo tiempo, con chat y reacciones. Funciona entre PC y Android."),
             color = Colores.textoSuave, fontSize = 15.sp
         )
         Spacer(Modifier.height(20.dp))
@@ -114,22 +115,22 @@ fun PantallaSalas() {
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(perfil.nombre, fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 17.sp)
-                Text("Así te ven los demás", color = Colores.textoSuave, fontSize = 13.sp)
+                Text(tr("Así te ven los demás"), color = Colores.textoSuave, fontSize = 13.sp)
             }
             Spacer(Modifier.width(18.dp))
-            TextButton(onClick = { editarPerfil = true }) { Text("Cambiar") }
+            TextButton(onClick = { editarPerfil = true }) { Text(tr("Cambiar")) }
         }
         Spacer(Modifier.height(20.dp))
 
         SalaActiva.invitacion?.let { inv ->
             Tarjeta {
-                Text("Te invitaron a una sala", fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
-                Text("Código ${inv.second} · ${inv.first.removePrefix("https://").removePrefix("http://")}", color = Colores.textoSuave)
+                Text(tr("Te invitaron a una sala"), fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
+                Text(tr("Código {0} · {1}", inv.second, inv.first.removePrefix("https://").removePrefix("http://")), color = Colores.textoSuave)
                 Spacer(Modifier.height(12.dp))
                 Row {
-                    Button(onClick = { SalaActiva.invitacion = null; SalaActiva.unirse(inv.first, inv.second) }) { Text("Unirme") }
+                    Button(onClick = { SalaActiva.invitacion = null; SalaActiva.unirse(inv.first, inv.second) }) { Text(tr("Unirme")) }
                     Spacer(Modifier.width(10.dp))
-                    OutlinedButton(onClick = { SalaActiva.invitacion = null }) { Text("Ahora no") }
+                    OutlinedButton(onClick = { SalaActiva.invitacion = null }) { Text(tr("Ahora no")) }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -144,9 +145,9 @@ fun PantallaSalas() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(12.dp))
-                    Text("Conectando con la sala…", color = Colores.texto)
+                    Text(tr("Conectando con la sala…"), color = Colores.texto)
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { SalaActiva.salir() }) { Text("Cancelar") }
+                    TextButton(onClick = { SalaActiva.salir() }) { Text(tr("Cancelar")) }
                 }
             }
             SalaActiva.activa && SalaActiva.sala != null -> SalaActual()
@@ -179,10 +180,10 @@ private fun EditorPerfil(alGuardar: () -> Unit) {
     var nombre by remember { mutableStateOf(if (SalaActiva.perfilListo) SalaActiva.perfil().nombre else "") }
     var avatar by remember { mutableStateOf(if (SalaActiva.perfilListo) SalaActiva.perfil().avatar else AVATARES.first()) }
     Tarjeta {
-        Text("Tu perfil para las salas", fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
-        Text("Solo un nombre y un avatar: no hace falta cuenta.", color = Colores.textoSuave)
+        Text(tr("Tu perfil para las salas"), fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
+        Text(tr("Solo un nombre y un avatar: no hace falta cuenta."), color = Colores.textoSuave)
         Spacer(Modifier.height(14.dp))
-        OutlinedTextField(nombre, { nombre = it.take(24) }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.width(320.dp))
+        OutlinedTextField(nombre, { nombre = it.take(24) }, label = { Text(tr("Nombre")) }, singleLine = true, modifier = Modifier.width(320.dp))
         Spacer(Modifier.height(14.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AVATARES.forEach { a ->
@@ -190,7 +191,7 @@ private fun EditorPerfil(alGuardar: () -> Unit) {
             }
         }
         Spacer(Modifier.height(16.dp))
-        Button(onClick = { SalaActiva.guardarPerfil(nombre, avatar); alGuardar() }, enabled = nombre.isNotBlank()) { Text("Guardar") }
+        Button(onClick = { SalaActiva.guardarPerfil(nombre, avatar); alGuardar() }, enabled = nombre.isNotBlank()) { Text(tr("Guardar")) }
     }
 }
 
@@ -199,36 +200,36 @@ private fun CrearOUnirse() {
     var nombreSala by remember { mutableStateOf("") }
     var codigo by remember { mutableStateOf("") }
     Tarjeta {
-        Text("Crear una sala", fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
+        Text(tr("Crear una sala"), fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
         Spacer(Modifier.height(10.dp))
-        OutlinedTextField(nombreSala, { nombreSala = it.take(40) }, label = { Text("Nombre de la sala (opcional)") },
+        OutlinedTextField(nombreSala, { nombreSala = it.take(40) }, label = { Text(tr("Nombre de la sala (opcional)")) },
             singleLine = true, modifier = Modifier.width(420.dp))
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { SalaActiva.crearEnLinea(nombreSala) }) {
-                Icon(Icons.Filled.Public, null); Spacer(Modifier.width(8.dp)); Text("Sala en línea")
+                Icon(Icons.Filled.Public, null); Spacer(Modifier.width(8.dp)); Text(tr("Sala en línea"))
             }
             Spacer(Modifier.width(10.dp))
             OutlinedButton(onClick = { SalaActiva.crearLocal(nombreSala) }) {
-                Icon(Icons.Filled.Wifi, null); Spacer(Modifier.width(8.dp)); Text("Sala en mi red (wifi)")
+                Icon(Icons.Filled.Wifi, null); Spacer(Modifier.width(8.dp)); Text(tr("Sala en mi red (wifi)"))
             }
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            "En línea: se puede entrar desde cualquier lugar con el código o el link. En mi red: solo equipos conectados al mismo wifi, sin internet de por medio.",
+            tr("En línea: se puede entrar desde cualquier lugar con el código o el link. En mi red: solo equipos conectados al mismo wifi, sin internet de por medio."),
             color = Colores.textoSuave, fontSize = 13.sp
         )
     }
     Spacer(Modifier.height(16.dp))
     Tarjeta {
-        Text("Unirse a una sala", fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
+        Text(tr("Unirse a una sala"), fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
         Spacer(Modifier.height(10.dp))
         val inv = SalaActiva.interpretar(codigo)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(codigo, { codigo = it.take(300) }, label = { Text("Código o link") }, singleLine = true,
+            OutlinedTextField(codigo, { codigo = it.take(300) }, label = { Text(tr("Código o link")) }, singleLine = true,
                 modifier = Modifier.width(420.dp))
             Spacer(Modifier.width(10.dp))
-            Button(onClick = { inv?.let { SalaActiva.unirse(it.first, it.second) } }, enabled = inv != null) { Text("Unirme") }
+            Button(onClick = { inv?.let { SalaActiva.unirse(it.first, it.second) } }, enabled = inv != null) { Text(tr("Unirme")) }
         }
     }
     Spacer(Modifier.height(16.dp))
@@ -247,12 +248,12 @@ private fun SalasEnLaRed() {
     }
     Tarjeta {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Salas en tu red", fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
+            Text(tr("Salas en tu red"), fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
             Spacer(Modifier.width(10.dp))
             CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = Colores.textoSuave)
         }
         Spacer(Modifier.height(8.dp))
-        if (salas.isEmpty()) Text("Buscando salas en el wifi… (aparecen solas cuando alguien crea una)", color = Colores.textoSuave, fontSize = 13.sp)
+        if (salas.isEmpty()) Text(tr("Buscando salas en el wifi… (aparecen solas cuando alguien crea una)"), color = Colores.textoSuave, fontSize = 13.sp)
         salas.forEach { s ->
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(Colores.superficie2)
@@ -262,12 +263,12 @@ private fun SalasEnLaRed() {
                 Column(Modifier.weight(1f)) {
                     Text(s.nombre, color = Colores.texto, fontWeight = FontWeight.Medium)
                     Text(
-                        "de ${s.anfitrion} · ${s.miembros} ${if (s.miembros == 1) "persona" else "personas"}" +
-                            (s.viendo.takeIf { it.isNotBlank() }?.let { " · viendo $it" } ?: ""),
+                        tr("de {0} · {1} {2}", s.anfitrion, s.miembros, if (s.miembros == 1) tr("persona") else tr("personas")) +
+                            (s.viendo.takeIf { it.isNotBlank() }?.let { tr(" · viendo {0}", it) } ?: ""),
                         color = Colores.textoSuave, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }
-                Button(onClick = { SalaActiva.unirse(s.servidor, s.codigo, local = true) }) { Text("Unirme") }
+                Button(onClick = { SalaActiva.unirse(s.servidor, s.codigo, local = true) }) { Text(tr("Unirme")) }
             }
         }
     }
@@ -277,13 +278,13 @@ private fun SalasEnLaRed() {
 private fun ServidorAvanzado() {
     var abierto by remember { mutableStateOf(false) }
     var url by remember { mutableStateOf(SalaActiva.servidorEnLinea) }
-    TextButton(onClick = { abierto = !abierto }) { Text(if (abierto) "Ocultar opciones avanzadas" else "Opciones avanzadas") }
+    TextButton(onClick = { abierto = !abierto }) { Text(if (abierto) tr("Ocultar opciones avanzadas") else tr("Opciones avanzadas")) }
     if (abierto) Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(url, { url = it }, label = { Text("Servidor de salas en línea") }, singleLine = true, modifier = Modifier.width(480.dp))
+        OutlinedTextField(url, { url = it }, label = { Text(tr("Servidor de salas en línea")) }, singleLine = true, modifier = Modifier.width(480.dp))
         Spacer(Modifier.width(10.dp))
-        OutlinedButton(onClick = { SalaActiva.servidorEnLinea = url }) { Text("Guardar") }
+        OutlinedButton(onClick = { SalaActiva.servidorEnLinea = url }) { Text(tr("Guardar")) }
         Spacer(Modifier.width(6.dp))
-        TextButton(onClick = { SalaActiva.servidorEnLinea = ""; url = SalaActiva.servidorEnLinea }) { Text("Restablecer") }
+        TextButton(onClick = { SalaActiva.servidorEnLinea = ""; url = SalaActiva.servidorEnLinea }) { Text(tr("Restablecer")) }
     }
 }
 
@@ -295,38 +296,38 @@ private fun SalaActual() {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(sala.nombre, fontWeight = FontWeight.Bold, color = Colores.texto, fontSize = 22.sp)
-                Text(if (SalaActiva.esLocal) "Sala en tu red" else "Sala en línea", color = Colores.textoSuave)
+                Text(if (SalaActiva.esLocal) tr("Sala en tu red") else tr("Sala en línea"), color = Colores.textoSuave)
                 Spacer(Modifier.height(14.dp))
-                Text("Código", color = Colores.textoSuave, fontSize = 13.sp)
+                Text(tr("Código"), color = Colores.textoSuave, fontSize = 13.sp)
                 Text(sala.codigo, color = Colores.naranja, fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
                 Spacer(Modifier.height(10.dp))
                 if (link != null) {
                     Text(link, color = Colores.texto, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(8.dp))
                     Row {
-                        OutlinedButton(onClick = { copiar(link); SalaActiva.avisar("Link copiado") }) {
-                            Icon(Icons.Filled.ContentCopy, null); Spacer(Modifier.width(6.dp)); Text("Copiar link")
+                        OutlinedButton(onClick = { copiar(link); SalaActiva.avisar(tr("Link copiado")) }) {
+                            Icon(Icons.Filled.ContentCopy, null); Spacer(Modifier.width(6.dp)); Text(tr("Copiar link"))
                         }
                         Spacer(Modifier.width(8.dp))
-                        OutlinedButton(onClick = { copiar(sala.codigo); SalaActiva.avisar("Código copiado") }) { Text("Copiar código") }
+                        OutlinedButton(onClick = { copiar(sala.codigo); SalaActiva.avisar(tr("Código copiado")) }) { Text(tr("Copiar código")) }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
                 val medio = sala.medio
                 Text(
-                    if (medio != null) "Viendo: ${medio.descripcion}"
-                    else if (SalaActiva.puedoControlar) "Elegí cualquier episodio (desde Explorar, Inicio o la Biblioteca) y se abre para todos."
-                    else "Esperando a que el anfitrión elija un episodio…",
+                    if (medio != null) tr("Viendo: {0}", medio.descripcion)
+                    else if (SalaActiva.puedoControlar) tr("Elegí cualquier episodio (desde Explorar, Inicio o la Biblioteca) y se abre para todos.")
+                    else tr("Esperando a que el anfitrión elija un episodio…"),
                     color = Colores.texto
                 )
                 Spacer(Modifier.height(12.dp))
                 Row {
                     if (medio != null) Button(onClick = { SalaActiva.irAlMedio++ }) {
-                        Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("Ir al reproductor")
+                        Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(tr("Ir al reproductor"))
                     }
                     Spacer(Modifier.width(8.dp))
                     OutlinedButton(onClick = { SalaActiva.salir() }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Colores.rojo)) {
-                        Text("Salir de la sala")
+                        Text(tr("Salir de la sala"))
                     }
                 }
             }
@@ -335,20 +336,20 @@ private fun SalaActual() {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CodigoQr(link, 190)
                     Spacer(Modifier.height(6.dp))
-                    Text("Escanealo con el celular", color = Colores.textoSuave, fontSize = 12.sp)
+                    Text(tr("Escanealo con el celular"), color = Colores.textoSuave, fontSize = 12.sp)
                 }
             }
         }
     }
     Spacer(Modifier.height(16.dp))
     Tarjeta {
-        Text("Votar qué ver", fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
+        Text(tr("Votar qué ver"), fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
         Spacer(Modifier.height(8.dp))
         Votacion()
     }
     Spacer(Modifier.height(16.dp))
     Tarjeta {
-        Text("Personas (${sala.miembros.size})", fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
+        Text(tr("Personas ({0})", sala.miembros.size), fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
         Spacer(Modifier.height(8.dp))
         ListaMiembros()
         if (SalaActiva.soyAnfitrion) {
@@ -388,26 +389,26 @@ private fun FilaMiembro(m: Miembro, soyYo: Boolean) {
         Avatar(m.avatar, 34, if (m.anfitrion) Colores.naranja else null)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(m.nombre + if (soyYo) " (vos)" else "", color = Colores.texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(m.nombre + if (soyYo) tr(" (vos)") else "", color = Colores.texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 buildString {
                     append(if (m.cliente == "android") "Android" else "PC")
-                    if (m.anfitrion) append(" · anfitrión") else if (m.puedeControlar) append(" · puede controlar")
-                    if (m.cargando) append(" · cargando…")
+                    if (m.anfitrion) append(tr(" · anfitrión")) else if (m.puedeControlar) append(tr(" · puede controlar"))
+                    if (m.cargando) append(tr(" · cargando…"))
                 },
                 color = if (m.cargando) Colores.naranja else Colores.textoSuave, fontSize = 12.sp
             )
         }
         if (SalaActiva.soyAnfitrion && !soyYo) Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Opciones", tint = Colores.textoSuave) }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, tr("Opciones"), tint = Colores.textoSuave) }
             DropdownMenu(menu, onDismissRequest = { menu = false }) {
                 val sala = SalaActiva.sala
                 if (sala?.controlLibre != true) DropdownMenuItem(
-                    text = { Text(if (m.puedeControlar) "Quitar permiso de control" else "Dejar que controle") },
+                    text = { Text(if (m.puedeControlar) tr("Quitar permiso de control") else tr("Dejar que controle")) },
                     onClick = { menu = false; SalaActiva.cliente?.darPermiso(m.id, !m.puedeControlar) }
                 )
-                DropdownMenuItem(text = { Text("Hacer anfitrión") }, onClick = { menu = false; SalaActiva.cliente?.pasarAnfitrion(m.id) })
-                DropdownMenuItem(text = { Text("Sacar de la sala", color = Colores.rojo) }, onClick = { menu = false; SalaActiva.cliente?.expulsar(m.id) })
+                DropdownMenuItem(text = { Text(tr("Hacer anfitrión")) }, onClick = { menu = false; SalaActiva.cliente?.pasarAnfitrion(m.id) })
+                DropdownMenuItem(text = { Text(tr("Sacar de la sala"), color = Colores.rojo) }, onClick = { menu = false; SalaActiva.cliente?.expulsar(m.id) })
             }
         }
     }
@@ -416,8 +417,8 @@ private fun FilaMiembro(m: Miembro, soyYo: Boolean) {
 @Composable
 private fun AjustesAnfitrion() {
     val sala = SalaActiva.sala ?: return
-    Interruptor("Todos pueden pausar, adelantar y elegir episodio", sala.controlLibre) { SalaActiva.cliente?.ajustes(controlLibre = it) }
-    Interruptor("Esperar a todos (si a alguien se le traba, se pausa hasta que cargue)", sala.esperarATodos) {
+    Interruptor(tr("Todos pueden pausar, adelantar y elegir episodio"), sala.controlLibre) { SalaActiva.cliente?.ajustes(controlLibre = it) }
+    Interruptor(tr("Esperar a todos (si a alguien se le traba, se pausa hasta que cargue)"), sala.esperarATodos) {
         SalaActiva.cliente?.ajustes(esperarATodos = it)
     }
 }
@@ -444,20 +445,20 @@ fun PanelSala(modifier: Modifier, siguienteEpisodio: Medio?, alCerrar: () -> Uni
     Column(modifier.background(Colores.superficie)) {
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(sala?.nombre ?: "Sala", color = Colores.texto, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(sala?.nombre ?: tr("Sala"), color = Colores.texto, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val estado = when {
-                    SalaActiva.reconectando > 0 -> "Reconectando… (${SalaActiva.reconectando})"
-                    sala?.esperando != null -> "Esperando a ${sala.esperando}…"
-                    else -> "Código ${sala?.codigo ?: "…"}"
+                    SalaActiva.reconectando > 0 -> tr("Reconectando… ({0})", SalaActiva.reconectando)
+                    sala?.esperando != null -> tr("Esperando a {0}…", sala.esperando)
+                    else -> tr("Código {0}", sala?.codigo ?: "…")
                 }
                 Text(estado, color = if (SalaActiva.reconectando > 0 || sala?.esperando != null) Colores.naranja else Colores.textoSuave, fontSize = 12.sp)
             }
             SalaActiva.linkInvitacion()?.let { link ->
-                IconButton(onClick = { copiar(link); SalaActiva.avisar("Link de invitación copiado") }) {
-                    Icon(Icons.Filled.PersonAdd, "Copiar link de invitación", tint = Colores.texto)
+                IconButton(onClick = { copiar(link); SalaActiva.avisar(tr("Link de invitación copiado")) }) {
+                    Icon(Icons.Filled.PersonAdd, tr("Copiar link de invitación"), tint = Colores.texto)
                 }
             }
-            IconButton(onClick = alCerrar) { Icon(Icons.Filled.Close, "Cerrar panel", tint = Colores.textoSuave) }
+            IconButton(onClick = alCerrar) { Icon(Icons.Filled.Close, tr("Cerrar panel"), tint = Colores.textoSuave) }
         }
         // Reacciones
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -470,10 +471,10 @@ fun PanelSala(modifier: Modifier, siguienteEpisodio: Medio?, alCerrar: () -> Uni
                 Tab(p == pestana, onClick = { pestana = p }, text = {
                     Text(
                         when (p) {
-                            Pestana.Chat -> "Chat"
-                            Pestana.Personas -> "Gente (${sala?.miembros?.size ?: 0})"
-                            Pestana.Votar -> "Votar (${sala?.opciones?.size ?: 0})"
-                            Pestana.Cola -> "Cola (${sala?.cola?.size ?: 0})"
+                            Pestana.Chat -> tr("Chat")
+                            Pestana.Personas -> tr("Gente ({0})", sala?.miembros?.size ?: 0)
+                            Pestana.Votar -> tr("Votar ({0})", sala?.opciones?.size ?: 0)
+                            Pestana.Cola -> tr("Cola ({0})", sala?.cola?.size ?: 0)
                         }, fontSize = 13.sp
                     )
                 })
@@ -489,7 +490,7 @@ fun PanelSala(modifier: Modifier, siguienteEpisodio: Medio?, alCerrar: () -> Uni
                         AjustesAnfitrion()
                     }
                     Spacer(Modifier.height(12.dp))
-                    TextButton(onClick = { SalaActiva.salir() }) { Text("Salir de la sala", color = Colores.rojo) }
+                    TextButton(onClick = { SalaActiva.salir() }) { Text(tr("Salir de la sala"), color = Colores.rojo) }
                 }
                 Pestana.Votar -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) { Votacion() }
                 Pestana.Cola -> Cola(siguienteEpisodio)
@@ -507,7 +508,7 @@ private fun Chat() {
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp), state = estado) {
             if (mensajes.isEmpty()) item {
-                Text("Todavía no hay mensajes. ¡Saludá!", color = Colores.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(12.dp))
+                Text(tr("Todavía no hay mensajes. ¡Saludá!"), color = Colores.textoSuave, fontSize = 13.sp, modifier = Modifier.padding(12.dp))
             }
             itemsIndexed(mensajes, key = { _, m -> m.id }) { i, m ->
                 val seguido = i > 0 && mensajes[i - 1].de == m.de
@@ -530,7 +531,7 @@ private fun Chat() {
         DisposableEffect(Unit) { onDispose { AtajosTeclado.escribiendo = false } }
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
-                texto, { texto = it.take(500) }, placeholder = { Text("Escribí algo…") }, maxLines = 3,
+                texto, { texto = it.take(500) }, placeholder = { Text(tr("Escribí algo…")) }, maxLines = 3,
                 modifier = Modifier.weight(1f)
                     .onFocusChanged { AtajosTeclado.escribiendo = it.isFocused }
                     .onPreviewKeyEvent { e ->
@@ -538,7 +539,7 @@ private fun Chat() {
                     }
             )
             IconButton(onClick = { enviar() }, enabled = texto.isNotBlank()) {
-                Icon(Icons.AutoMirrored.Filled.Send, "Enviar", tint = if (texto.isNotBlank()) Colores.naranja else Colores.textoSuave)
+                Icon(Icons.AutoMirrored.Filled.Send, tr("Enviar"), tint = if (texto.isNotBlank()) Colores.naranja else Colores.textoSuave)
             }
         }
     }
@@ -551,7 +552,7 @@ private fun Votacion() {
     val yo = SalaActiva.cliente?.miId
     Column {
         if (sala.opciones.isEmpty()) Text(
-            "Todavía no hay propuestas. Abrí la ficha de un anime y tocá \"Proponer\". Cualquiera puede proponer y votar.",
+            tr("Todavía no hay propuestas. Abrí la ficha de un anime y tocá \"Proponer\". Cualquiera puede proponer y votar."),
             color = Colores.textoSuave, fontSize = 13.sp
         )
         val votaron = sala.opciones.sumOf { it.votos.size }
@@ -567,7 +568,7 @@ private fun Votacion() {
                     Column(Modifier.weight(1f)) {
                         Text(o.medio.tituloAnime, color = Colores.texto, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         val quien = if (o.de == yo) "vos" else sala.miembros.firstOrNull { it.id == o.de }?.nombre
-                        Text("Episodio ${o.medio.numero}" + (quien?.let { " · propuesto por $it" } ?: ""), color = Colores.textoSuave, fontSize = 12.sp)
+                        Text(tr("Episodio {0}", o.medio.numero) + (quien?.let { tr(" · propuesto por {0}", it) } ?: ""), color = Colores.textoSuave, fontSize = 12.sp)
                     }
                     Spacer(Modifier.width(8.dp))
                     Text("${o.votos.size}", color = if (maximo > 0 && o.votos.size == maximo) Colores.naranja else Colores.textoSuave, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -580,11 +581,11 @@ private fun Votacion() {
             }
         }
         if (sala.opciones.isNotEmpty()) {
-            Text("Votaron $votaron de ${sala.miembros.size}", color = Colores.textoSuave, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+            Text(tr("Votaron {0} de {1}", votaron, sala.miembros.size), color = Colores.textoSuave, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
             if (SalaActiva.puedoControlar) Row {
-                Button(onClick = { SalaActiva.cliente?.cerrarVotacion() }) { Text("Ver la más votada") }
-                TextButton(onClick = { SalaActiva.cliente?.cancelarVotacion() }) { Text("Cancelar") }
-            } else Text("El anfitrión cierra la votación.", color = Colores.textoSuave, fontSize = 12.sp)
+                Button(onClick = { SalaActiva.cliente?.cerrarVotacion() }) { Text(tr("Ver la más votada")) }
+                TextButton(onClick = { SalaActiva.cliente?.cancelarVotacion() }) { Text(tr("Cancelar")) }
+            } else Text(tr("El anfitrión cierra la votación."), color = Colores.textoSuave, fontSize = 12.sp)
         }
     }
 }
@@ -595,7 +596,7 @@ private fun Cola(siguienteEpisodio: Medio?) {
     val puede = SalaActiva.puedoControlar
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
         if (sala.cola.isEmpty()) Text(
-            "La cola está vacía. Cuando termina un episodio, sigue el siguiente de la cola; si no hay, el anfitrión pasa al próximo episodio.",
+            tr("La cola está vacía. Cuando termina un episodio, sigue el siguiente de la cola; si no hay, el anfitrión pasa al próximo episodio."),
             color = Colores.textoSuave, fontSize = 13.sp
         )
         sala.cola.forEachIndexed { i, m ->
@@ -603,20 +604,20 @@ private fun Cola(siguienteEpisodio: Medio?) {
                 Text("${i + 1}.", color = Colores.textoSuave, modifier = Modifier.width(24.dp))
                 Column(Modifier.weight(1f)) {
                     Text(m.tituloAnime, color = Colores.texto, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("Episodio ${m.numero}", color = Colores.textoSuave, fontSize = 12.sp)
+                    Text(tr("Episodio {0}", m.numero), color = Colores.textoSuave, fontSize = 12.sp)
                 }
                 if (puede) IconButton(onClick = { SalaActiva.cliente?.colaQuitar(i) }) {
-                    Icon(Icons.Filled.Close, "Quitar", tint = Colores.textoSuave, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.Close, tr("Quitar"), tint = Colores.textoSuave, modifier = Modifier.size(18.dp))
                 }
             }
         }
         if (puede) {
             Spacer(Modifier.height(10.dp))
             if (siguienteEpisodio != null && sala.cola.none { it.urlEpisodio == siguienteEpisodio.urlEpisodio })
-                OutlinedButton(onClick = { SalaActiva.agregarACola(siguienteEpisodio) }) { Text("Agregar episodio ${siguienteEpisodio.numero}") }
-            if (sala.cola.isNotEmpty()) TextButton(onClick = { SalaActiva.cliente?.colaSiguiente() }) { Text("Pasar al siguiente de la cola") }
+                OutlinedButton(onClick = { SalaActiva.agregarACola(siguienteEpisodio) }) { Text(tr("Agregar episodio {0}", siguienteEpisodio.numero)) }
+            if (sala.cola.isNotEmpty()) TextButton(onClick = { SalaActiva.cliente?.colaSiguiente() }) { Text(tr("Pasar al siguiente de la cola")) }
             Text(
-                "Para agregar otro anime: abrí su ficha y tocá el ícono de cola al lado de cada episodio.",
+                tr("Para agregar otro anime: abrí su ficha y tocá el ícono de cola al lado de cada episodio."),
                 color = Colores.textoSuave, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)
             )
         }
@@ -673,20 +674,20 @@ fun DialogoCrearSala(alCerrar: () -> Unit) {
     var editar by remember { mutableStateOf(!SalaActiva.perfilListo) }
     AlertDialog(
         onDismissRequest = alCerrar,
-        title = { Text("Ver con otras personas") },
+        title = { Text(tr("Ver con otras personas")) },
         text = {
             Column {
                 if (editar) EditorPerfil(alGuardar = { editar = false })
-                else Text("Se crea una sala con este episodio. Después compartís el código o el link desde el panel de la sala.")
+                else Text(tr("Se crea una sala con este episodio. Después compartís el código o el link desde el panel de la sala."))
             }
         },
         confirmButton = {
             if (!editar) Row {
-                OutlinedButton(onClick = { SalaActiva.crearLocal(""); alCerrar() }) { Text("En mi red") }
+                OutlinedButton(onClick = { SalaActiva.crearLocal(""); alCerrar() }) { Text(tr("En mi red")) }
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = { SalaActiva.crearEnLinea(""); alCerrar() }) { Text("Sala en línea") }
+                Button(onClick = { SalaActiva.crearEnLinea(""); alCerrar() }) { Text(tr("Sala en línea")) }
             }
         },
-        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } }
+        dismissButton = { TextButton(onClick = alCerrar) { Text(tr("Cancelar")) } }
     )
 }

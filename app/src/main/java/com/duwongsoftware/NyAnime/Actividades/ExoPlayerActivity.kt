@@ -2,10 +2,12 @@
 
 package com.duwongsoftware.NyAnime.Actividades
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Clases.Persistencia.Historial.HistorialEntity
 import com.duwongsoftware.NyAnime.inicio.RoomInicio
 import com.duwongsoftware.NyAnime.Utiles.AsistenteReproductor
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes
+import com.duwongsoftware.NyAnime.Utiles.Fuentes.SeguirEnOtraWeb
 import com.duwongsoftware.NyAnime.Utiles.Extractores.ResolverEpisodio
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.EpisodiosActuales
 import com.duwongsoftware.NyAnime.Utiles.Transmision.DialogoTransmitir
@@ -57,6 +59,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -74,6 +77,8 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
     companion object{
         var url =""
         var link =""
+        /** La que eligió el usuario; sigue en los próximos episodios hasta que se cierra la app. */
+        var velocidadElegida = 1f
         var NombreAnime =""
         var EpisodioAnime=""
         var CapsMax =""
@@ -179,7 +184,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
     private fun conectarSala() {
         val c = SalaAndroid.cliente
         if (c == null) {
-            if (sincro != null) { sincro = null; mPlayer?.setPlaybackSpeed(1f) }
+            if (sincro != null) { sincro = null; aplicarVelocidad() }
             return
         }
         if (sincro == null) {
@@ -197,17 +202,17 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
         val b = botonSala ?: return
         if (SalaAndroid.activa) {
             val n = SalaAndroid.mensajesNuevos
-            b.text = if (n > 0) "Sala · $n 💬" else "Sala ${SalaAndroid.sala?.codigo ?: ""} · ${SalaAndroid.sala?.miembros?.size ?: 1} 👥"
-        } else b.text = "Ver juntos"
+            b.text = if (n > 0) tr("Sala · {0} 💬", n) else tr("Sala {0} · {1} 👥", SalaAndroid.sala?.codigo ?: "", SalaAndroid.sala?.miembros?.size ?: 1)
+        } else b.text = tr("Ver juntos")
         val sala = SalaAndroid.sala
         textoSala?.apply {
             val otra = sala?.medio?.takeIf { it.urlEpisodio.trimEnd('/') != link.trimEnd('/') }
             isVisible = otra != null
-            text = otra?.let { "La sala está viendo ${it.descripcion} · tocá para ir" } ?: ""
+            text = otra?.let { tr("La sala está viendo {0} · tocá para ir", it.descripcion) } ?: ""
         }
     }
 
-    private fun sinPermisoSala() = Toast.makeText(this, "Solo el anfitrión (o quien tenga permiso) puede controlar el video", Toast.LENGTH_SHORT).show()
+    private fun sinPermisoSala() = Toast.makeText(this, tr("Solo el anfitrión (o quien tenga permiso) puede controlar el video"), Toast.LENGTH_SHORT).show()
 
     /** Play/pausa del usuario: en una sala pasa por la sala para que lo vean todos. */
     private fun alternarPausaUsuario(): Boolean {
@@ -270,7 +275,25 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
         val CastTV = findViewById<AppCompatButton>(R.id.Botom_CastTV)
         CastTV.setOnClickListener { transmitirATV("$NombreAnime $EpisodioAnime") }
 
+        aplicarAjuste()
+        findViewById<AppCompatButton>(R.id.Boton_AjustePantalla).setOnClickListener {
+            val siguiente = AjustePantalla.entries[(ajustePantalla.ordinal + 1) % AjustePantalla.entries.size]
+            getSharedPreferences("Configuracion General", Context.MODE_PRIVATE).edit().putString("AjustePantalla", siguiente.name).apply()
+            aplicarAjuste()
+            avisoAjuste?.cancel()
+            avisoAjuste = Toast.makeText(this, siguiente.nombre, Toast.LENGTH_SHORT).also { it.show() }
+        }
+
         val Selector_caps = findViewById<ConstraintLayout>(R.id.Selector_general)
+
+        // Brillo, volumen, velocidad y bloqueo
+        controles = com.duwongsoftware.NyAnime.Utiles.ControlesReproductor(this,
+            sePuede = { mPlayer != null && playerView.isVisible && !Selector_caps.isShown && !(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) },
+            cancelarToque = { super.dispatchTouchEvent(it) },
+            alBloquear = { bloqueada -> if (bloqueada) playerView.hideController(); playerView.useController = !bloqueada })
+        findViewById<AppCompatButton>(R.id.Boton_Candado).setOnClickListener { controles?.bloquear() }
+        findViewById<AppCompatButton>(R.id.Boton_Velocidad).setOnClickListener { elegirVelocidad() }
+        mostrarVelocidad()
         val Layout_Selector_Caps = findViewById<ConstraintLayout>(R.id.Layout_Selector_Caps)
         val RecyclerView_Selector_Caps = findViewById<RecyclerView>(R.id.recyclerView_Selector_Player)
 
@@ -429,15 +452,15 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
                             val Minutos = recuperar/1000/60
                             val Segundos = recuperar/1000%60
                             val builder = AlertDialog.Builder(this@ExoPlayerActivity)
-                            builder.setTitle("¿Quieres Seguir Viendo?")
-                            builder.setMessage("Ultimo Minuto Visto =$Minutos:$Segundos")
+                            builder.setTitle(tr("¿Quieres Seguir Viendo?"))
+                            builder.setMessage(tr("Ultimo Minuto Visto ={0}:{1}", Minutos, Segundos))
                             builder.setCancelable(false)
                             builder.setPositiveButton("Si"){dialogInterface, which ->
 
                                 initPlayer(url)
                                 fun RecuperarMinuto(){
                                     mPlayer?.seekTo(recuperar)
-                                    Toast.makeText(baseContext, "Episodio Cargado,Guardando Progreso Visto...", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(baseContext, tr("Episodio Cargado,Guardando Progreso Visto..."), Toast.LENGTH_SHORT).show()
                                 }
                                 RecuperarMinuto()
                             }
@@ -540,8 +563,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
                                 }
                                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                                     MantenerPantalla.removeCallbacksAndMessages(null)
-                                    val playbackParameters = PlaybackParameters(1f) // Aumentar la velocidad de reproducción a x2
-                                    mPlayer?.playbackParameters = playbackParameters
+                                    if (isLongPress) aplicarVelocidad() // vuelve a la elegida
                                     if (!isLongPress) {
                                         playerView.hideController()
                                     }
@@ -792,7 +814,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
 
                     }
                     else{
-                        Toast.makeText(this@ExoPlayerActivity,"Carga Fallida, Reintentando", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@ExoPlayerActivity,tr("Carga Fallida, Reintentando"), Toast.LENGTH_LONG).show()
                         finish()
                     }
 
@@ -815,7 +837,13 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
         // decoderFallback: si el decodificador por hardware no puede con el video (ej. AV1 de 10 bits,
         // el formato de AnimeAV1), prueba con el siguiente, incluido el de software de Android (10+).
         val renderers = DefaultRenderersFactory(this).setEnableDecoderFallback(true)
-        mPlayer = ExoPlayer.Builder(this, renderers).build()
+        mPlayer = ExoPlayer.Builder(this, renderers)
+            // Se pausa con una llamada o si otra app pone sonido, y al desenchufar los auriculares
+            .setAudioAttributes(androidx.media3.common.AudioAttributes.Builder()
+                .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+            .setHandleAudioBecomingNoisy(true)
+            .build()
         registrarDecodificadoresAv1()
 
         mPlayer!!.addListener(object : EventListener, Player.Listener {
@@ -835,19 +863,19 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
                             findViewById<ProgressBar>(R.id.progressBarVideo).isVisible = false
                             findViewById<TextView>(R.id.CargandoVideo).apply {
                                 isVisible = true
-                                text = "Tu celular no puede reproducir el formato de este video " +
-                                        "(${error.errorCodeName}). Probá con otro servidor."
+                                text = tr("Tu celular no puede reproducir el formato de este video ") +
+                                        tr("({0}). Probá con otro servidor.", error.errorCodeName)
                             }
                             return
                         }
                         if (esArchivoLocal()) {
                             // Un archivo descargado no se puede "volver a buscar" en jkanime
-                            Toast.makeText(this@ExoPlayerActivity, "No se pudo reproducir el archivo descargado", Toast.LENGTH_LONG).show()
+                            Toast.makeText(this@ExoPlayerActivity, tr("No se pudo reproducir el archivo descargado"), Toast.LENGTH_LONG).show()
                             return
                         }
                         Log.i("ERROR PLAYER","ERROR")
                         Log.i("Nuevo Link Player",NuevoLink)
-                        Toast.makeText(this@ExoPlayerActivity,"Error en la reproducción, reintentando...",Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@ExoPlayerActivity,tr("Error en la reproducción, reintentando..."),Toast.LENGTH_SHORT).show()
                         fun guardarminuto() {
                             val preferences = getPreferences(Context.MODE_PRIVATE)
                             val editor: SharedPreferences.Editor = preferences.edit()
@@ -879,13 +907,13 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
                                     val recuperar =preferences.getLong(link,0)
                                     fun RecuperarMinuto(){
                                         mPlayer?.seekTo(recuperar)
-                                        Toast.makeText(baseContext, "Episodio Cargado,Guardando Progreso Visto...", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(baseContext, tr("Episodio Cargado,Guardando Progreso Visto..."), Toast.LENGTH_SHORT).show()
                                     }
                                     RecuperarMinuto()
                                 } else {
-                                    CargamdoVideo.text = "No se pudo cargar el episodio. Probá con otro servidor."
+                                    CargamdoVideo.text = tr("No se pudo cargar el episodio. Probá con otro servidor.")
                                     ProgressBarVideo.isVisible = false
-                                    Toast.makeText(this@ExoPlayerActivity, "No se pudo cargar el episodio", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(this@ExoPlayerActivity, tr("No se pudo cargar el episodio"), Toast.LENGTH_LONG).show()
                                 }}}
 
 
@@ -901,6 +929,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
 
         //setting exoplayer when it is ready.
         mPlayer?.playWhenReady = true
+        aplicarVelocidad()
 
         // Set the media source to be played.
         mPlayer?.setMediaSource(buildMediaSource(videoURL))
@@ -960,7 +989,51 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
             super.onPictureInPictureModeChanged(isInPictureInPictureMode,newconfig)
         }
         playerView.useController = !isInPictureInPictureMode
+        if (!isInPictureInPictureMode && controles?.bloqueado == true) playerView.useController = false
+        if (isInPictureInPictureMode) playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT else aplicarAjuste()
     }
+
+    // ------------------------------------------------------------ gestos, bloqueo y velocidad
+
+    private var controles: com.duwongsoftware.NyAnime.Utiles.ControlesReproductor? = null
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean = controles?.toque(ev) == true || super.dispatchTouchEvent(ev)
+
+    private fun aplicarVelocidad() { mPlayer?.setPlaybackSpeed(if (enSala) 1f else velocidadElegida) }
+
+    private fun textoVelocidad(v: Float) = (if (v % 1f == 0f) v.toInt().toString() else v.toString()) + "x"
+    private fun mostrarVelocidad() { findViewById<AppCompatButton>(R.id.Boton_Velocidad)?.text = textoVelocidad(velocidadElegida) }
+
+    private fun elegirVelocidad() {
+        if (enSala) { Toast.makeText(this, tr("En una sala todos miran a la misma velocidad"), Toast.LENGTH_SHORT).show(); return }
+        val opciones = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+        androidx.appcompat.app.AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
+            .setTitle(tr("Velocidad"))
+            .setSingleChoiceItems(opciones.map { if (it == 1f) tr("Normal") else textoVelocidad(it) }.toTypedArray(), opciones.indexOf(velocidadElegida)) { d, i ->
+                velocidadElegida = opciones[i]
+                aplicarVelocidad()
+                mostrarVelocidad()
+                d.dismiss()
+            }
+            .show()
+    }
+
+    // ------------------------------------------------------------ cómo ocupa la pantalla el video
+
+    private enum class AjustePantalla(val nombre: String, val modo: Int) {
+        AJUSTAR(tr("Ajustar: el video entero, sin deformar"), AspectRatioFrameLayout.RESIZE_MODE_FIT),
+        LLENAR(tr("Llenar: sin bordes, recorta un poco"), AspectRatioFrameLayout.RESIZE_MODE_ZOOM),
+        ESTIRAR(tr("Estirar: sin bordes, deforma la imagen"), AspectRatioFrameLayout.RESIZE_MODE_FILL)
+    }
+
+    private var avisoAjuste: Toast? = null
+
+    /** El que eligió el usuario; queda guardado para los próximos episodios. */
+    private val ajustePantalla: AjustePantalla
+        get() = getSharedPreferences("Configuracion General", Context.MODE_PRIVATE).getString("AjustePantalla", null)
+            .let { guardado -> AjustePantalla.entries.firstOrNull { it.name == guardado } } ?: AjustePantalla.AJUSTAR
+
+    private fun aplicarAjuste() { playerView.resizeMode = ajustePantalla.modo }
 
     /** Errores donde el link anda pero el celular no puede decodificar el video. */
     private fun esErrorDeDecodificador(e: PlaybackException): Boolean = e.errorCode in setOf(
@@ -1115,6 +1188,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
     override fun onDestroy() {
         super.onDestroy()
         relojSala.removeCallbacksAndMessages(null)
+        controles?.terminar()
         SalaAndroid.dejarDeEscuchar(escuchaSala)
         SalaAndroid.quitarReproductor(this)
         sincro = null
@@ -1143,10 +1217,12 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
             // Antes el reproductor no se liberaba si la pantalla se cerraba de otra forma (PiP, sistema)
             releasePlayer()
         }
+        com.duwongsoftware.NyAnime.Widget.WidgetContinuar.actualizar(this)
     }
 
     private val onBackPressedCallback: OnBackPressedCallback = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
+        if (controles?.bloqueado == true) { controles?.mostrarCandado(); return }
         if (pressedTime + 2000 > System.currentTimeMillis()) {
             if (mPlayer == null){
                 finish()
@@ -1188,7 +1264,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
             }
         }
         else {
-            Toast.makeText(baseContext, "Presione otra vez para salir", Toast.LENGTH_SHORT).show()
+            Toast.makeText(baseContext, tr("Presione otra vez para salir"), Toast.LENGTH_SHORT).show()
         }
         pressedTime = System.currentTimeMillis()
     }
@@ -1247,9 +1323,17 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
             if (claveActual.isNotBlank()) servidoresFallidos += claveActual
             // Ese servidor ya no es el preferido: el próximo episodio prueba en el orden normal
             com.duwongsoftware.NyAnime.Utiles.Extractores.ServidorPreferido.olvidar(fuente.id)
-            estado(60, "Buscando otro servidor...")
+            estado(60, tr("Buscando otro servidor..."))
             val video = ResolverEpisodio.resolver(fuente, url, servidoresFallidos) { nombre ->
-                estado(60, "Probando $nombre...")
+                estado(60, tr("Probando {0}...", nombre))
+            } ?: if (!SeguirEnOtraWeb.activo(this)) null else {
+                // Ninguno de esta web anda: el mismo episodio en otra, en el mismo minuto
+                estado(75, tr("{0} no anda. Buscando en otras webs...", fuente.nombre))
+                SeguirEnOtraWeb.buscar(url, NombreAnime, EpisodioAnime, CapsMax.toIntOrNull() ?: 0, servidoresFallidos, { !isFinishing }) { nombre ->
+                    estado(75, tr("Probando en {0}...", nombre))
+                }?.also { otra ->
+                    runOnUiThread { Toast.makeText(this, tr("{0} no anda: sigue en {1}", fuente.nombre, otra.fuente.nombre), Toast.LENGTH_LONG).show() }
+                }?.video
             }
             if (video == null) {
                 Log.e("URLVIDEO NUEVO METODO", "Ningún servidor de ${fuente.nombre} dio el video de $url")
@@ -1259,7 +1343,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
             hlsForzado = video.esHls
             claveActual = video.clave
             Log.i("URLVIDEO NUEVO METODO", "${video.servidor}: ${video.url}")
-            estado(95, "Abriendo ${video.servidor}...")
+            estado(95, tr("Abriendo {0}...", video.servidor))
             return video.url
         } catch (e: Throwable) {
             Log.e("URLVIDEO NUEVO METODO", "Error obteniendo el link del video", e)
@@ -1291,15 +1375,15 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
         if (isFinishing || isDestroyed) return
         val sesion = com.duwongsoftware.NyAnime.Utiles.Transmision.SesionTransmision
         if (laTeleSigueConOtro) {
-            Toast.makeText(this, "La tele siguió con ${sesion.video?.capitulo ?: "el episodio siguiente"}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr("La tele siguió con {0}", sesion.video?.capitulo ?: tr("el episodio siguiente")), Toast.LENGTH_LONG).show()
             return
         }
         val pos = getPreferences(Context.MODE_PRIVATE).getLong(link, -1L)
         if (pos >= 0) {
             mPlayer?.seekTo(pos)
             mPlayer?.pause()
-            val texto = if (pos == 0L) "El episodio terminó en la tele"
-                else "Seguís donde quedó la tele (%d:%02d)".format(pos / 60000, pos / 1000 % 60)
+            val texto = if (pos == 0L) tr("El episodio terminó en la tele")
+                else tr("Seguís donde quedó la tele (%d:%02d)").format(pos / 60000, pos / 1000 % 60)
             Toast.makeText(this, sesion.ultimoError ?: texto, Toast.LENGTH_LONG).show()
         }
     }
@@ -1308,7 +1392,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
     private fun transmitirATV(titulo: String) {
         vigilarTele()
         if (url.isBlank()) {
-            Toast.makeText(this, "Esperá a que cargue el video", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr("Esperá a que cargue el video"), Toast.LENGTH_SHORT).show()
             return
         }
         val posicion = mPlayer?.currentPosition ?: 0L

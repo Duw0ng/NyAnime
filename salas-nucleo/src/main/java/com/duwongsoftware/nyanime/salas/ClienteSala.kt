@@ -1,5 +1,7 @@
 package com.duwongsoftware.nyanime.salas
 
+import com.duwongsoftware.nyanime.idioma.trFrase
+import com.duwongsoftware.nyanime.idioma.tr
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -104,10 +106,10 @@ class ClienteSala(
             }
         }
 
-        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = cortado(webSocket, reason)
+        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = cortado(webSocket, trFrase(reason))
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) =
-            cortado(webSocket, t.message ?: "sin conexión")
+            cortado(webSocket, t.message ?: tr("sin conexión"))
     }
 
     private fun recibir(m: JSONObject) {
@@ -139,11 +141,11 @@ class ClienteSala(
                 oyente.alChat(it)
             }
             "reaccion" -> oyente.alReaccion(m.optString("id"), m.optString("nombre"), m.optString("emoji"))
-            "aviso" -> oyente.alAviso(m.optString("texto"))
+            "aviso" -> oyente.alAviso(trFrase(m.optString("texto")))
             "fin" -> oyente.alFin(m.optString("urlEpisodio"))
             "pong" -> ajustarReloj(m.optLong("t0"), System.currentTimeMillis(), m.optLong("ahora"))
             "error" -> {
-                val texto = m.optString("texto")
+                val texto = trFrase(m.optString("texto"))
                 if (m.optBoolean("fatal")) {
                     cerrado = true
                     oyente.alDesconectar(texto)
@@ -179,13 +181,13 @@ class ClienteSala(
         if (cerrado) return
         if (!entroAlgunaVez) {
             cerrado = true
-            oyente.alDesconectar("No se pudo conectar con la sala: $motivo")
+            oyente.alDesconectar(tr("No se pudo conectar con la sala: {0}", motivo))
             return
         }
         intentos++
         if (intentos > 6) {
             cerrado = true
-            oyente.alDesconectar("Se perdió la conexión con la sala")
+            oyente.alDesconectar(tr("Se perdió la conexión con la sala"))
             return
         }
         oyente.alReconectar(intentos)

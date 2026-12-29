@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.logros
 
+import com.duwongsoftware.nyanime.idioma.tr
 import org.json.JSONObject
 import java.io.File
 
@@ -70,21 +71,21 @@ class LibroLogros(
             l.map { (meta, nombre, detalle) -> Logro("$grupo-$meta", grupo, nombre, detalle, meta, valor) }
 
         val TODOS: List<Logro> =
-            escalera("episodios", { it.episodios }, Triple(1, "Primer episodio", "Mirá un episodio"), Triple(50, "Agarrando ritmo", "Mirá 50 episodios"),
-                Triple(200, "Otaku en marcha", "Mirá 200 episodios"), Triple(500, "Medio millar", "Mirá 500 episodios"), Triple(1000, "Leyenda", "Mirá 1000 episodios")) +
-            escalera("horas", { it.horas }, Triple(10, "Entrada en calor", "Mirá 10 horas de anime"), Triple(50, "Fin de semana largo", "Mirá 50 horas de anime"),
-                Triple(100, "Cien horas", "Mirá 100 horas de anime"), Triple(300, "Vida paralela", "Mirá 300 horas de anime")) +
-            escalera("aldia", { it.alDia }, Triple(1, "Hasta el final", "Terminá un anime"), Triple(10, "Coleccionista de finales", "Terminá 10 animes"),
-                Triple(50, "Nada queda a medias", "Terminá 50 animes")) +
-            escalera("racha", { it.racha }, Triple(3, "Tres al hilo", "Mirá anime 3 días seguidos"), Triple(7, "Semana completa", "Mirá anime 7 días seguidos"),
-                Triple(30, "Un mes sin faltar", "Mirá anime 30 días seguidos")) +
-            escalera("maraton", { it.mejorDia }, Triple(4, "Maratón", "Mirá 4 horas en un mismo día")) +
-            escalera("generos", { it.generos }, Triple(5, "Curioso", "Mirá animes de 5 géneros distintos"), Triple(15, "De todo un poco", "Mirá animes de 15 géneros distintos")) +
-            escalera("favoritos", { it.favoritos }, Triple(1, "Amor a primera vista", "Agregá un anime a favoritos"), Triple(25, "Corazón grande", "Tené 25 favoritos")) +
-            escalera("listas", { it.listas }, Triple(1, "Todo en orden", "Armá una lista propia")) +
-            escalera("capturas", { it.cuentas["capturas"] ?: 0 }, Triple(1, "¡Foto!", "Guardá una captura"), Triple(25, "Álbum lleno", "Guardá 25 capturas")) +
-            escalera("clips", { it.cuentas["clips"] ?: 0 }, Triple(1, "Director de cine", "Guardá un clip")) +
-            escalera("sala", { it.cuentas["sala"] ?: 0 }, Triple(1, "Mejor acompañado", "Mirá un episodio con alguien en una sala")) +
-            escalera("buho", { it.cuentas["buho"] ?: 0 }, Triple(1, "Búho", "Mirá anime entre las 2 y las 5 de la mañana"))
+            escalera("episodios", { it.episodios }, Triple(1, tr("Primer episodio"), tr("Mirá un episodio")), Triple(50, tr("Agarrando ritmo"), tr("Mirá 50 episodios")),
+                Triple(200, tr("Otaku en marcha"), tr("Mirá 200 episodios")), Triple(500, tr("Medio millar"), tr("Mirá 500 episodios")), Triple(1000, tr("Leyenda"), tr("Mirá 1000 episodios"))) +
+            escalera("horas", { it.horas }, Triple(10, tr("Entrada en calor"), tr("Mirá 10 horas de anime")), Triple(50, tr("Fin de semana largo"), tr("Mirá 50 horas de anime")),
+                Triple(100, tr("Cien horas"), tr("Mirá 100 horas de anime")), Triple(300, tr("Vida paralela"), tr("Mirá 300 horas de anime"))) +
+            escalera("aldia", { it.alDia }, Triple(1, tr("Hasta el final"), tr("Terminá un anime")), Triple(10, tr("Coleccionista de finales"), tr("Terminá 10 animes")),
+                Triple(50, tr("Nada queda a medias"), tr("Terminá 50 animes"))) +
+            escalera("racha", { it.racha }, Triple(3, tr("Tres al hilo"), tr("Mirá anime 3 días seguidos")), Triple(7, tr("Semana completa"), tr("Mirá anime 7 días seguidos")),
+                Triple(30, tr("Un mes sin faltar"), tr("Mirá anime 30 días seguidos"))) +
+            escalera("maraton", { it.mejorDia }, Triple(4, tr("Maratón"), tr("Mirá 4 horas en un mismo día"))) +
+            escalera("generos", { it.generos }, Triple(5, tr("Curioso"), tr("Mirá animes de 5 géneros distintos")), Triple(15, tr("De todo un poco"), tr("Mirá animes de 15 géneros distintos"))) +
+            escalera("favoritos", { it.favoritos }, Triple(1, tr("Amor a primera vista"), tr("Agregá un anime a favoritos")), Triple(25, tr("Corazón grande"), tr("Tené 25 favoritos"))) +
+            escalera("listas", { it.listas }, Triple(1, tr("Todo en orden"), tr("Armá una lista propia"))) +
+            escalera("capturas", { it.cuentas["capturas"] ?: 0 }, Triple(1, tr("¡Foto!"), tr("Guardá una captura")), Triple(25, tr("Álbum lleno"), tr("Guardá 25 capturas"))) +
+            escalera("clips", { it.cuentas["clips"] ?: 0 }, Triple(1, tr("Director de cine"), tr("Guardá un clip"))) +
+            escalera("sala", { it.cuentas["sala"] ?: 0 }, Triple(1, tr("Mejor acompañado"), tr("Mirá un episodio con alguien en una sala"))) +
+            escalera("buho", { it.cuentas["buho"] ?: 0 }, Triple(1, tr("Búho"), tr("Mirá anime entre las 2 y las 5 de la mañana")))
     }
 }

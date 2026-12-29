@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -102,20 +103,20 @@ class AsistenteReproductor(
             sugerido?.esOpening == true && !enSala && !openingSaltado && opening.let { it != null && posicion >= it.inicio } &&
                 Ajustes.booleano("auto_saltar_opening", false) -> {
                 saltarA(sugerido.hasta)
-                avisar("Opening saltado")
+                avisar(tr("Opening saltado"))
                 return
             }
             sugerido != null -> salto = sugerido
             // Sin datos de este episodio, pero ya se marcó el opening en otro: al tocar en cuanto empieza, salta lo que dura
             dura != null && opening == null && tiempos != null && marcaInicio == null && controles && posicion < 600 ->
-                salto = SaltoSugerido("Saltar opening (${dura.toInt()} s)", -1.0, true)
+                salto = SaltoSugerido(tr("Saltar opening ({0} s)", dura.toInt()), -1.0, true)
             else -> salto = null
         }
 
         marcaInicio?.let { if (posicion < it - 1 || posicion - it > 240) marcaInicio = null }
         marcar = when {
-            marcaInicio != null -> "Marcar fin del opening"
-            tiempos != null && opening == null && controles && posicion < 900 -> "Marcar inicio del opening"
+            marcaInicio != null -> tr("Marcar fin del opening")
+            tiempos != null && opening == null && controles && posicion < 900 -> tr("Marcar inicio del opening")
             else -> null
         }
 
@@ -178,18 +179,18 @@ class AsistenteReproductor(
         val inicio = marcaInicio
         if (inicio == null) {
             marcaInicio = posicion
-            avisar("Listo. Tocá de nuevo cuando termine el opening")
+            avisar(tr("Listo. Tocá de nuevo cuando termine el opening"))
             return
         }
         marcaInicio = null
         val t = Tramo(inicio, posicion)
         if (t.duracion < 20 || t.duracion > 200) {
-            avisar("Un opening suele durar entre 20 segundos y 3 minutos. Probá marcarlo de nuevo")
+            avisar(tr("Un opening suele durar entre 20 segundos y 3 minutos. Probá marcarlo de nuevo"))
             return
         }
         opening = t
         guardar(ep, t)
-        avisar("Opening guardado para este anime")
+        avisar(tr("Opening guardado para este anime"))
         val mal = tiempos?.malId ?: return
         val dur = duracion
         alcance.launch(Dispatchers.IO) { TiemposEpisodio.enviar(mal, ep, t, dur) }
@@ -214,12 +215,12 @@ fun BoxScope.BotonesAsistente(a: AsistenteReproductor, controles: Boolean) {
         val cuenta = a.cuenta
         if (cuenta != null) {
             Column(Modifier.clip(RoundedCornerShape(14.dp)).background(oscuro).padding(18.dp)) {
-                Text("Siguiente episodio en $cuenta…", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Siguiente episodio en {0}…", cuenta), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
                 Row {
-                    OutlinedButton(onClick = { a.cancelarCuenta() }) { Text("Cancelar", color = Color.White) }
+                    OutlinedButton(onClick = { a.cancelarCuenta() }) { Text(tr("Cancelar"), color = Color.White) }
                     Spacer(Modifier.width(10.dp))
-                    Button(onClick = { a.pasarAlSiguiente() }) { Text("Ver ahora") }
+                    Button(onClick = { a.pasarAlSiguiente() }) { Text(tr("Ver ahora")) }
                 }
             }
         }

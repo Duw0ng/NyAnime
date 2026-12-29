@@ -1,5 +1,7 @@
 package com.duwongsoftware.NyAnime.Actividades.Ajustes
 
+import com.duwongsoftware.nyanime.idioma.trFrase
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Intent
 import android.graphics.Typeface
 import android.net.Uri
@@ -14,11 +16,14 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.duwongsoftware.NyAnime.R
+import com.duwongsoftware.NyAnime.Utiles.Actualizaciones
+import com.duwongsoftware.NyAnime.Utiles.InstaladorApk
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.EstadoWebs
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.ExtensionInstalada
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.Extensiones
@@ -27,7 +32,9 @@ import com.duwongsoftware.NyAnime.Utiles.Fuentes.ProbadorFuentes
 import com.duwongsoftware.nyanime.api.ApiFuentes
 import com.duwongsoftware.nyanime.api.EstadoWeb
 import com.duwongsoftware.nyanime.api.Fuente
+import com.duwongsoftware.nyanime.extensiones.ListasExtensiones
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,11 +59,11 @@ class ExtensionesActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(24))
         }
-        contenido.addView(texto("Extensiones", 22f, negrita = true))
+        contenido.addView(texto(tr("Extensiones"), 22f, negrita = true))
         contenido.addView(texto(
-            "Las extensiones son apps aparte que suman webs a NyAnime. Instalá el APK de la extensión " +
-            "y volvé a esta pantalla. Por seguridad, una extensión nueva no se usa hasta que la marques como confiable: " +
-            "solo confiá en extensiones de quien conozcas, porque pueden ejecutar código dentro de la app.",
+            tr("Cada extensión suma una web a NyAnime. Las de NyAnime se instalan desde acá con un toque. ") +
+            tr("Si instalás el APK de otra persona, no se usa hasta que confíes en ella: ") +
+            tr("hacelo solo si la conocés, porque puede ejecutar código dentro de la app."),
             14f, alfa = 0.75f).apply { setPadding(0, dp(6), 0, dp(12)) })
         cargando = ProgressBar(this).apply { isIndeterminate = true }
         contenido.addView(cargando)
@@ -66,6 +73,22 @@ class ExtensionesActivity : AppCompatActivity() {
             setBackgroundColor(com.duwongsoftware.NyAnime.Utiles.Tema.fondo(this@ExtensionesActivity))
             addView(contenido)
         })
+        // Terminó (o se canceló) una instalación
+        lifecycleScope.launch { InstaladorApk.cambios.drop(1).collect { recargar(); buscarEnGitHub() } }
+        buscarEnGitHub()
+    }
+
+    /** Lo publicado en GitHub: lo que falta instalar y lo que tiene una versión nueva. null = todavía no se sabe. */
+    private var publicado: Actualizaciones.Resultado? = null
+    private var sinPublicado = false
+
+    private fun buscarEnGitHub() {
+        lifecycleScope.launch {
+            try { publicado = withContext(Dispatchers.IO) { Actualizaciones.buscar(this@ExtensionesActivity, anotar = false) }; sinPublicado = false }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { sinPublicado = true }
+            if (cargando.visibility != View.VISIBLE) mostrar(Extensiones.instaladas)
+        }
     }
 
     override fun onResume() {
@@ -84,68 +107,132 @@ class ExtensionesActivity : AppCompatActivity() {
 
     private fun mostrar(extensiones: List<ExtensionInstalada>) {
         lista.removeAllViews()
-        if (Fuentes.integradas.isNotEmpty()) lista.addView(seccion("Integradas"))
+        if (Fuentes.integradas.isNotEmpty()) lista.addView(seccion(tr("Integradas")))
         Fuentes.integradas.forEach { f ->
-            lista.addView(tarjeta(f.nombre, "${f.dominio} · viene con la app", null).also { t ->
-                t.addView(fila(boton("Probar") { probar(listOf(f)) }))
+            lista.addView(tarjeta(f.nombre, tr("{0} · viene con la app", f.dominio), null).also { t ->
+                t.addView(fila(boton(tr("Probar")) { probar(listOf(f)) }))
             })
         }
 
-        lista.addView(seccion("Instaladas (${extensiones.size})"))
+        lista.addView(seccion(tr("Instaladas ({0})", extensiones.size)))
         if (extensiones.isEmpty()) {
-            lista.addView(texto("Todavía no hay extensiones instaladas.", 14f, alfa = 0.7f).apply {
+            lista.addView(texto(tr("Todavía no hay extensiones instaladas."), 14f, alfa = 0.7f).apply {
                 setPadding(0, dp(4), 0, dp(4))
             })
         }
         extensiones.forEach { ext -> lista.addView(tarjetaExtension(ext)) }
 
+        val faltan = publicado?.disponibles.orEmpty().filter { n -> extensiones.none { it.paquete == n.paquete } }
+        if (publicado == null || faltan.isNotEmpty()) lista.addView(seccion(tr("Para instalar")))
+        if (publicado == null) lista.addView(texto(if (sinPublicado) tr("No se pudo traer la lista. Revisá tu conexión y volvé a entrar.") else tr("Buscando…"), 14f, alfa = 0.7f))
+        faltan.forEach { n ->
+            val datos = listOf(n.versionNueva.let { if (it.startsWith("v")) it else "v$it" }, if (n.lista.isBlank()) tr("de NyAnime") else tr("de {0}", n.lista), ListasExtensiones.idioma(n.idioma))
+            lista.addView(tarjeta(n.nombre, datos.filter { it.isNotBlank() }.joinToString(" · "), null).also { t ->
+                t.addView(fila(boton(tr("Instalar")) { InstaladorApk.instalar(this, n) }))
+            })
+        }
+
+        mostrarListas()
+
         lista.addView(texto(
-            "Para programar una: en el proyecto de Android Studio está el módulo extension-plantilla. " +
-            "API de extensiones: versión ${ApiFuentes.VERSION}.",
+            tr("¿Querés crear una, para una web en cualquier idioma? La guía está en GitHub. ") +
+            tr("API de extensiones: versión {0}.", ApiFuentes.VERSION),
             12f, alfa = 0.6f).apply { setPadding(0, dp(16), 0, 0) })
+    }
+
+    /** Las listas de otras personas: sus extensiones aparecen arriba, en "Para instalar". */
+    private fun mostrarListas() {
+        lista.addView(seccion(tr("Listas de otras personas")))
+        lista.addView(texto("Si alguien publica sus extensiones, agregá su lista y las vas a ver acá. NyAnime no las revisa.", 13f, alfa = 0.7f)
+            .apply { setPadding(0, 0, 0, dp(8)) })
+        val urls = Actualizaciones.listas(this)
+        urls.forEach { u ->
+            lista.addView(tarjeta(ListasExtensiones.nombre(u), u, null).also { t ->
+                t.addView(fila(boton(tr("Quitar")) { Actualizaciones.ponerListas(this, urls - u); mostrar(Extensiones.instaladas); buscarEnGitHub() }))
+            })
+        }
+        lista.addView(fila(boton(tr("Agregar una lista")) { agregarLista() }))
+    }
+
+    private fun agregarLista() {
+        val campo = EditText(this).apply { hint = "usuario/repositorio"; isSingleLine = true }
+        val ventana = AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
+            .setTitle(tr("Agregar una lista"))
+            .setMessage(tr("Escribí el repositorio de GitHub de quien las hizo, o el link a su index.json.\n\n") +
+                tr("Una extensión puede ejecutar código dentro de la app: agregá solo listas de gente en la que confíes."))
+            .setView(campo)
+            .setPositiveButton(tr("Agregar"), null)
+            .setNegativeButton(tr("Cancelar"), null)
+            .show()
+        ventana.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { b ->
+            val url = ListasExtensiones.normalizar(campo.text.toString())
+            when {
+                url == null -> campo.error = tr("Tiene que ser usuario/repositorio o un link https a un .json")
+                url in Actualizaciones.listas(this) -> campo.error = tr("Ya la agregaste")
+                else -> {
+                    b.isEnabled = false
+                    lifecycleScope.launch {
+                        try {
+                            val hay = withContext(Dispatchers.IO) { ListasExtensiones.traer(url, windows = false) }
+                            Actualizaciones.ponerListas(this@ExtensionesActivity, Actualizaciones.listas(this@ExtensionesActivity) + url)
+                            ventana.dismiss()
+                            Toast.makeText(this@ExtensionesActivity, if (hay.isEmpty()) tr("Agregada, pero todavía no tiene extensiones para Android") else tr("Agregada: {0} para instalar", hay.size), Toast.LENGTH_LONG).show()
+                            buscarEnGitHub()
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e
+                        } catch (e: Exception) {
+                            campo.error = tr("No se pudo agregar: {0}", e.message)
+                            b.isEnabled = true
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun tarjetaExtension(ext: ExtensionInstalada): LinearLayout {
         val estado = when {
-            !ext.confiable -> "Sin confirmar: no se usa hasta que confíes en ella"
-            ext.error != null -> "Error: ${ext.error}"
-            else -> "Activa · fuentes: " + ext.fuentes.joinToString {
-                if (Fuentes.esPrincipal(this, it)) "${it.nombre} ★ principal" else it.nombre
+            !ext.confiable -> tr("Sin confirmar: no se usa hasta que confíes en ella")
+            ext.error != null -> tr("Error: {0}", ext.error)
+            else -> tr("Activa · fuentes: ") + ext.fuentes.joinToString {
+                if (Fuentes.esPrincipal(this, it)) tr("{0} ★ principal", it.nombre) else it.nombre
             }
         }
-        val t = tarjeta(ext.nombre, "v${ext.version} · ${ext.paquete}", estado)
+        val t = tarjeta(ext.nombre, (listOf("v${ext.version}", ext.paquete) + ext.fuentes.map { ListasExtensiones.idioma(it.idioma) }.distinct()).filter { it.isNotBlank() }.joinToString(" · "), estado)
         ext.fuentes.firstOrNull()?.let { EstadoWebs.estados.value[it.id] }?.let { d ->
             t.addView(texto(EstadoWebs.corto(d), 13f).apply { if (d.estado != EstadoWeb.ANDA) setTextColor(colorAcento) })
         }
         val botones = mutableListOf<View>()
+        publicado?.extensiones?.firstOrNull { it.paquete == ext.paquete }?.let { n ->
+            botones += boton(tr("Actualizar a {0}", n.versionNueva)) { InstaladorApk.instalar(this, n) }
+        }
         if (ext.confiable) {
             if (ext.cargada) {
                 ext.fuentes.filterNot { Fuentes.esPrincipal(this, it) }.forEach { f ->
-                    botones += boton(if (ext.fuentes.size > 1) "Principal: ${f.nombre}" else "Usar como principal") {
+                    botones += boton(if (ext.fuentes.size > 1) tr("Principal: {0}", f.nombre) else tr("Usar como principal")) {
                         Fuentes.elegirPrincipal(this, f); recargar()
                     }
                 }
-                botones += boton("Probar") { comprobar(ext) }
+                botones += boton(tr("Probar")) { comprobar(ext) }
             }
-            botones += boton("No confiar") { Extensiones.dejarDeConfiar(this, ext); recargar() }
+            botones += boton(tr("No confiar")) { Extensiones.dejarDeConfiar(this, ext); recargar() }
         } else {
-            botones += boton("Confiar") { pedirConfianza(ext) }
+            botones += boton(tr("Confiar")) { pedirConfianza(ext) }
         }
-        botones += boton("Desinstalar") { desinstalar(ext) }
+        botones += boton(tr("Desinstalar")) { desinstalar(ext) }
         botones.chunked(3).forEach { t.addView(fila(*it.toTypedArray())) }
         return t
     }
 
     private fun pedirConfianza(ext: ExtensionInstalada) {
         AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
-            .setTitle("¿Confiar en ${ext.nombre}?")
+            .setTitle(tr("¿Confiar en {0}?", ext.nombre))
             .setMessage(
-                "Esta extensión va a poder ejecutar código dentro de NyAnime.\n\n" +
-                "Paquete: ${ext.paquete}\nFirma: ${ext.firma.take(16)}…\n\n" +
-                "Si más adelante se actualiza con otra firma, se va a volver a bloquear."
+                tr("Esta extensión va a poder ejecutar código dentro de NyAnime.\n\n") +
+                tr("Paquete: {0}\nFirma: {1}…\n\n", ext.paquete, ext.firma.take(16)) +
+                tr("Si más adelante se actualiza con otra firma, se va a volver a bloquear.")
             )
-            .setPositiveButton("Confiar") { _, _ -> Extensiones.confiar(this, ext); recargar() }
-            .setNegativeButton("Cancelar", null)
+            .setPositiveButton(tr("Confiar")) { _, _ -> Extensiones.confiar(this, ext); recargar() }
+            .setNegativeButton(tr("Cancelar"), null)
             .show()
     }
 
@@ -157,7 +244,7 @@ class ExtensionesActivity : AppCompatActivity() {
     /** Dice si la web anda, está caída o cambió. Con "Detalle" se ve el informe completo. */
     private fun comprobar(ext: ExtensionInstalada) {
         val f = ext.fuentes.firstOrNull() ?: return
-        val espera = AlertDialog.Builder(this, R.style.CustomAlertDialogStyle).setMessage("Probando ${f.nombre}…").setCancelable(false).show()
+        val espera = AlertDialog.Builder(this, R.style.CustomAlertDialogStyle).setMessage(tr("Probando {0}…", f.nombre)).setCancelable(false).show()
         lifecycleScope.launch {
             val antes = EstadoWebs.estados.value[f.id]
             EstadoWebs.sospecha(f, ya = true)
@@ -166,37 +253,37 @@ class ExtensionesActivity : AppCompatActivity() {
             if (isFinishing) return@launch
             recargar()
             AlertDialog.Builder(this@ExtensionesActivity, R.style.CustomAlertDialogStyle)
-                .setTitle(f.nombre).setMessage(d?.explicacion(f.nombre) ?: "Tardó demasiado. Probá de nuevo en un rato.")
-                .setPositiveButton("Aceptar", null)
-                .setNeutralButton("Detalle") { _, _ -> probar(ext.fuentes) }
+                .setTitle(f.nombre).setMessage(d?.let { trFrase(it.explicacion(f.nombre)) } ?: tr("Tardó demasiado. Probá de nuevo en un rato."))
+                .setPositiveButton(tr("Aceptar"), null)
+                .setNeutralButton(tr("Detalle")) { _, _ -> probar(ext.fuentes) }
                 .show()
             if (d?.estado == EstadoWeb.CAMBIO) com.duwongsoftware.NyAnime.Utiles.Actualizaciones.revisarExtension(this@ExtensionesActivity, ext.paquete)
         }
     }
 
     private fun probar(fuentes: List<Fuente>) {
-        val campo = EditText(this).apply { hint = "Anime a buscar"; setText("one piece") }
+        val campo = EditText(this).apply { hint = tr("Anime a buscar"); setText("one piece") }
         AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
-            .setTitle("Probar fuente")
+            .setTitle(tr("Probar fuente"))
             .setView(campo)
-            .setPositiveButton("Probar") { _, _ ->
+            .setPositiveButton(tr("Probar")) { _, _ ->
                 val busqueda = campo.text.toString().trim().ifEmpty { "one piece" }
                 val espera = AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
-                    .setMessage("Probando…").setCancelable(false).show()
+                    .setMessage(tr("Probando…")).setCancelable(false).show()
                 lifecycleScope.launch {
                     val informe = withContext(Dispatchers.IO) {
                         fuentes.joinToString("\n────────\n") { f ->
                             try { ProbadorFuentes.probar(f, busqueda) }
-                            catch (e: Throwable) { "${f.nombre}: falló (${e.javaClass.simpleName}: ${e.message})" }
+                            catch (e: Throwable) { tr("{0}: falló ({1}: {2})", f.nombre, e.javaClass.simpleName, e.message) }
                         }
                     }
                     espera.dismiss()
                     AlertDialog.Builder(this@ExtensionesActivity, R.style.CustomAlertDialogStyle)
-                        .setTitle("Resultado").setMessage(informe)
-                        .setPositiveButton("Aceptar", null).show()
+                        .setTitle(tr("Resultado")).setMessage(informe)
+                        .setPositiveButton(tr("Aceptar"), null).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr("Cancelar"), null)
             .show()
     }
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo lo que muestra Android fuera de la app. Los textos de la app están en salas-nucleo, idioma/Ingles.kt -->
+<resources>
+    <string name="widget_continuar">Continue watching</string>
+    <string name="widget_continuar_detalle">Pick up your anime where you left off</string>
+</resources>

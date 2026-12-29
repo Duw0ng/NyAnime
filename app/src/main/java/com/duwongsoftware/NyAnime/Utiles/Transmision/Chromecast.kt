@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles.Transmision
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -270,13 +271,13 @@ class ClienteChromecast(private val ip: String, private val puerto: Int = 8009) 
     /** Abre el reproductor de Google en el Chromecast y se conecta a él. */
     private fun abrirReproductor() {
         val r = pedir(NS_RECEPTOR, "receiver-0", JSONObject().put("type", "LAUNCH").put("appId", APP_REPRODUCTOR), 25)
-        if (r.optString("type") == "LAUNCH_ERROR") throw IllegalStateException("El Chromecast no pudo abrir el reproductor (${r.optString("reason")})")
+        if (r.optString("type") == "LAUNCH_ERROR") throw IllegalStateException(tr("El Chromecast no pudo abrir el reproductor ({0})", r.optString("reason")))
         repeat(20) {
             if (transporte != null) return@repeat
             Thread.sleep(500)
             runCatching { pedir(NS_RECEPTOR, "receiver-0", JSONObject().put("type", "GET_STATUS"), 5) }
         }
-        val t = transporte ?: throw IllegalStateException("El Chromecast no abrió el reproductor")
+        val t = transporte ?: throw IllegalStateException(tr("El Chromecast no abrió el reproductor"))
         appCerrada = false
         enviar(NS_CONEXION, t, JSONObject().put("type", "CONNECT"))
     }
@@ -305,7 +306,7 @@ class ClienteChromecast(private val ip: String, private val puerto: Int = 8009) 
         val r = pedir(NS_MEDIA, transporte!!, pedido, 40)
         when (r.optString("type")) {
             "LOAD_FAILED", "LOAD_CANCELLED", "INVALID_REQUEST", "INVALID_PLAYER_STATE" ->
-                throw IllegalStateException("El Chromecast no pudo abrir el video (${r.optString("type")}${r.optString("reason").let { if (it.isBlank()) "" else ": $it" }})")
+                throw IllegalStateException(tr("El Chromecast no pudo abrir el video ({0}{1})", r.optString("type"), r.optString("reason").let { if (it.isBlank()) "" else ": $it" }))
         }
         if (duracionConocidaMs > 0 && duracionMs <= 0) duracionMs = duracionConocidaMs
     }
@@ -337,12 +338,12 @@ class ClienteChromecast(private val ip: String, private val puerto: Int = 8009) 
         abierto = false
         runCatching { transporte?.let { enviar(NS_CONEXION, it, JSONObject().put("type", "CLOSE")) } }
         runCatching { socket?.close() }
-        pedidos.values.forEach { it.completeExceptionally(IllegalStateException("Conexión cerrada")) }
+        pedidos.values.forEach { it.completeExceptionally(IllegalStateException(tr("Conexión cerrada"))) }
         pedidos.clear()
     }
 
     private fun controlMedia(tipo: String, extra: (JSONObject) -> Unit = {}) {
-        val t = transporte ?: throw IllegalStateException("No hay video en el Chromecast")
+        val t = transporte ?: throw IllegalStateException(tr("No hay video en el Chromecast"))
         if (sesionMedia == 0) actualizar()
         val m = JSONObject().put("type", tipo).put("mediaSessionId", sesionMedia)
         extra(m)
@@ -360,9 +361,9 @@ class ClienteChromecast(private val ip: String, private val puerto: Int = 8009) 
             enviar(ns, destino, mensaje)
             return futuro.get(segundos, TimeUnit.SECONDS)
         } catch (e: java.util.concurrent.TimeoutException) {
-            throw IllegalStateException("El Chromecast no respondió")
+            throw IllegalStateException(tr("El Chromecast no respondió"))
         } catch (e: java.util.concurrent.ExecutionException) {
-            throw IllegalStateException(e.cause?.message ?: "Error del Chromecast")
+            throw IllegalStateException(e.cause?.message ?: tr("Error del Chromecast"))
         } finally {
             pedidos.remove(id)
         }
@@ -370,7 +371,7 @@ class ClienteChromecast(private val ip: String, private val puerto: Int = 8009) 
 
     @Synchronized
     private fun enviar(ns: String, destino: String, mensaje: JSONObject) {
-        val o = salida ?: throw IllegalStateException("No hay conexión con el Chromecast")
+        val o = salida ?: throw IllegalStateException(tr("No hay conexión con el Chromecast"))
         val cuerpo = codificar(ORIGEN, destino, ns, mensaje.toString())
         o.writeInt(cuerpo.size)
         o.write(cuerpo)
@@ -381,7 +382,7 @@ class ClienteChromecast(private val ip: String, private val puerto: Int = 8009) 
         try {
             while (abierto) {
                 val largo = entrada.readInt()
-                if (largo <= 0 || largo > 4 * 1024 * 1024) throw IllegalStateException("Mensaje inválido ($largo)")
+                if (largo <= 0 || largo > 4 * 1024 * 1024) throw IllegalStateException(tr("Mensaje inválido ({0})", largo))
                 val datos = ByteArray(largo)
                 entrada.readFully(datos)
                 ultimoMensaje = System.currentTimeMillis()
@@ -393,7 +394,7 @@ class ClienteChromecast(private val ip: String, private val puerto: Int = 8009) 
             if (abierto) Log.w(TAG, "Se cortó la conexión con el Chromecast: ${e.message}")
         } finally {
             abierto = false
-            pedidos.values.forEach { it.completeExceptionally(IllegalStateException("Se cortó la conexión con el Chromecast")) }
+            pedidos.values.forEach { it.completeExceptionally(IllegalStateException(tr("Se cortó la conexión con el Chromecast"))) }
         }
     }
 

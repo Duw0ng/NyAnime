@@ -25,4 +25,10 @@
         <item name="android:statusBarColor">#0A1410</item>
         <item name="android:navigationBarColor">#0A1410</item>
     </style>
+    <style name="FondoPropio" parent="">
+        <item name="nyFondo">@color/ny_propio_fondo</item>
+        <item name="nySuperficie">@color/ny_propio_superficie</item>
+        <item name="android:statusBarColor">@color/ny_propio_fondo</item>
+        <item name="android:navigationBarColor">@color/ny_propio_fondo</item>
+    </style>
 </resources>

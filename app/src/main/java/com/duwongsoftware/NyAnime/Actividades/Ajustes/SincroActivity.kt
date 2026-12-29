@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Actividades.Ajustes
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
@@ -60,7 +61,7 @@ class SincroActivity : AppCompatActivity() {
                 throw e
             } catch (e: Exception) {
                 Log.w("Sincro", "Falló la vinculación", e)
-                error = if (e is ErrorSincro) e.message else "Algo salió mal. Probá de nuevo"
+                error = if (e is ErrorSincro) e.message else tr("Algo salió mal. Probá de nuevo")
             }
             ocupado = false
             SincroAndroid.actualizar(SincroAndroid.estado.value.error)
@@ -81,17 +82,17 @@ class SincroActivity : AppCompatActivity() {
 
     private fun armar() {
         contenido.removeAllViews()
-        contenido.addView(EstiloSala.texto(this, "Sincronización", 28f, negrita = true))
-        contenido.addView(EstiloSala.texto(this, "Lo que mirás en un equipo sigue en el otro: historial con el minuto, episodios vistos, favoritos y avisos. " +
-            "Viaja cifrado: ni el servidor lo puede leer.", 14f, EstiloSala.SUAVE))
+        contenido.addView(EstiloSala.texto(this, tr("Sincronización"), 28f, negrita = true))
+        contenido.addView(EstiloSala.texto(this, tr("Lo que mirás en un equipo sigue en el otro: historial con el minuto, episodios vistos, favoritos y avisos. ") +
+            tr("Viaja cifrado: ni el servidor lo puede leer."), 14f, EstiloSala.SUAVE))
         contenido.espacio(16)
         error?.let { contenido.addView(EstiloSala.texto(this, it, 14f, EstiloSala.ROJO).apply { setPadding(0, 0, 0, dp(context, 12)) }) }
 
         val e = SincroAndroid.estado.value
         when {
-            ocupado -> tarjeta { addView(EstiloSala.texto(context, "Un momento…", 16f)) }
+            ocupado -> tarjeta { addView(EstiloSala.texto(context, tr("Un momento…"), 16f)) }
             escribiendo -> tarjeta {
-                addView(EstiloSala.texto(context, "Escribí el código del otro equipo", 18f, negrita = true))
+                addView(EstiloSala.texto(context, tr("Escribí el código del otro equipo"), 18f, negrita = true))
                 espacio()
                 val campo = EstiloSala.campo(context, "ABCD-2345").apply {
                     textSize = 24f
@@ -101,48 +102,48 @@ class SincroActivity : AppCompatActivity() {
                 }
                 addView(campo)
                 espacio(12)
-                addView(EstiloSala.boton(context, "Vincular") { val t = campo.text.toString(); hacer { SincroAndroid.motor.tomar(t) } })
+                addView(EstiloSala.boton(context, tr("Vincular")) { val t = campo.text.toString(); hacer { SincroAndroid.motor.tomar(t) } })
                 espacio()
-                addView(EstiloSala.boton(context, "Cancelar", lleno = false) { escribiendo = false; error = null; armar() })
+                addView(EstiloSala.boton(context, tr("Cancelar"), lleno = false) { escribiendo = false; error = null; armar() })
             }
             codigo != null -> tarjeta {
-                addView(EstiloSala.texto(context, "Escribí este código en el otro equipo", 18f, negrita = true))
-                addView(EstiloSala.texto(context, "En la PC: Ajustes → Sincronización con el celular → Ya tengo un código.", 14f, EstiloSala.SUAVE))
+                addView(EstiloSala.texto(context, tr("Escribí este código en el otro equipo"), 18f, negrita = true))
+                addView(EstiloSala.texto(context, tr("En la PC: Ajustes → Sincronización con el celular → Ya tengo un código."), 14f, EstiloSala.SUAVE))
                 espacio(12)
                 addView(EstiloSala.texto(context, codigo.orEmpty(), 34f, EstiloSala.NARANJA, true).apply { gravity = Gravity.CENTER; setTextIsSelectable(true) })
                 espacio(12)
-                addView(EstiloSala.texto(context, "Dura 10 minutos y sirve una sola vez. No se lo pases a nadie: quien lo use ve lo que mirás.", 13f, EstiloSala.SUAVE))
+                addView(EstiloSala.texto(context, tr("Dura 10 minutos y sirve una sola vez. No se lo pases a nadie: quien lo use ve lo que mirás."), 13f, EstiloSala.SUAVE))
                 espacio()
-                addView(EstiloSala.boton(context, "Listo") { codigo = null; armar() })
+                addView(EstiloSala.boton(context, tr("Listo")) { codigo = null; armar() })
             }
             confirmando -> tarjeta {
-                addView(EstiloSala.texto(context, "¿Desvincular?", 18f, negrita = true))
-                addView(EstiloSala.texto(context, "Ningún equipo pierde lo que tiene. Podés sacar solo este celular, o borrar lo guardado en el servidor y desvincular todos los equipos.", 14f, EstiloSala.SUAVE))
+                addView(EstiloSala.texto(context, tr("¿Desvincular?"), 18f, negrita = true))
+                addView(EstiloSala.texto(context, tr("Ningún equipo pierde lo que tiene. Podés sacar solo este celular, o borrar lo guardado en el servidor y desvincular todos los equipos."), 14f, EstiloSala.SUAVE))
                 espacio(12)
-                addView(EstiloSala.boton(context, "Solo este celular") { confirmando = false; hacer { SincroAndroid.motor.desvincular() } })
+                addView(EstiloSala.boton(context, tr("Solo este celular")) { confirmando = false; hacer { SincroAndroid.motor.desvincular() } })
                 espacio()
-                addView(EstiloSala.boton(context, "Todos los equipos", lleno = false) { confirmando = false; hacer { SincroAndroid.motor.borrarTodo() } })
+                addView(EstiloSala.boton(context, tr("Todos los equipos"), lleno = false) { confirmando = false; hacer { SincroAndroid.motor.borrarTodo() } })
                 espacio()
-                addView(EstiloSala.boton(context, "Cancelar", lleno = false) { confirmando = false; armar() })
+                addView(EstiloSala.boton(context, tr("Cancelar"), lleno = false) { confirmando = false; armar() })
             }
             e.vinculado -> tarjeta {
-                addView(EstiloSala.texto(context, if (e.trabajando) "Sincronizando…" else "Activada", 18f, negrita = true))
-                addView(EstiloSala.texto(context, if (e.ultima > 0) "Última vez: " + SimpleDateFormat("d/M HH:mm", Locale.ROOT).format(Date(e.ultima)) else "Todavía no se sincronizó", 14f, EstiloSala.SUAVE))
+                addView(EstiloSala.texto(context, if (e.trabajando) tr("Sincronizando…") else tr("Activada"), 18f, negrita = true))
+                addView(EstiloSala.texto(context, if (e.ultima > 0) tr("Última vez: ") + SimpleDateFormat("d/M HH:mm", Locale.ROOT).format(Date(e.ultima)) else tr("Todavía no se sincronizó"), 14f, EstiloSala.SUAVE))
                 e.error?.let { addView(EstiloSala.texto(context, it, 14f, EstiloSala.ROJO)) }
                 espacio(12)
-                addView(EstiloSala.boton(context, "Sincronizar ahora") { SincroAndroid.sincronizar() })
+                addView(EstiloSala.boton(context, tr("Sincronizar ahora")) { SincroAndroid.sincronizar() })
                 espacio()
-                addView(EstiloSala.boton(context, "Vincular otro equipo", lleno = false) { hacer { codigo = SincroAndroid.motor.ofrecer() } })
+                addView(EstiloSala.boton(context, tr("Vincular otro equipo"), lleno = false) { hacer { codigo = SincroAndroid.motor.ofrecer() } })
                 espacio()
-                addView(EstiloSala.boton(context, "Desvincular", lleno = false) { confirmando = true; armar() })
+                addView(EstiloSala.boton(context, tr("Desvincular"), lleno = false) { confirmando = true; armar() })
             }
             else -> tarjeta {
-                addView(EstiloSala.texto(context, "Vincular con la PC", 18f, negrita = true))
-                addView(EstiloSala.texto(context, "Mostrá un código en un equipo y escribilo en el otro. Lo de los dos se junta, no se borra nada.", 14f, EstiloSala.SUAVE))
+                addView(EstiloSala.texto(context, tr("Vincular con la PC"), 18f, negrita = true))
+                addView(EstiloSala.texto(context, tr("Mostrá un código en un equipo y escribilo en el otro. Lo de los dos se junta, no se borra nada."), 14f, EstiloSala.SUAVE))
                 espacio(12)
-                addView(EstiloSala.boton(context, "Ya tengo un código") { escribiendo = true; armar() })
+                addView(EstiloSala.boton(context, tr("Ya tengo un código")) { escribiendo = true; armar() })
                 espacio()
-                addView(EstiloSala.boton(context, "Mostrar un código", lleno = false) { hacer { codigo = SincroAndroid.motor.ofrecer() } })
+                addView(EstiloSala.boton(context, tr("Mostrar un código"), lleno = false) { hacer { codigo = SincroAndroid.motor.ofrecer() } })
             }
         }
     }

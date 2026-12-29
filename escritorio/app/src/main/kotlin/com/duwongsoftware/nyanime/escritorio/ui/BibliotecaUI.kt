@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -24,14 +25,14 @@ fun PantallaBiblioteca() {
     val historial = remember(cambios) { Biblioteca.historial() }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp)) {
-        Text("Biblioteca", fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Biblioteca"), fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         TabRow(ORDEN.indexOf(pestana), containerColor = Colores.fondo, modifier = Modifier.widthIn(max = 900.dp)) {
-            Tab(pestana == 0, { pestana = 0 }, text = { Text("Favoritos (${favoritos.size})") })
-            Tab(pestana == 3, { pestana = 3 }, text = { Text("Listas") })
-            Tab(pestana == 1, { pestana = 1 }, text = { Text("Historial (${historial.size})") })
-            Tab(pestana == 2, { pestana = 2 }, text = { Text("Estadísticas") })
-            Tab(pestana == 4, { pestana = 4 }, text = { Text("Logros") })
+            Tab(pestana == 0, { pestana = 0 }, text = { Text(tr("Favoritos ({0})", favoritos.size)) })
+            Tab(pestana == 3, { pestana = 3 }, text = { Text(tr("Listas")) })
+            Tab(pestana == 1, { pestana = 1 }, text = { Text(tr("Historial ({0})", historial.size)) })
+            Tab(pestana == 2, { pestana = 2 }, text = { Text(tr("Estadísticas")) })
+            Tab(pestana == 4, { pestana = 4 }, text = { Text(tr("Logros")) })
         }
         Spacer(Modifier.height(20.dp))
         if (pestana == 3) { PanelListas(); return@Column }
@@ -40,14 +41,14 @@ fun PantallaBiblioteca() {
         val vacio = if (pestana == 0) favoritos.isEmpty() else historial.isEmpty()
         if (vacio) {
             Text(
-                if (pestana == 0) "Todavía no agregaste favoritos. Abrí un anime y tocá \"Agregar a favoritos\"."
-                else "Acá aparecen los animes que vas mirando.",
+                if (pestana == 0) tr("Todavía no agregaste favoritos. Abrí un anime y tocá \"Agregar a favoritos\".")
+                else tr("Acá aparecen los animes que vas mirando."),
                 color = Colores.textoSuave
             )
             return@Column
         }
         if (pestana == 1) {
-            Row { TextButton(onClick = { Biblioteca.borrarHistorial() }) { Text("Borrar historial") } }
+            Row { TextButton(onClick = { Biblioteca.borrarHistorial() }) { Text(tr("Borrar historial")) } }
             Spacer(Modifier.height(8.dp))
         }
         LazyVerticalGrid(

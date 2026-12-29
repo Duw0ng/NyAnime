@@ -1,5 +1,7 @@
 package com.duwongsoftware.NyAnime.Fragmentos
 
+import com.duwongsoftware.nyanime.idioma.trFrase
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Clases.Persistencia.Historial.HistorialEntity
 import com.duwongsoftware.NyAnime.Actividades.Animes_Info_Activity
 import com.duwongsoftware.NyAnime.Actividades.VideoExtractor
@@ -40,6 +42,7 @@ import androidx.viewpager2.widget.ViewPager2
 import com.duwongsoftware.NyAnime.Adaptadores.Recyclers.RecyclerView_Tarjetas
 import com.duwongsoftware.NyAnime.Adaptadores.Recyclers.Tarjeta
 import com.duwongsoftware.NyAnime.Utiles.Catalogo
+import com.duwongsoftware.NyAnime.Utiles.ContinuarViendo
 import com.duwongsoftware.NyAnime.Utiles.FiltrosBusqueda
 import com.duwongsoftware.NyAnime.Utiles.IndiceAnimes
 import com.duwongsoftware.NyAnime.Utiles.IndiceGeneros
@@ -59,8 +62,6 @@ class HomeFragment : Fragment() {
 
     companion object{
         var Status =""
-        /** Archivo donde ExoPlayerActivity guarda el minuto visto (Activity.getPreferences usa este nombre). */
-        private const val PREFS_REPRODUCTOR = "Actividades.ExoPlayerActivity"
     }
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -94,7 +95,7 @@ class HomeFragment : Fragment() {
             val fuente = Fuentes.principal()
             if (fuente == null) {
                 withContext(Dispatchers.Main) {
-                    context?.let { Toast.makeText(it, "No hay ninguna extensión activa.", Toast.LENGTH_LONG).show() }
+                    context?.let { Toast.makeText(it, tr("No hay ninguna extensión activa."), Toast.LENGTH_LONG).show() }
                 }
                 return@launch
             }
@@ -104,13 +105,13 @@ class HomeFragment : Fragment() {
                 Log.e("HomeFragment", "No se pudo cargar $nombre de ${fuente.nombre}", e)
                 emptyList()
             }
-            val horario = seccion("el horario") { fuente.horario() }
-            val destacados = seccion("los destacados") { fuente.destacados() }
-            val recientes = seccion("los recientes") { fuente.recientes() }
+            val horario = seccion(tr("el horario")) { fuente.horario() }
+            val destacados = seccion(tr("los destacados")) { fuente.destacados() }
+            val recientes = seccion(tr("los recientes")) { fuente.recientes() }
             if (horario.isEmpty() && destacados.isEmpty() && recientes.isEmpty()) {
                 // Sin internet o con la web caída: antes la app se cerraba, ahora avisa
                 withContext(Dispatchers.Main) {
-                    context?.let { Toast.makeText(it, "No se pudo cargar ${fuente.nombre}. Averiguando qué pasa…", Toast.LENGTH_LONG).show() }
+                    context?.let { Toast.makeText(it, tr("No se pudo cargar {0}. Averiguando qué pasa…", fuente.nombre), Toast.LENGTH_LONG).show() }
                 }
                 explicarFalla(fuente)
             }
@@ -160,9 +161,9 @@ class HomeFragment : Fragment() {
             if (actividad.isFinishing || d.estado == EstadoWeb.ANDA) return@launch
             androidx.appcompat.app.AlertDialog.Builder(actividad, R.style.CustomAlertDialogStyle)
                 .setTitle(fuente.nombre)
-                .setMessage(d.explicacion(fuente.nombre))
-                .setPositiveButton("Aceptar", null)
-                .setNeutralButton("Elegir otra web") { _, _ ->
+                .setMessage(trFrase(d.explicacion(fuente.nombre)))
+                .setPositiveButton(tr("Aceptar"), null)
+                .setNeutralButton(tr("Elegir otra web")) { _, _ ->
                     startActivity(android.content.Intent(actividad, com.duwongsoftware.NyAnime.Actividades.Ajustes.ExtensionesActivity::class.java))
                 }
                 .show()
@@ -182,6 +183,11 @@ class HomeFragment : Fragment() {
         view?.findViewById<View>(R.id.BotonControlPC)?.let { b ->
             b.isVisible = com.duwongsoftware.NyAnime.Actividades.ControlRemotoActivity.vinculado(requireContext())
             b.setOnClickListener { startActivity(android.content.Intent(requireContext(), com.duwongsoftware.NyAnime.Actividades.ControlRemotoActivity::class.java)) }
+        }
+        view?.findViewById<TextView>(R.id.BotonSalasInicio)?.let { b ->
+            val sala = com.duwongsoftware.NyAnime.Utiles.Salas.SalaAndroid.sala
+            b.text = if (sala != null) tr("👥  Sala {0}", sala.codigo) else tr("👥  Salas")
+            b.setOnClickListener { startActivity(android.content.Intent(requireContext(), com.duwongsoftware.NyAnime.Actividades.SalasActivity::class.java)) }
         }
         // Al volver de ver algo, las recomendaciones y "Continuar viendo" se actualizan
         if (!primeraVez && view?.findViewById<View>(R.id.SeccionParaVos) != null) {
@@ -223,114 +229,16 @@ class HomeFragment : Fragment() {
     private fun cargarContinuarViendo() {
         val v = view ?: return
         viewLifecycleOwner.lifecycleScope.launch {
-            val tarjetas = withContext(Dispatchers.IO) {
-                try {
-                    val ctx = requireContext().applicationContext
-                    val historial = RoomInicio.database_historial.HistorialDao().getAllTasks()
-                    val favoritos = RoomInicio.database.FavoritosDao().getAllTasks()
-                    // La primera vez se arma el perfil de gustos con lo que ya había en la app
-                    PerfilUsuario.importarSiHaceFalta(ctx,
-                        favoritos.map { Triple(it.name, it.url, it.img) },
-                        historial.sortedBy { it.id }.map { (it.NombreAnime.ifBlank { it.name }) to it.url })
-                    val perfil = PerfilUsuario.interacciones(ctx).associateBy { it.slug }
-                    // Minuto guardado por el reproductor (getPreferences de ExoPlayerActivity)
-                    val minutos = ctx.getSharedPreferences(PREFS_REPRODUCTOR, android.content.Context.MODE_PRIVATE)
-                    historial.sortedByDescending { it.id }
-                        // Solo episodios de webs con una extensión activa (ej. sin la de jkanime,
-                        // lo visto en jkanime no se puede abrir ni reproducir)
-                        .filter { Fuentes.sePuedeAbrir(it.url) }
-                        .distinctBy { IndiceAnimes.slugDe(it.url) }
-                        .take(15)
-                        .mapNotNull { h ->
-                            val slug = IndiceAnimes.slugDe(h.url)
-                            if (slug.isEmpty()) return@mapNotNull null
-                            val anime = IndiceAnimes.porUrl(h.url)
-                            val nombre = h.NombreAnime.ifBlank { anime?.titulo ?: h.name }
-                            val cap = Regex("\\d+").find(h.CapAnime)?.value?.toIntOrNull()
-                            val max = h.CapMax.toIntOrNull()
-                            val visto = minutos.getLong(h.url, 0L)
-                            val duracion = minutos.getLong(h.url + "_dur", 0L)
-                            val imagen = perfil[slug]?.imagen?.takeIf { it.isNotBlank() } ?: anime?.imagen.orEmpty()
-                            // Link de la ficha: en jkanime se arma con el slug; en otras webs es el que
-                            // se guardó al abrir la ficha (perfil). El del episodio NO sirve como ficha.
-                            val esJk = h.url.contains("jkanime.net")
-                            val ficha = IndiceAnimes.fichaDeSlug(slug)
-                                ?: perfil[slug]?.url?.takeIf { Fuentes.sePuedeAbrir(it) }
-                                ?: ""
-
-                            when {
-                                // Otra web y lo terminó: el link del siguiente no se puede adivinar
-                                // (ej. AnimeFLV pone la fecha en el link) -> se abre la ficha para elegirlo
-                                !esJk && duracion > 0 && visto == 0L && cap != null -> {
-                                    if (max != null && cap >= max) return@mapNotNull null  // serie terminada
-                                    if (ficha.isEmpty()) return@mapNotNull null
-                                    Tarjeta(nombre, imagen, ficha,
-                                        subtitulo = "Siguiente: episodio ${cap + 1}",
-                                        etiqueta = "Ep ${cap + 1}", progreso = 0)
-                                }
-                                // Lo terminó (el reproductor pone 0 al llegar al final) -> ofrecer el siguiente
-                                duracion > 0 && visto == 0L && cap != null -> {
-                                    if (max != null && cap >= max) return@mapNotNull null  // serie terminada
-                                    val siguiente = cap + 1
-                                    fun linkDel(n: Int) = "https://jkanime.net/$slug/$n/"
-                                    Tarjeta(nombre, imagen, ficha,
-                                        subtitulo = "Siguiente: episodio $siguiente",
-                                        etiqueta = "Ep $siguiente", progreso = 0,
-                                        alTocar = { verEpisodio(nombre, linkDel(siguiente), siguiente, h.CapMax, nuevo = true) })
-                                }
-                                // A medio ver -> retomar en el minuto exacto
-                                visto > 0 -> {
-                                    val resta = if (duracion > visto) (duracion - visto) / 60000 else -1
-                                    Tarjeta(nombre, imagen, ficha,
-                                        subtitulo = when {
-                                            resta > 0 -> "Ep ${cap ?: "?"} · quedan $resta min"
-                                            resta == 0L -> "Ep ${cap ?: "?"} · menos de 1 min"
-                                            else -> "Ep ${cap ?: "?"} · ${visto / 60000} min vistos"
-                                        },
-                                        etiqueta = cap?.let { "Ep $it" } ?: "",
-                                        progreso = if (duracion > 0) (visto * 100 / duracion).toInt().coerceIn(1, 100) else -1,
-                                        alTocar = { verEpisodio(nombre, h.url, cap, h.CapMax, nuevo = false) })
-                                }
-                                // Sin datos de minuto (historial viejo) -> abrir ese episodio desde el principio
-                                else -> Tarjeta(nombre, imagen, ficha,
-                                    subtitulo = if (cap != null && max != null && max > 0) "Ep $cap de $max" else h.CapAnime,
-                                    etiqueta = cap?.let { "Ep $it" } ?: "",
-                                    progreso = -1,
-                                    alTocar = { verEpisodio(nombre, h.url, cap, h.CapMax, nuevo = false) })
-                            }
-                        }
-                        // El mismo anime visto en dos webs va una sola vez: lo último que se vio
-                        .distinctBy { t -> if (t.url.isBlank()) t.titulo else com.duwongsoftware.NyAnime.Utiles.Fuentes.WebPreferida.clave(t.url) }
-                        .let { l -> com.duwongsoftware.nyanime.sugerir.Titulos.sinRepetir(l) { it.titulo } }
-                } catch (e: Exception) {
-                    Log.e("Inicio", "No se pudo leer el historial", e)
-                    emptyList()
-                }
+            val ctx = requireContext().applicationContext
+            val tarjetas = withContext(Dispatchers.IO) { ContinuarViendo.lista(ctx) }.map { x ->
+                val seguir: (() -> Unit)? = x.episodio?.let { ep -> { context?.let { ContinuarViendo.abrir(it, x.titulo, ep) } } }
+                Tarjeta(x.titulo, x.imagen, x.ficha, subtitulo = x.subtitulo, etiqueta = x.etiqueta, progreso = x.progreso, alTocar = seguir)
             }
+            com.duwongsoftware.NyAnime.Widget.WidgetContinuar.actualizar(ctx)
             if (!isAdded) return@launch
             v.findViewById<View>(R.id.SeccionContinuar)?.isVisible = tarjetas.isNotEmpty()
             v.findViewById<RecyclerView>(R.id.Recycler_Continuar)?.adapter = RecyclerView_Tarjetas(requireContext(), tarjetas)
         }
-    }
-
-    /** Abre un episodio directo en el reproductor (el reproductor ofrece seguir desde el minuto guardado). */
-    private fun verEpisodio(anime: String, linkEpisodio: String, cap: Int?, capMax: String, nuevo: Boolean) {
-        val capTexto = cap?.let { "Capitulo $it" } ?: ""
-        if (nuevo) {
-            // Se agrega al historial para que la próxima vez "Continuar viendo" siga desde este
-            RoomInicio.appScope.launch {
-                RoomInicio.database_historial.HistorialDao().addTask(HistorialEntity(
-                    name = "$anime $capTexto", url = linkEpisodio, NombreAnime = anime,
-                    CapAnime = capTexto, CapMax = capMax))
-            }
-        }
-        VideoExtractor.Descargar = "No"
-        VideoExtractor.url = linkEpisodio
-        VideoExtractor.CapsMax = capMax
-        VideoExtractor.NombreAnime = anime
-        VideoExtractor.CapActual = capTexto
-        Animes_Info_Activity.TituloSecundario = "$anime $capTexto"
-        startActivity(android.content.Intent(requireContext(), VideoExtractor::class.java))
     }
 
     private fun recalcularRecomendaciones() {
@@ -354,21 +262,21 @@ class HomeFragment : Fragment() {
             }
 
             v.findViewById<TextView>(R.id.TituloParaVos)?.text =
-                if (r.personalizado) "Recomendados para vos" else "Para empezar"
+                if (r.personalizado) tr("Recomendados para vos") else tr("Para empezar")
             v.findViewById<TextView>(R.id.SubtituloParaVos)?.text =
-                if (r.personalizado) "Según lo que ves y tus favoritos · mantené apretado para descartar"
-                else "Mirá algo y las recomendaciones se van a ajustar a vos"
+                if (r.personalizado) tr("Según lo que ves y tus favoritos · mantené apretado para descartar")
+                else tr("Mirá algo y las recomendaciones se van a ajustar a vos")
             fila(R.id.SeccionParaVos, R.id.Recycler_ParaVos, r.paraVos, ocultable = true)
 
-            v.findViewById<TextView>(R.id.TituloPorqueViste)?.text = "Porque viste ${r.porqueViste?.first ?: ""}"
+            v.findViewById<TextView>(R.id.TituloPorqueViste)?.text = tr("Porque viste {0}", r.porqueViste?.first ?: "")
             fila(R.id.SeccionPorqueViste, R.id.Recycler_PorqueViste, r.porqueViste?.second ?: emptyList(), ocultable = true)
 
-            v.findViewById<TextView>(R.id.TituloLoMejor)?.text = "Lo mejor de ${r.loMejorDe?.first ?: ""}"
+            v.findViewById<TextView>(R.id.TituloLoMejor)?.text = tr("Lo mejor de {0}", r.loMejorDe?.first ?: "")
             fila(R.id.SeccionLoMejor, R.id.Recycler_LoMejor, r.loMejorDe?.second ?: emptyList(), ocultable = true)
 
             // El título decía "Populares en JKAnime" fijo: ahora usa la extensión activa
             v.findViewById<TextView>(R.id.TituloPopulares)?.text =
-                "Populares en ${Fuentes.principal()?.nombre ?: "la web"}"
+                tr("Populares en {0}", Fuentes.principal()?.nombre ?: tr("la web"))
             // Si "Para vos" ya son los populares, no se repite la fila
             fila(R.id.SeccionPopulares, R.id.Recycler_Populares, if (r.personalizado) r.populares else emptyList(), ocultable = false)
 
@@ -377,7 +285,7 @@ class HomeFragment : Fragment() {
     }
 
     private fun tipoCorto(tipo: String) = when {
-        tipo.startsWith("Pel", true) -> "Película"
+        tipo.startsWith("Pel", true) -> tr("Película")
         tipo.equals("Serie", true) -> ""
         else -> tipo
     }

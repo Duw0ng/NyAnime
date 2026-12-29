@@ -1,5 +1,7 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.Idioma
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,22 +35,22 @@ private const val FONDO_INICIAL = 0x0E1015
 
 /** El color que resalta (botones, barras, lo elegido). Tienen que ser claros: encima va texto negro. */
 enum class Acento(val nombre: String, val color: Color, val oscuro: Color) {
-    NARANJA("Naranja", Color(0xFFFF9D00), Color(0xFFC37F13)),
-    AMARILLO("Amarillo", Color(0xFFFFD53D), Color(0xFFC2A02A)),
-    VERDE("Verde", Color(0xFF4ADE80), Color(0xFF37A560)),
-    CELESTE("Celeste", Color(0xFF3DD6E0), Color(0xFF2D9FA7)),
-    AZUL("Azul", Color(0xFF6BB5FF), Color(0xFF4C86C2)),
-    VIOLETA("Violeta", Color(0xFFBE9BFF), Color(0xFF8D70C4)),
-    ROSA("Rosa", Color(0xFFFF8AC4), Color(0xFFC26593)),
-    ROJO("Rojo", Color(0xFFFF7B72), Color(0xFFC25A53))
+    NARANJA(tr("Naranja"), Color(0xFFFF9D00), Color(0xFFC37F13)),
+    AMARILLO(tr("Amarillo"), Color(0xFFFFD53D), Color(0xFFC2A02A)),
+    VERDE(tr("Verde"), Color(0xFF4ADE80), Color(0xFF37A560)),
+    CELESTE(tr("Celeste"), Color(0xFF3DD6E0), Color(0xFF2D9FA7)),
+    AZUL(tr("Azul"), Color(0xFF6BB5FF), Color(0xFF4C86C2)),
+    VIOLETA(tr("Violeta"), Color(0xFFBE9BFF), Color(0xFF8D70C4)),
+    ROSA(tr("Rosa"), Color(0xFFFF8AC4), Color(0xFFC26593)),
+    ROJO(tr("Rojo"), Color(0xFFFF7B72), Color(0xFFC25A53))
 }
 
 enum class Fondo(val nombre: String, val fondo: Color, val superficie: Color, val superficie2: Color, val borde: Color) {
-    OSCURO("Oscuro", Color(0xFF0E1015), Color(0xFF171A21), Color(0xFF20242D), Color(0xFF2C313C)),
-    NEGRO("Negro", Color(0xFF000000), Color(0xFF0E0E10), Color(0xFF1A1A1E), Color(0xFF2A2A30)),
-    NOCHE("Azul noche", Color(0xFF0A101E), Color(0xFF121A2D), Color(0xFF1B2640), Color(0xFF2A3757)),
-    UVA("Uva", Color(0xFF130D1C), Color(0xFF1D1529), Color(0xFF291F3A), Color(0xFF3A2D50)),
-    BOSQUE("Bosque", Color(0xFF0A1410), Color(0xFF121F1A), Color(0xFF1B2D26), Color(0xFF294038))
+    OSCURO(tr("Oscuro"), Color(0xFF0E1015), Color(0xFF171A21), Color(0xFF20242D), Color(0xFF2C313C)),
+    NEGRO(tr("Negro"), Color(0xFF000000), Color(0xFF0E0E10), Color(0xFF1A1A1E), Color(0xFF2A2A30)),
+    NOCHE(tr("Azul noche"), Color(0xFF0A101E), Color(0xFF121A2D), Color(0xFF1B2640), Color(0xFF2A3757)),
+    UVA(tr("Uva"), Color(0xFF130D1C), Color(0xFF1D1529), Color(0xFF291F3A), Color(0xFF3A2D50)),
+    BOSQUE(tr("Bosque"), Color(0xFF0A1410), Color(0xFF121F1A), Color(0xFF1B2D26), Color(0xFF294038))
 }
 
 /**
@@ -125,14 +127,36 @@ fun TemaNyAnime(contenido: @Composable () -> Unit) {
     MaterialTheme(colorScheme = colores, content = contenido)
 }
 
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+private fun AjustesIdioma() {
+    val alAbrir = remember { idiomaAlAbrir }
+    var elegido by remember { mutableStateOf(com.duwongsoftware.nyanime.escritorio.nucleo.Ajustes.texto("idioma") ?: Idioma.Opcion.AUTOMATICO.name) }
+    Text("Idioma / Language", fontSize = 15.sp)
+    FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(Idioma.Opcion.AUTOMATICO to tr("Automático"), Idioma.Opcion.ESPANOL to "Español", Idioma.Opcion.INGLES to "English").forEach { (cual, nombre) ->
+            androidx.compose.material3.FilterChip(elegido == cual.name, {
+                elegido = cual.name
+                com.duwongsoftware.nyanime.escritorio.nucleo.Ajustes.poner("idioma", cual.name)
+            }, { Text(nombre) })
+        }
+    }
+    if (elegido != alAbrir) Text("Cerrá NyAnime y volvé a abrirla para ver el cambio · Close and reopen NyAnime to see the change", fontSize = 13.sp, color = Colores.naranja)
+    androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 16.dp))
+}
+
+/** El idioma con el que se abrió la app (cambia recién al reabrirla). */
+private val idiomaAlAbrir by lazy { com.duwongsoftware.nyanime.escritorio.nucleo.Ajustes.texto("idioma") ?: Idioma.Opcion.AUTOMATICO.name }
+
 /** Ajustes → Apariencia. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AjustesTema() {
+    AjustesIdioma()
     var eligiendoColor by remember { mutableStateOf(false) }
     var eligiendoFondo by remember { mutableStateOf(false) }
 
-    Text("Color", fontSize = 15.sp)
+    Text(tr("Color"), fontSize = 15.sp)
     FlowRow(Modifier.padding(top = 10.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Acento.entries.forEach { a ->
             CirculoColor(a.nombre, Brush.linearGradient(listOf(a.color, a.color)), a == Colores.acento) { Colores.elegir(a) }
@@ -140,22 +164,22 @@ fun AjustesTema() {
         val propio = Colores.acentoPropio
         // Sin color propio todavía, el círculo muestra todos; al tocarlo se elige
         val pincel = if (propio != null) Brush.linearGradient(listOf(colorDe(propio), colorDe(propio))) else Brush.sweepGradient((0..6).map { Color.hsv(it * 60f, 0.6f, 1f) })
-        CirculoColor("El tuyo", pincel, Colores.acento == null, editar = true) { eligiendoColor = true }
+        CirculoColor(tr("El tuyo"), pincel, Colores.acento == null, editar = true) { eligiendoColor = true }
     }
-    Text("Fondo", fontSize = 15.sp)
+    Text(tr("Fondo"), fontSize = 15.sp)
     FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Fondo.entries.forEach { f -> TarjetaFondo(f.nombre, f.fondo, f.superficie2, f.borde, f == Colores.tema) { Colores.elegir(f) } }
         val propio = Colores.fondoPropio ?: FONDO_INICIAL
         val s = ReglasTema.superficies(propio)
-        TarjetaFondo("El tuyo", colorDe(propio), colorDe(s.second), colorDe(s.third), Colores.tema == null, editar = true) { eligiendoFondo = true }
+        TarjetaFondo(tr("El tuyo"), colorDe(propio), colorDe(s.second), colorDe(s.third), Colores.tema == null, editar = true) { eligiendoFondo = true }
     }
 
     if (eligiendoColor) SelectorColor(
-        "Tu color", Colores.acentoPropio ?: 0xFF9BD0, ReglasTema::acento,
+        tr("Tu color"), Colores.acentoPropio ?: 0xFF9BD0, ReglasTema::acento,
         { MuestraTema(colorDe(it), Colores.fondo, Colores.superficie2, Colores.borde) }, { eligiendoColor = false }, { Colores.acentoPersonal(it) }
     )
     if (eligiendoFondo) SelectorColor(
-        "Tu fondo", Colores.fondoPropio ?: 0x1A1024, ReglasTema::fondo,
+        tr("Tu fondo"), Colores.fondoPropio ?: 0x1A1024, ReglasTema::fondo,
         { c -> ReglasTema.superficies(c).let { MuestraTema(Colores.naranja, colorDe(c), colorDe(it.second), colorDe(it.third)) } }, { eligiendoFondo = false }, { Colores.fondoPersonal(it) }
     )
 }
@@ -164,8 +188,8 @@ fun AjustesTema() {
 private fun CirculoColor(nombre: String, pincel: Brush, elegido: Boolean, editar: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.width(66.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(38.dp).clip(CircleShape).background(pincel), contentAlignment = Alignment.Center) {
-            if (elegido) Icon(Icons.Filled.Check, "Elegido", tint = Color.Black)
-            else if (editar) Icon(Icons.Filled.Edit, "Elegir un color", Modifier.size(18.dp), tint = Color.Black)
+            if (elegido) Icon(Icons.Filled.Check, tr("Elegido"), tint = Color.Black)
+            else if (editar) Icon(Icons.Filled.Edit, tr("Elegir un color"), Modifier.size(18.dp), tint = Color.Black)
         }
         Spacer(Modifier.height(6.dp))
         Text(nombre, fontSize = 12.sp, color = if (elegido) Colores.texto else Colores.textoSuave, maxLines = 1)
@@ -185,7 +209,7 @@ private fun TarjetaFondo(nombre: String, fondo: Color, tarjeta: Color, borde: Co
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(nombre, fontSize = 13.sp, color = Colores.texto, maxLines = 1)
-            if (editar) { Spacer(Modifier.width(6.dp)); Icon(Icons.Filled.Edit, "Elegir un fondo", Modifier.size(14.dp), tint = Colores.textoSuave) }
+            if (editar) { Spacer(Modifier.width(6.dp)); Icon(Icons.Filled.Edit, tr("Elegir un fondo"), Modifier.size(14.dp), tint = Colores.textoSuave) }
         }
     }
 }

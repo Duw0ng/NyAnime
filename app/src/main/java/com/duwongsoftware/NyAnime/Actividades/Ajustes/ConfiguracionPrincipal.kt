@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Actividades.Ajustes
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.appcompat.app.AlertDialog
 import android.widget.Toast
 import com.duwongsoftware.NyAnime.Utiles.RespaldoDatos
@@ -69,7 +70,7 @@ class ConfiguracionPrincipal : AppCompatActivity() {
 
         SwitchSalas.isChecked = preferences.getBoolean("Salas",false)
         // Salas nuevas: la fila abre la pantalla de salas (el interruptor viejo ya no hace falta)
-        BotonGeneralSalas.isVisible = true
+        BotonGeneralSalas.isVisible = false   // ahora está en la pestaña Ajustes (Utiles/Accesos.kt)
         SwitchSalas.isVisible = false
         BotonSiguienteCap.isChecked = preferences.getBoolean("SiguienteCap",true)
 
@@ -106,6 +107,7 @@ class ConfiguracionPrincipal : AppCompatActivity() {
         // Reproductor: siguiente episodio automático y saltar opening sin tocar el botón
         enlazarInterruptor(preferences, R.id.BotonGeneralAutoSiguiente, R.id.BotonAutoSiguiente, "AutoSiguiente", true)
         enlazarInterruptor(preferences, R.id.BotonGeneralAutoSaltar, R.id.BotonAutoSaltar, "AutoSaltarOpening", false)
+        enlazarInterruptor(preferences, R.id.BotonGeneralOtraWeb, R.id.BotonOtraWeb, com.duwongsoftware.NyAnime.Utiles.Fuentes.SeguirEnOtraWeb.CLAVE, true)
 
         // Tus datos: respaldo en un archivo
         findViewById<View>(R.id.BotonExportarDatos).setOnClickListener {
@@ -142,7 +144,7 @@ class ConfiguracionPrincipal : AppCompatActivity() {
 
         // Actualizaciones desde GitHub
         val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (e: Exception) { null }
-        findViewById<TextView>(R.id.TextoVersionApp).text = "Versión instalada: ${version ?: "?"} · app y extensiones"
+        findViewById<TextView>(R.id.TextoVersionApp).text = tr("Versión instalada: {0} · app y extensiones", version ?: "?")
         findViewById<View>(R.id.BotonBuscarActualizaciones).setOnClickListener {
             com.duwongsoftware.NyAnime.Utiles.Actualizaciones.revisarAhora(this)
         }
@@ -167,7 +169,7 @@ class ConfiguracionPrincipal : AppCompatActivity() {
         themeSpinner = findViewById(R.id.themeSpinner)
 
         // Define las opciones del Spinner (modo claro, modo oscuro, por defecto)
-        val themeOptions = arrayOf("Claro", "Oscuro", "Sistema")
+        val themeOptions = arrayOf(tr("Claro"), tr("Oscuro"), tr("Sistema"))
 
         // Crea un ArrayAdapter para el Spinner con las opciones
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, themeOptions)
@@ -199,9 +201,9 @@ class ConfiguracionPrincipal : AppCompatActivity() {
 
     private fun mostrarCuentas() {
         fun texto(r: com.duwongsoftware.NyAnime.Utiles.Seguimiento.Rastreador) = when {
-            !r.configurado(this) -> "Falta el Client ID. Tocá para cargarlo."
-            r.conectado(this) -> "Conectado" + (r.usuario(this)?.let { " como $it" } ?: "") + ". Tocá para desconectar."
-            else -> "Sin conectar. Tocá para iniciar sesión y anotar solo los episodios que ves."
+            !r.configurado(this) -> tr("Falta el Client ID. Tocá para cargarlo.")
+            r.conectado(this) -> tr("Conectado") + (r.usuario(this)?.let { tr(" como {0}", it) } ?: "") + tr(". Tocá para desconectar.")
+            else -> tr("Sin conectar. Tocá para iniciar sesión y anotar solo los episodios que ves.")
         }
         findViewById<TextView>(R.id.TextoAniList).text = texto(com.duwongsoftware.NyAnime.Utiles.Seguimiento.AniList)
         findViewById<TextView>(R.id.TextoMAL).text = texto(com.duwongsoftware.NyAnime.Utiles.Seguimiento.MyAnimeList)
@@ -211,22 +213,22 @@ class ConfiguracionPrincipal : AppCompatActivity() {
         when {
             !r.configurado(this) -> com.duwongsoftware.NyAnime.Utiles.Seguimiento.DialogoClientId.pedir(this, r) { mostrarCuentas() }
             r.conectado(this) -> AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
-                .setTitle("Desconectar ${r.nombre}")
-                .setMessage("Los episodios que veas ya no se van a anotar en ${r.nombre}. Lo que ya está en tu lista queda igual.")
-                .setPositiveButton("Desconectar") { _, _ -> r.desconectar(this); mostrarCuentas() }
-                .setNeutralButton("Cambiar Client ID") { _, _ ->
+                .setTitle(tr("Desconectar {0}", r.nombre))
+                .setMessage(tr("Los episodios que veas ya no se van a anotar en {0}. Lo que ya está en tu lista queda igual.", r.nombre))
+                .setPositiveButton(tr("Desconectar")) { _, _ -> r.desconectar(this); mostrarCuentas() }
+                .setNeutralButton(tr("Cambiar Client ID")) { _, _ ->
                     com.duwongsoftware.NyAnime.Utiles.Seguimiento.DialogoClientId.pedir(this, r) { mostrarCuentas() }
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr("Cancelar"), null)
                 .show()
             else -> AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
                 .setTitle(r.nombre)
-                .setItems(arrayOf("Iniciar sesión", "Cambiar Client ID")) { _, i ->
+                .setItems(arrayOf(tr("Iniciar sesión"), tr("Cambiar Client ID"))) { _, i ->
                     if (i == 0) {
                         try {
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.urlLogin(this))))
                         } catch (e: Exception) {
-                            Toast.makeText(this, "No hay un navegador para iniciar sesión", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, tr("No hay un navegador para iniciar sesión"), Toast.LENGTH_SHORT).show()
                         }
                     } else {
                         com.duwongsoftware.NyAnime.Utiles.Seguimiento.DialogoClientId.pedir(this, r) { mostrarCuentas() }
@@ -244,56 +246,56 @@ class ConfiguracionPrincipal : AppCompatActivity() {
     }
 
     private val elegirDestino = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) trabajarConRespaldo("Exportando…") {
+        if (uri != null) trabajarConRespaldo(tr("Exportando…")) {
             val r = RespaldoDatos.exportar(this, uri)
-            "Respaldo guardado: ${r.texto()}."
+            tr("Respaldo guardado: {0}.", r.texto())
         }
     }
 
     private val elegirOrigen = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) trabajarConRespaldo("Importando…") {
+        if (uri != null) trabajarConRespaldo(tr("Importando…")) {
             val r = RespaldoDatos.importar(this, uri)
-            "Se agregaron ${r.texto()}.\n\nCerrá y volvé a abrir la app para ver todo actualizado."
+            tr("Se agregaron {0}.\n\nCerrá y volvé a abrir la app para ver todo actualizado.", r.texto())
         }
     }
 
-    private fun trabajarConRespaldo(mensaje: String, titulo: String = "Respaldo de datos", tarea: () -> String) {
+    private fun trabajarConRespaldo(mensaje: String, titulo: String = tr("Respaldo de datos"), tarea: () -> String) {
         Toast.makeText(this, mensaje, Toast.LENGTH_SHORT).show()
         lifecycleScope.launch {
             val resultado = withContext(Dispatchers.IO) {
                 try { tarea() } catch (e: Exception) {
                     Log.e("Respaldo", "Falló el respaldo", e)
-                    "No se pudo completar: ${e.message ?: e.javaClass.simpleName}"
+                    tr("No se pudo completar: {0}", e.message ?: e.javaClass.simpleName)
                 }
             }
             AlertDialog.Builder(this@ConfiguracionPrincipal, R.style.CustomAlertDialogStyle)
                 .setTitle(titulo)
                 .setMessage(resultado)
-                .setPositiveButton("Aceptar", null)
+                .setPositiveButton(tr("Aceptar"), null)
                 .show()
         }
     }
 
     /** Herramienta para quien programa fuentes nuevas: corre ProbadorFuentes con una búsqueda. */
     private fun probarFuentes() {
-        val campo = EditText(this).apply { hint = "Anime a buscar (ej: one piece)"; setText("one piece") }
+        val campo = EditText(this).apply { hint = tr("Anime a buscar (ej: one piece)"); setText("one piece") }
         AlertDialog.Builder(this, R.style.CustomAlertDialogStyle)
-            .setTitle("Probar fuentes")
+            .setTitle(tr("Probar fuentes"))
             .setView(campo)
-            .setPositiveButton("Probar") { _, _ ->
+            .setPositiveButton(tr("Probar")) { _, _ ->
                 val texto = campo.text.toString().trim().ifEmpty { "one piece" }
-                trabajarConRespaldo("Probando ${com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes.todas.size} fuente(s)…", "Prueba de fuentes") {
+                trabajarConRespaldo(tr("Probando {0} fuente(s)…", com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes.todas.size), tr("Prueba de fuentes")) {
                     com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes.todas.joinToString("\n────────\n") {
                         com.duwongsoftware.NyAnime.Utiles.Fuentes.ProbadorFuentes.probar(it, texto)
                     }
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr("Cancelar"), null)
             .show()
     }
 
     fun openURLInBrowser() {
-        val url = "https://nyanime.000webhostapp.com/" // Reemplaza "https://www.ejemplo.com" con la URL que deseas abrir
+        val url = "https://github.com/" + com.duwongsoftware.NyAnime.Utiles.Actualizaciones.REPOSITORIO
 
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         startActivity(intent)
@@ -353,7 +355,7 @@ class ConfiguracionPrincipal : AppCompatActivity() {
                 finish()
             }
             else {
-                Toast.makeText(baseContext, "Presione otra vez para salir", Toast.LENGTH_SHORT).show()
+                Toast.makeText(baseContext, tr("Presione otra vez para salir"), Toast.LENGTH_SHORT).show()
             }
             pressedTime = System.currentTimeMillis()
         }

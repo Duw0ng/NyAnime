@@ -22,14 +22,14 @@ NyAnime works like Tachiyomi / Mihon, but for anime: **the app itself isn't tied
 
 **Anyone can write an extension, for a site in any language.** The [guide](docs/EXTENSIONS.md) has a complete example and a glossary of the API.
 
-> **Current language support:** the app's menus are only in Spanish, and the extensions available today are for Spanish-language sites.
+> **Current language support:** the app is in English and Spanish, but the extensions available today are for Spanish-language sites. You can add other people's extension lists from the app.
 
 ## Install
 
 Everything is on the [Releases](https://github.com/Duw0ng/NyAnime/releases/latest) page.
 
 - **Windows (64-bit):** run `NyAnime-….exe`. The player and five extensions are included. The installer isn't signed, so Windows may warn you: choose **More info → Run anyway**.
-- **Android 7.0 or later:** install `NyAnime-V….apk`, then the `NyAnime-ext-….apk` of each site you want.
+- **Android 7.0 or later:** install `NyAnime-V….apk`, open it, tap **Extensions** and install the sites you want.
 
 ## Screenshots
 
@@ -47,14 +47,16 @@ Everything is on the [Releases](https://github.com/Duw0ng/NyAnime/releases/lates
 
 ## Features
 
-- **Player** with opening and ending skip, automatic next episode and picture-in-picture. If a server fails, it moves on to the next one.
+- **English and Spanish**, chosen from your device's language or in the settings.
+- **Player** with opening and ending skip, automatic next episode and picture-in-picture, plus brightness and volume gestures, speed and screen lock on Android. If a server or a whole site fails, it carries on with another one.
 - **Downloads** for offline viewing, including automatic downloads of new episodes.
 - **Watch parties** across phones and PCs, online or on your Wi-Fi, with chat, reactions and voting. No account needed.
 - **Casting** to Chromecast, LG webOS and DLNA TVs.
 - **Sync** between your devices, encrypted, plus using your phone as a remote for the PC.
 - **AniList and MyAnimeList** tracking.
 - **Library** with favourites, history, custom lists, statistics, achievements and backups.
-- **On Windows:** screenshots and clips, an always-on-top mini player, Discord status and custom colours.
+- **Custom colours** (Android 11 or later, and Windows) and a “continue watching” home screen widget on Android.
+- **On Windows:** screenshots and clips, an always-on-top mini player and Discord status.
 
 ## Build
 

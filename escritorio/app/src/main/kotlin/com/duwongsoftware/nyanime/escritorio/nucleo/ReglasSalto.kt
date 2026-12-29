@@ -1,5 +1,7 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
+
 /** Un pedazo del episodio (opening o ending), en segundos. */
 data class Tramo(val inicio: Double, val fin: Double) {
     val duracion get() = fin - inicio
@@ -22,9 +24,9 @@ object ReglasSalto {
 
     /** @param cuentaPosible true si al llegar al ending va a aparecer "Siguiente episodio en…" (y entonces no hace falta saltarlo). */
     fun sugerencia(seg: Double, duracion: Double, opening: Tramo?, ending: Tramo?, cuentaPosible: Boolean): SaltoSugerido? {
-        if (opening != null && seg >= opening.inicio - 1 && seg < opening.fin - 2) return SaltoSugerido("Saltar opening", opening.fin, true)
+        if (opening != null && seg >= opening.inicio - 1 && seg < opening.fin - 2) return SaltoSugerido(tr("Saltar opening"), opening.fin, true)
         if (ending != null && seg >= ending.inicio - 1 && seg < ending.fin - 2 && (!cuentaPosible || hayEscenaFinal(ending, duracion))) {
-            return SaltoSugerido("Saltar ending", minOf(ending.fin, duracion - 1), false)
+            return SaltoSugerido(tr("Saltar ending"), minOf(ending.fin, duracion - 1), false)
         }
         return null
     }

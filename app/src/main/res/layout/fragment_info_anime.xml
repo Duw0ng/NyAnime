@@ -68,6 +68,21 @@
         </LinearLayout>
 
 
+        <!-- Solo si se está en una sala -->
+        <TextView
+            android:id="@+id/ProponerEnSala"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="14dp"
+            android:background="?attr/nySuperficie"
+            android:padding="14dp"
+            android:text="👥  Proponer en la sala  ›"
+            android:textColor="@color/color_text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/OrdenSaga"
             android:layout_width="match_parent"

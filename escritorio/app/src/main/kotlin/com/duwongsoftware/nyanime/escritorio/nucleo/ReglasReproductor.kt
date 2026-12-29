@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import java.awt.Rectangle
 
 /** Cuentas sueltas del reproductor (velocidad y lugar de la ventana chica), sin pantalla. */
@@ -36,5 +37,5 @@ object ReglasReproductor {
 
     /** Los nombres que da VLC ("Track 1 - [Spanish]", "Disable"), en español. */
     fun nombrePista(id: Int, nombre: String?): String =
-        if (id < 0) "Desactivados" else nombre.orEmpty().replace(Regex("^Track\\b"), "Pista").ifBlank { "Pista $id" }
+        if (id < 0) tr("Desactivados") else nombre.orEmpty().replace(Regex("^Track\\b"), tr("Pista")).ifBlank { tr("Pista {0}", id) }
 }

@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles.Seguimiento
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import android.net.Uri
 import org.json.JSONArray
@@ -24,9 +25,9 @@ object AniList : Rastreador {
         "https://anilist.co/api/v2/oauth/authorize?client_id=${ClavesSeguimiento.anilist(context)}&response_type=token"
 
     override fun completarLogin(context: Context, uri: Uri) {
-        val fragmento = uri.fragment ?: uri.query ?: throw IllegalStateException("AniList no devolvió el acceso")
+        val fragmento = uri.fragment ?: uri.query ?: throw IllegalStateException(tr("AniList no devolvió el acceso"))
         val token = fragmento.split('&').map { it.substringBefore('=') to Uri.decode(it.substringAfter('=')) }
-            .firstOrNull { it.first == "access_token" }?.second ?: throw IllegalStateException("AniList no devolvió el acceso")
+            .firstOrNull { it.first == "access_token" }?.second ?: throw IllegalStateException(tr("AniList no devolvió el acceso"))
         prefs(context).edit().putString("token", token).apply()
         val nombre = runCatching {
             consulta(context, "query { Viewer { name } }").optJSONObject("Viewer")?.optString("name")

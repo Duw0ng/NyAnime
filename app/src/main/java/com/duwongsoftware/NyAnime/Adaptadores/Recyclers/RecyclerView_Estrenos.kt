@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Adaptadores.Recyclers
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
@@ -39,7 +40,7 @@ class RecyclerView_Estrenos(var context: Context, var list: List<NewEstrenosFrag
 
         if (list!![position].dato6!="") Picasso.get().load(list!![position].dato6).into(holder.img)
         holder.itemView.setOnClickListener {
-            Toast.makeText(context,"Esto es solo informativo, no interactivo",Toast.LENGTH_SHORT).show()
+            Toast.makeText(context,tr("Esto es solo informativo, no interactivo"),Toast.LENGTH_SHORT).show()
         }
     }
 }

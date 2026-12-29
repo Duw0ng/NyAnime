@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -133,7 +134,7 @@ fun App() {
                         ExtendedFloatingActionButton(
                             onClick = { control = true },
                             icon = { Icon(Icons.Filled.CastConnected, null) },
-                            text = { Text("Control de la TV") },
+                            text = { Text(tr("Control de la TV")) },
                             containerColor = Colores.naranja, contentColor = androidx.compose.ui.graphics.Color.Black,
                             modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp)
                         )
@@ -197,16 +198,16 @@ private fun BarraLateral(nav: Navegacion) {
         Text("NyAnime", fontSize = 12.sp, color = Colores.naranja)
         Spacer(Modifier.height(20.dp))
         if (nav.puedeVolver) {
-            BotonLateral("Atrás", Icons.AutoMirrored.Filled.ArrowBack, Icons.AutoMirrored.Filled.ArrowBack, false) { nav.atras() }
+            BotonLateral(tr("Atrás"), Icons.AutoMirrored.Filled.ArrowBack, Icons.AutoMirrored.Filled.ArrowBack, false) { nav.atras() }
             HorizontalDivider(Modifier.padding(horizontal = 18.dp, vertical = 8.dp), color = Colores.borde)
         }
-        BotonLateral("Inicio", Icons.Filled.Home, Icons.Outlined.Home, raiz == Pantalla.Inicio) { nav.raiz(Pantalla.Inicio) }
-        BotonLateral("Explorar", Icons.Filled.Explore, Icons.Outlined.Explore, raiz == Pantalla.Explorar) { nav.raiz(Pantalla.Explorar) }
-        BotonLateral("Biblioteca", Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary, raiz == Pantalla.Biblioteca) { nav.raiz(Pantalla.Biblioteca) }
-        BotonLateral("Descargas", Icons.Filled.DownloadForOffline, Icons.Outlined.DownloadForOffline, raiz == Pantalla.Descargas) { nav.raiz(Pantalla.Descargas) }
-        BotonLateral(if (SalaActiva.activa) "En sala" else "Salas", Icons.Filled.Groups, Icons.Outlined.Groups, raiz == Pantalla.Salas) { nav.raiz(Pantalla.Salas) }
+        BotonLateral(tr("Inicio"), Icons.Filled.Home, Icons.Outlined.Home, raiz == Pantalla.Inicio) { nav.raiz(Pantalla.Inicio) }
+        BotonLateral(tr("Explorar"), Icons.Filled.Explore, Icons.Outlined.Explore, raiz == Pantalla.Explorar) { nav.raiz(Pantalla.Explorar) }
+        BotonLateral(tr("Biblioteca"), Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary, raiz == Pantalla.Biblioteca) { nav.raiz(Pantalla.Biblioteca) }
+        BotonLateral(tr("Descargas"), Icons.Filled.DownloadForOffline, Icons.Outlined.DownloadForOffline, raiz == Pantalla.Descargas) { nav.raiz(Pantalla.Descargas) }
+        BotonLateral(if (SalaActiva.activa) tr("En sala") else tr("Salas"), Icons.Filled.Groups, Icons.Outlined.Groups, raiz == Pantalla.Salas) { nav.raiz(Pantalla.Salas) }
         Spacer(Modifier.weight(1f))
-        BotonLateral("Ajustes", Icons.Filled.Settings, Icons.Outlined.Settings, raiz == Pantalla.Ajustes) { nav.raiz(Pantalla.Ajustes) }
+        BotonLateral(tr("Ajustes"), Icons.Filled.Settings, Icons.Outlined.Settings, raiz == Pantalla.Ajustes) { nav.raiz(Pantalla.Ajustes) }
     }
 }
 
@@ -255,6 +256,6 @@ private fun AvisoTele(modifier: Modifier) {
         Spacer(Modifier.width(12.dp))
         Text(texto, Modifier.weight(1f, fill = false), fontSize = 14.sp)
         Spacer(Modifier.width(8.dp))
-        TextButton(onClick = { visible = null }) { Text("Entendido") }
+        TextButton(onClick = { visible = null }) { Text(tr("Entendido")) }
     }
 }

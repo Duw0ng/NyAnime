@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles
 
+import com.duwongsoftware.nyanime.idioma.tr
 import java.net.URLEncoder
 
 /**
@@ -84,36 +85,36 @@ data class FiltrosBusqueda(
 /** Opciones de cada filtro: (valor que entiende jkanime, texto para mostrar). */
 object Catalogo {
     val ORDENES = listOf(
-        "recientes" to "Más recientes", "populares" to "Populares", "az" to "A → Z",
-        "za" to "Z → A", "antiguos" to "Más antiguos"
+        "recientes" to tr("Más recientes"), "populares" to tr("Populares"), "az" to "A → Z",
+        "za" to "Z → A", "antiguos" to tr("Más antiguos")
     )
     val TIPOS = listOf(
-        "" to "Todos", "animes" to "Series", "peliculas" to "Películas",
-        "ovas" to "OVA", "onas" to "ONA", "especiales" to "Especiales"
+        "" to tr("Todos"), "animes" to tr("Series"), "peliculas" to tr("Películas"),
+        "ovas" to "OVA", "onas" to "ONA", "especiales" to tr("Especiales")
     )
-    val ESTADOS = listOf("" to "Todos", "emision" to "En emisión", "finalizados" to "Finalizados")
+    val ESTADOS = listOf("" to tr("Todos"), "emision" to tr("En emisión"), "finalizados" to tr("Finalizados"))
     val DEMOGRAFIAS = listOf(
-        "" to "Todas", "shounen" to "Shounen", "seinen" to "Seinen",
-        "shoujo" to "Shoujo", "josei" to "Josei", "nios" to "Niños"
+        "" to tr("Todas"), "shounen" to "Shounen", "seinen" to "Seinen",
+        "shoujo" to "Shoujo", "josei" to "Josei", "nios" to tr("Niños")
     )
-    val CATEGORIAS = listOf("" to "Todas", "donghua" to "Donghua (chino)", "latino" to "Español Latino")
+    val CATEGORIAS = listOf("" to tr("Todas"), "donghua" to tr("Donghua (chino)"), "latino" to tr("Español Latino"))
     val TEMPORADAS = listOf(
-        "" to "Todas", "invierno" to "Invierno", "primavera" to "Primavera",
-        "verano" to "Verano", "otoño" to "Otoño"
+        "" to tr("Todas"), "invierno" to tr("Invierno"), "primavera" to tr("Primavera"),
+        "verano" to tr("Verano"), "otoño" to tr("Otoño")
     )
     val GENEROS = listOf(
-        "accion" to "Acción", "aventura" to "Aventura", "comedia" to "Comedia", "drama" to "Drama",
-        "fantasia" to "Fantasía", "romance" to "Romance", "sci-fi" to "Sci-Fi", "sobrenatural" to "Sobrenatural",
-        "misterio" to "Misterio", "colegial" to "Colegial", "cosas-de-la-vida" to "Cosas de la vida",
-        "isekai" to "Isekai", "psicologico" to "Psicológico", "thriller" to "Thriller", "terror" to "Terror",
-        "deportes" to "Deportes", "mecha" to "Mecha", "magia" to "Magia", "musica" to "Música",
-        "super-poderes" to "Super poderes", "harem" to "Harem", "ecchi" to "Ecchi", "historico" to "Histórico",
-        "militar" to "Militar", "artes-marciales" to "Artes marciales", "demonios" to "Demonios",
-        "vampiros" to "Vampiros", "samurai" to "Samurái", "space" to "Espacio", "juegos" to "Juegos",
-        "parodia" to "Parodia", "policial" to "Policial", "autos" to "Autos", "dementia" to "Dementia",
+        "accion" to tr("Acción"), "aventura" to tr("Aventura"), "comedia" to tr("Comedia"), "drama" to tr("Drama"),
+        "fantasia" to tr("Fantasía"), "romance" to "Romance", "sci-fi" to "Sci-Fi", "sobrenatural" to tr("Sobrenatural"),
+        "misterio" to tr("Misterio"), "colegial" to tr("Colegial"), "cosas-de-la-vida" to tr("Cosas de la vida"),
+        "isekai" to "Isekai", "psicologico" to tr("Psicológico"), "thriller" to "Thriller", "terror" to tr("Terror"),
+        "deportes" to tr("Deportes"), "mecha" to "Mecha", "magia" to tr("Magia"), "musica" to tr("Música"),
+        "super-poderes" to tr("Super poderes"), "harem" to "Harem", "ecchi" to "Ecchi", "historico" to tr("Histórico"),
+        "militar" to tr("Militar"), "artes-marciales" to tr("Artes marciales"), "demonios" to tr("Demonios"),
+        "vampiros" to tr("Vampiros"), "samurai" to tr("Samurái"), "space" to tr("Espacio"), "juegos" to tr("Juegos"),
+        "parodia" to tr("Parodia"), "policial" to tr("Policial"), "autos" to tr("Autos"), "dementia" to "Dementia",
         "shounen" to "Shounen", "seinen" to "Seinen", "shoujo" to "Shoujo", "josei" to "Josei",
-        "nios" to "Niños", "shoujo-ai" to "Shoujo Ai", "shounen-ai" to "Shounen Ai", "yuri" to "Yuri",
-        "yaoi" to "Yaoi", "latino" to "Español Latino", "hentai" to "Hentai"
+        "nios" to tr("Niños"), "shoujo-ai" to "Shoujo Ai", "shounen-ai" to "Shounen Ai", "yuri" to "Yuri",
+        "yaoi" to "Yaoi", "latino" to tr("Español Latino"), "hentai" to "Hentai"
     )
 
     /** Años que ofrece el directorio (del más nuevo al 1981). */

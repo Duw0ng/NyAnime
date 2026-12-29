@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.inicio
 
+import com.duwongsoftware.nyanime.idioma.tr
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import android.app.Application
 import androidx.room.Room
@@ -29,14 +30,16 @@ class RoomInicio : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Antes que nada: muchos textos quedan fijos la primera vez que se usan
+        com.duwongsoftware.nyanime.idioma.Idioma.iniciar(getSharedPreferences("Configuracion General", MODE_PRIVATE).getString("idioma", null))
         com.duwongsoftware.NyAnime.Utiles.RegistroErrores.iniciar(this)
         PicassoConfig.init(this)
         Diseno.init(this)
         com.duwongsoftware.NyAnime.Utiles.Tema.iniciar(this)
-        RoomInicio.database =  Room.databaseBuilder(this, FavoritosDatabase::class.java, "Favoritos").build()
+        RoomInicio.database =  Room.databaseBuilder(this, FavoritosDatabase::class.java, tr("Favoritos")).build()
         RoomInicio.database_viewed =  Room.databaseBuilder(this, YaVistoDatabase::class.java, "YaVistos").addMigrations(
             MIGRATION_1_2).build()
-        RoomInicio.database_historial =  Room.databaseBuilder(this, HistorialDatabase::class.java, "Historial").addMigrations(
+        RoomInicio.database_historial =  Room.databaseBuilder(this, HistorialDatabase::class.java, tr("Historial")).addMigrations(
             MigrationHistory, MigrationHistoryV2).build()
 
         com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes.iniciar(this)

@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -86,7 +87,7 @@ private class SesionReproductor(
     private val nav: Navegacion
 ) {
     var indice by mutableStateOf(p.indice)
-    var fase by mutableStateOf<Fase>(Fase.Buscando("Buscando el video…"))
+    var fase by mutableStateOf<Fase>(Fase.Buscando(tr("Buscando el video…")))
     var video by mutableStateOf<VideoExtraido?>(null)
     val saltear = mutableSetOf<String>()
     var intento by mutableStateOf(0)
@@ -108,12 +109,12 @@ private class SesionReproductor(
     fun paraTV(): VideoParaTV? = video?.let { v ->
         VideoParaTV(
             url = v.url, encabezados = v.encabezados, esHls = v.esHls,
-            titulo = "${p.tituloAnime} - Episodio ${episodio.numero}",
+            titulo = tr("{0} - Episodio {1}", p.tituloAnime, episodio.numero),
             imagen = p.imagen.ifBlank { null },
             posicionMs = vlc.tiempo,
             linkEpisodio = episodio.urlEpisodio,
             nombreAnime = p.tituloAnime,
-            capitulo = "Episodio ${episodio.numero}",
+            capitulo = tr("Episodio {0}", episodio.numero),
             fuenteId = fuente.id, urlAnime = p.urlAnime, imagenAnime = p.imagen,
             episodios = p.episodios, indice = indice
         )
@@ -155,7 +156,7 @@ private class SesionReproductor(
         val v = video ?: return
         terminado = false
         pistasElegidas = false
-        fase = Fase.Buscando("Abriendo ${v.servidor}…")
+        fase = Fase.Buscando(tr("Abriendo {0}…", v.servidor))
         abrir(v, ms)
         asistente.empezar(episodio.numero)
     }
@@ -177,7 +178,7 @@ private class SesionReproductor(
         Log.w("Reproductor", "Falló con la placa de video: se prueba con el procesador")
         sinGpu = true
         pistasElegidas = false
-        fase = Fase.Buscando("Abriendo ${v.servidor} con el procesador…")
+        fase = Fase.Buscando(tr("Abriendo {0} con el procesador…", v.servidor))
         abrir(v, maxOf(abiertoDesde, if (vlc.hayImagen) tiempo else 0L))
     }
 
@@ -265,7 +266,7 @@ private class SesionReproductor(
         if (SalaActiva.puedoControlar) SalaActiva.ponerEpisodio(medioDe(indice))
     }
 
-    private fun sinPermiso() = SalaActiva.avisar("Solo el anfitrión (o quien tenga permiso) puede controlar el video", true)
+    private fun sinPermiso() = SalaActiva.avisar(tr("Solo el anfitrión (o quien tenga permiso) puede controlar el video"), true)
 
     /** Play/pausa del usuario: en una sala pasa por la sala para que lo vean todos. */
     fun alternarPausa() {
@@ -328,7 +329,7 @@ private class SesionReproductor(
     private fun ponerVelocidad() { if (sincro == null) vlc.velocidad(velocidad) }
 
     fun cambiarVelocidad(v: Float) {
-        if (sincro != null) { SalaActiva.avisar("En una sala todos van a la misma velocidad", true); return }
+        if (sincro != null) { SalaActiva.avisar(tr("En una sala todos van a la misma velocidad"), true); return }
         velocidad = v
         vlc.velocidad(v)
     }
@@ -458,7 +459,7 @@ private class SesionReproductor(
 
     fun reproducirVideo(v: VideoExtraido) {
         video = v
-        fase = Fase.Buscando("Abriendo ${v.servidor}…")
+        fase = Fase.Buscando(tr("Abriendo {0}…", v.servidor))
         val h = Biblioteca.historialDe(p.urlAnime)
         // Sigue donde quedó (en la PC o en la tele); si ya estaba casi terminado, empieza de nuevo
         val enLaSala = sincro != null && SalaActiva.medio?.urlEpisodio == episodio.urlEpisodio
@@ -482,7 +483,7 @@ private class SesionReproductor(
     @Volatile var webElegida: String? = null
 
     private fun enOtrasWebs(ep: EpisodioFuente, webs: List<Fuente>): VideoExtraido? =
-        buscarEn(webs, ep) { fase = Fase.Buscando("Buscando en $it…") }
+        buscarEn(webs, ep) { fase = Fase.Buscando(tr("Buscando en {0}…", it)) }
 
     /** El episodio en la primera de [webs] que lo tenga y funcione. Usa la red. */
     fun buscarEn(webs: List<Fuente>, ep: EpisodioFuente, alProbar: (String) -> Unit): VideoExtraido? =
@@ -497,18 +498,18 @@ private class SesionReproductor(
         video = null
         sincro?.episodioCargado = null
         val ep = episodio
-        fase = Fase.Buscando(if (intento == 0) "Buscando el video del episodio ${ep.numero}…" else "Ese servidor falló, probando otro…")
+        fase = Fase.Buscando(if (intento == 0) tr("Buscando el video del episodio {0}…", ep.numero) else tr("Ese servidor falló, probando otro…"))
         val v = withContext(Dispatchers.IO) {
             // Si ya se está viendo en otra web (falló la de siempre o se eligió a mano), se empieza por ella
             webElegida?.takeIf { Descargas.CLAVE in saltear || Descargas.videoDe(ep.urlEpisodio) == null }?.let { id -> enOtrasWebs(ep, OtraWeb.otras(fuente).filter { it.id == id }) }
                 ?: runCatching {
-                    ResolverEpisodio.resolver(fuente, ep.urlEpisodio, saltear) { nombre -> fase = Fase.Buscando("Probando $nombre…") }
+                    ResolverEpisodio.resolver(fuente, ep.urlEpisodio, saltear) { nombre -> fase = Fase.Buscando(tr("Probando {0}…", nombre)) }
                 }.getOrNull()?.also { webElegida = null }
                 ?: if (OtraWeb.activa) enOtrasWebs(ep, OtraWeb.otras(fuente)) else null
         }
-        if (v == null) fase = Fase.Falla((if (OtraWeb.activa && Fuentes.todas.size > 1) "No se encontró ningún servidor que funcione, tampoco en tus otras webs."
-            else "No se encontró ningún servidor que funcione para este episodio.") +
-            (if (Descargas.CLAVE in saltear) " El archivo descargado tampoco se pudo abrir: borralo y volvé a descargarlo." else ""))
+        if (v == null) fase = Fase.Falla((if (OtraWeb.activa && Fuentes.todas.size > 1) tr("No se encontró ningún servidor que funcione, tampoco en tus otras webs.")
+            else tr("No se encontró ningún servidor que funcione para este episodio.")) +
+            (if (Descargas.CLAVE in saltear) tr(" El archivo descargado tampoco se pudo abrir: borralo y volvé a descargarlo.") else ""))
         else reproducirVideo(v)
     }
 
@@ -654,26 +655,26 @@ fun PantallaReproductor(p: Pantalla.Reproducir) {
         Column(Modifier.fillMaxSize().padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             CircularProgressIndicator()
             Spacer(Modifier.height(16.dp))
-            Text("Preparando el reproductor…", color = Colores.texto, fontSize = 16.sp)
+            Text(tr("Preparando el reproductor…"), color = Colores.texto, fontSize = 16.sp)
             Spacer(Modifier.height(6.dp))
-            Text("La primera vez puede tardar unos segundos.", color = Colores.textoSuave, fontSize = 13.sp)
+            Text(tr("La primera vez puede tardar unos segundos."), color = Colores.textoSuave, fontSize = 13.sp)
             Spacer(Modifier.height(16.dp))
-            OutlinedButton(onClick = { nav.atras() }) { Text("Volver") }
+            OutlinedButton(onClick = { nav.atras() }) { Text(tr("Volver")) }
         }
         return
     }
     if (hayMotor != true || fuente == null || p.episodios.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(
-                if (fuente == null) "La extensión de este anime ya no está activa."
-                else "No se pudo cargar el motor de video de NyAnime. Volvé a instalar la app; si sigue igual, instalá VLC (64 bits) desde videolan.org y abrila de nuevo.",
+                if (fuente == null) tr("La extensión de este anime ya no está activa.")
+                else tr("No se pudo cargar el motor de video de NyAnime. Volvé a instalar la app; si sigue igual, instalá VLC (64 bits) desde videolan.org y abrila de nuevo."),
                 color = Colores.texto, fontSize = 16.sp
             )
             Spacer(Modifier.height(16.dp))
             Row {
-                if (fuente != null) OutlinedButton(onClick = { runCatching { Desktop.getDesktop().browse(URI("https://www.videolan.org/vlc/")) } }) { Text("Descargar VLC") }
+                if (fuente != null) OutlinedButton(onClick = { runCatching { Desktop.getDesktop().browse(URI("https://www.videolan.org/vlc/")) } }) { Text(tr("Descargar VLC")) }
                 Spacer(Modifier.width(12.dp))
-                Button(onClick = { nav.atras() }) { Text("Volver") }
+                Button(onClick = { nav.atras() }) { Text(tr("Volver")) }
             }
         }
         return
@@ -731,7 +732,7 @@ fun PantallaReproductor(p: Pantalla.Reproducir) {
         VistaReproductor(s)
     } else {
         Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-            Text("Reproduciendo en pantalla completa (Esc para salir)", color = Colores.textoSuave)
+            Text(tr("Reproduciendo en pantalla completa (Esc para salir)"), color = Colores.textoSuave)
         }
         // Ventana sin bordes que tapa todo el monitor donde está la app (también la barra de tareas)
         val monitor = remember {
@@ -806,11 +807,11 @@ private fun VistaReproductor(s: SesionReproductor) {
                 Text(f.mensaje, color = Color.White, fontSize = 16.sp)
                 Spacer(Modifier.height(14.dp))
                 Row {
-                    Button(onClick = { s.saltear.clear(); s.intento++ }) { Text("Reintentar") }
+                    Button(onClick = { s.saltear.clear(); s.intento++ }) { Text(tr("Reintentar")) }
                     Spacer(Modifier.width(10.dp))
                     MenuServidores(s, s.fuente, episodio.urlEpisodio) { v -> s.reproducirVideo(v) }
                     Spacer(Modifier.width(10.dp))
-                    OutlinedButton(onClick = { s.salir() }) { Text("Volver") }
+                    OutlinedButton(onClick = { s.salir() }) { Text(tr("Volver")) }
                 }
             }
             Fase.Viendo -> {}
@@ -824,12 +825,12 @@ private fun VistaReproductor(s: SesionReproductor) {
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = { s.salir() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = Color.White) }
+                    IconButton(onClick = { s.salir() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Volver"), tint = Color.White) }
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(s.p.tituloAnime, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Episodio ${episodio.numero}" + (s.video?.let { " · ${it.servidor}" } ?: ""), color = Color(0xFFCCCCCC), fontSize = 13.sp)
+                        Text(tr("Episodio {0}", episodio.numero) + (s.video?.let { " · ${it.servidor}" } ?: ""), color = Color(0xFFCCCCCC), fontSize = 13.sp)
                     }
                     MenuServidores(s, s.fuente, episodio.urlEpisodio) { v -> s.reproducirVideo(v) }
                     BotonSala(s)
@@ -862,13 +863,13 @@ private fun VistaReproductor(s: SesionReproductor) {
                         Text(formatoTiempo(s.duracion), color = Color.White, fontSize = 13.sp)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        BotonVideo(Icons.Filled.SkipPrevious, "Anterior", s.indice > 0) { s.anterior() }
+                        BotonVideo(Icons.Filled.SkipPrevious, tr("Anterior"), s.indice > 0) { s.anterior() }
                         BotonVideo(Icons.Filled.Replay10, "-10 s") { s.saltar(-10_000) }
-                        BotonVideo(if (s.reproduciendo) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Pausa", grande = true) { s.alternarPausa() }
+                        BotonVideo(if (s.reproduciendo) Icons.Filled.Pause else Icons.Filled.PlayArrow, tr("Pausa"), grande = true) { s.alternarPausa() }
                         BotonVideo(Icons.Filled.Forward10, "+10 s") { s.saltar(10_000) }
-                        BotonVideo(Icons.Filled.SkipNext, "Siguiente", s.haySiguiente) { s.siguiente() }
+                        BotonVideo(Icons.Filled.SkipNext, tr("Siguiente"), s.haySiguiente) { s.siguiente() }
                         Spacer(Modifier.width(16.dp))
-                        BotonVideo(if (s.volumen == 0) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Silenciar") {
+                        BotonVideo(if (s.volumen == 0) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, tr("Silenciar")) {
                             s.cambiarVolumen(if (s.volumen == 0) 100 else 0)
                         }
                         Slider(
@@ -879,16 +880,16 @@ private fun VistaReproductor(s: SesionReproductor) {
                         )
                         Spacer(Modifier.weight(1f))
                         if (s.haySiguiente && s.duracion > 0 && s.duracion - s.tiempo < 120_000) {
-                            Button(onClick = { s.siguiente() }) { Text("Siguiente episodio") }
+                            Button(onClick = { s.siguiente() }) { Text(tr("Siguiente episodio")) }
                             Spacer(Modifier.width(12.dp))
                         }
                         MenuVelocidad(s)
                         MenuPistas(s)
                         MenuCapturas(s)
-                        BotonVideo(Icons.Filled.PictureInPictureAlt, "Ventana chica siempre visible") { s.achicar() }
+                        BotonVideo(Icons.Filled.PictureInPictureAlt, tr("Ventana chica siempre visible")) { s.achicar() }
                         BotonVideo(
                             if (s.pantallaCompleta) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
-                            "Pantalla completa"
+                            tr("Pantalla completa")
                         ) { s.pantallaCompleta = !s.pantallaCompleta }
                     }
                 }
@@ -909,9 +910,9 @@ private fun VistaReproductor(s: SesionReproductor) {
                             .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("La sala está viendo ${m.descripcion}", color = Color.White, fontSize = 14.sp)
+                        Text(tr("La sala está viendo {0}", m.descripcion), color = Color.White, fontSize = 14.sp)
                         Spacer(Modifier.width(8.dp))
-                        TextButton(onClick = { SalaActiva.irAlMedio++ }) { Text("Ir con la sala") }
+                        TextButton(onClick = { SalaActiva.irAlMedio++ }) { Text(tr("Ir con la sala")) }
                     }
                 }
                 AvisosSala(Modifier)
@@ -953,7 +954,7 @@ private fun BotonSala(s: SesionReproductor) {
         if (SalaActiva.activa && !s.panelSala && nuevos > 0) Badge(containerColor = Colores.naranja) { Text(if (nuevos > 9) "9+" else "$nuevos") }
     }) {
         IconButton(onClick = { if (SalaActiva.activa) s.panelSala = !s.panelSala else crear = true }) {
-            Icon(Icons.Filled.Groups, "Ver con otras personas", tint = if (SalaActiva.activa) Colores.naranja else Color.White)
+            Icon(Icons.Filled.Groups, tr("Ver con otras personas"), tint = if (SalaActiva.activa) Colores.naranja else Color.White)
         }
     }
     if (crear) DialogoCrearSala { crear = false }
@@ -1004,14 +1005,14 @@ private fun MenuCapturas(s: SesionReproductor) {
     var abierto by remember { mutableStateOf(false) }
     MantenerControles(s, abierto)
     Box {
-        BotonVideo(Icons.Filled.PhotoCamera, "Capturas y clips", s.fase is Fase.Viendo && !s.enLaTele) { abierto = true }
+        BotonVideo(Icons.Filled.PhotoCamera, tr("Capturas y clips"), s.fase is Fase.Viendo && !s.enLaTele) { abierto = true }
         DropdownMenu(abierto, onDismissRequest = { abierto = false }) {
-            DropdownMenuItem(text = { Text("Guardar captura (C)") }, leadingIcon = { Icon(Icons.Filled.PhotoCamera, null) },
+            DropdownMenuItem(text = { Text(tr("Guardar captura (C)")) }, leadingIcon = { Icon(Icons.Filled.PhotoCamera, null) },
                 onClick = { abierto = false; s.capturar() })
             HorizontalDivider()
-            Text("Guardar clip con lo último que viste", color = Colores.textoSuave, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+            Text(tr("Guardar clip con lo último que viste"), color = Colores.textoSuave, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
             listOf(10, CLIP_RAPIDO, 30, 60).forEach { n ->
-                DropdownMenuItem(text = { Text(if (n == 60) "1 minuto" else "$n segundos" + (if (n == CLIP_RAPIDO) " (G)" else "")) },
+                DropdownMenuItem(text = { Text(if (n == 60) tr("1 minuto") else tr("{0} segundos", n) + (if (n == CLIP_RAPIDO) " (G)" else "")) },
                     leadingIcon = { Icon(Icons.Filled.ContentCut, null) }, onClick = { abierto = false; s.guardarClip(n) })
             }
         }
@@ -1037,18 +1038,18 @@ private fun MenuServidores(s: SesionReproductor, fuente: Fuente, urlEpisodio: St
         }) {
             Icon(Icons.Filled.Dns, null, tint = Color.White)
             Spacer(Modifier.width(6.dp))
-            Text(probando?.let { "Probando $it…" } ?: noEsta?.let { "No está en $it" } ?: "Servidores", color = Color.White)
+            Text(probando?.let { tr("Probando {0}…", it) } ?: noEsta?.let { tr("No está en {0}", it) } ?: tr("Servidores"), color = Color.White)
         }
         DropdownMenu(abierto, onDismissRequest = { abierto = false }) {
             val lista = servidores
             when {
-                lista == null -> DropdownMenuItem(text = { Text("Cargando…") }, onClick = {})
-                lista.isEmpty() -> DropdownMenuItem(text = { Text("Esta extensión no da servidores alternativos") }, onClick = {})
+                lista == null -> DropdownMenuItem(text = { Text(tr("Cargando…")) }, onClick = {})
+                lista.isEmpty() -> DropdownMenuItem(text = { Text(tr("Esta extensión no da servidores alternativos")) }, onClick = {})
                 else -> lista.forEach { srv ->
                     val nombre = ResolverEpisodio.nombreLindo(srv.nombre)
                     val extraible = Extractores.puedeExtraer(srv.url, srv.nombre)
                     DropdownMenuItem(
-                        text = { Text(if (extraible) nombre else "$nombre (abrir en el navegador)") },
+                        text = { Text(if (extraible) nombre else tr("{0} (abrir en el navegador)", nombre)) },
                         onClick = {
                             abierto = false
                             if (!extraible) {
@@ -1068,7 +1069,7 @@ private fun MenuServidores(s: SesionReproductor, fuente: Fuente, urlEpisodio: St
             val otras = remember { OtraWeb.otras(fuente) }
             if (otras.isNotEmpty()) {
                 HorizontalDivider(color = Colores.borde)
-                TituloMenu("Ver en otra web")
+                TituloMenu(tr("Ver en otra web"))
                 otras.forEach { f ->
                     DropdownMenuItem(
                         text = { Text(f.nombre) },
@@ -1107,7 +1108,7 @@ private fun BotonTransmitir(s: SesionReproductor) {
     MantenerControles(s, abierto)
     IconButton(onClick = { abierto = true }, enabled = s.video != null || SesionTransmision.activa) {
         Icon(
-            if (SesionTransmision.activa) Icons.Filled.CastConnected else Icons.Filled.Cast, "Transmitir a la TV",
+            if (SesionTransmision.activa) Icons.Filled.CastConnected else Icons.Filled.Cast, tr("Transmitir a la TV"),
             tint = if (SesionTransmision.activa) Colores.naranja else Color.White
         )
     }
@@ -1123,7 +1124,7 @@ private fun BotonTransmitir(s: SesionReproductor) {
 
 @Composable
 private fun Elegido(si: Boolean) {
-    if (si) Icon(Icons.Filled.Check, "Elegido", tint = Colores.naranja, modifier = Modifier.size(18.dp)) else Spacer(Modifier.size(18.dp))
+    if (si) Icon(Icons.Filled.Check, tr("Elegido"), tint = Colores.naranja, modifier = Modifier.size(18.dp)) else Spacer(Modifier.size(18.dp))
 }
 
 @Composable
@@ -1137,7 +1138,7 @@ private fun MenuVelocidad(s: SesionReproductor) {
         DropdownMenu(abierto, onDismissRequest = { abierto = false }) {
             ReglasReproductor.VELOCIDADES.forEach { v ->
                 DropdownMenuItem(
-                    text = { Text(if (v == 1f) "Normal" else ReglasReproductor.textoVelocidad(v)) },
+                    text = { Text(if (v == 1f) tr("Normal") else ReglasReproductor.textoVelocidad(v)) },
                     leadingIcon = { Elegido(v == s.velocidad) },
                     onClick = { abierto = false; s.cambiarVelocidad(v) }
                 )
@@ -1153,42 +1154,42 @@ private fun MenuPistas(s: SesionReproductor) {
     MantenerControles(s, abierto)
     val ventanaApp = LocalVentanaAwt.current
     Box {
-        BotonVideo(Icons.Filled.Subtitles, "Audio y subtítulos", s.fase is Fase.Viendo) { abierto = true }
+        BotonVideo(Icons.Filled.Subtitles, tr("Audio y subtítulos"), s.fase is Fase.Viendo) { abierto = true }
         DropdownMenu(abierto, onDismissRequest = { abierto = false }) {
             val audios = remember { s.vlc.pistasAudio }
             val audio = remember { s.vlc.pistaAudio }
             val subtitulos = remember { s.vlc.pistasSubtitulos }
             val subtitulo = remember { s.vlc.pistaSubtitulos }
             if (audios.size > 1) {
-                TituloMenu("Audio")
+                TituloMenu(tr("Audio"))
                 audios.forEach { p ->
                     DropdownMenuItem(text = { Text(p.nombre) }, leadingIcon = { Elegido(p.id == audio) }, onClick = { abierto = false; s.elegirAudio(p) })
                 }
                 HorizontalDivider(color = Colores.borde)
             }
-            TituloMenu("Subtítulos")
-            if (subtitulos.isEmpty()) Text("Este video no trae subtítulos aparte", color = Colores.textoSuave, fontSize = 13.sp,
+            TituloMenu(tr("Subtítulos"))
+            if (subtitulos.isEmpty()) Text(tr("Este video no trae subtítulos aparte"), color = Colores.textoSuave, fontSize = 13.sp,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
             else {
-                DropdownMenuItem(text = { Text("Desactivados") }, leadingIcon = { Elegido(subtitulo < 0) }, onClick = { abierto = false; s.elegirSubtitulos(null) })
+                DropdownMenuItem(text = { Text(tr("Desactivados")) }, leadingIcon = { Elegido(subtitulo < 0) }, onClick = { abierto = false; s.elegirSubtitulos(null) })
                 subtitulos.forEach { p ->
                     DropdownMenuItem(text = { Text(p.nombre) }, leadingIcon = { Elegido(p.id == subtitulo) }, onClick = { abierto = false; s.elegirSubtitulos(p) })
                 }
                 var retraso by remember { mutableStateOf(s.vlc.retrasoSubtitulosMs) }
                 fun mover(ms: Long) { retraso += ms; s.vlc.retrasoSubtitulosMs = retraso }
                 Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Retraso", fontSize = 14.sp, modifier = Modifier.width(70.dp))
-                    IconButton(onClick = { mover(-250) }) { Icon(Icons.Filled.Remove, "Mostrarlos antes") }
+                    Text(tr("Retraso"), fontSize = 14.sp, modifier = Modifier.width(70.dp))
+                    IconButton(onClick = { mover(-250) }) { Icon(Icons.Filled.Remove, tr("Mostrarlos antes")) }
                     Text("%.2f s".format(retraso / 1000.0), fontSize = 14.sp)
-                    IconButton(onClick = { mover(250) }) { Icon(Icons.Filled.Add, "Mostrarlos después") }
+                    IconButton(onClick = { mover(250) }) { Icon(Icons.Filled.Add, tr("Mostrarlos después")) }
                 }
             }
             DropdownMenuItem(
-                text = { Text("Cargar un archivo…") },
+                text = { Text(tr("Cargar un archivo…")) },
                 leadingIcon = { Icon(Icons.Filled.FolderOpen, null, Modifier.size(18.dp)) },
                 onClick = {
                     abierto = false
-                    val dialogo = FileDialog(PantallaCompleta.ventana ?: ventanaApp, "Elegí el archivo de subtítulos", FileDialog.LOAD)
+                    val dialogo = FileDialog(PantallaCompleta.ventana ?: ventanaApp, tr("Elegí el archivo de subtítulos"), FileDialog.LOAD)
                     dialogo.file = "*.srt;*.ass;*.ssa;*.vtt;*.sub"
                     dialogo.isVisible = true
                     val nombre = dialogo.file
@@ -1314,7 +1315,7 @@ private fun VentanaChica(s: SesionReproductor, ventanaApp: java.awt.Window?) {
                     is Fase.Buscando -> CircularProgressIndicator(Modifier.align(Alignment.Center).size(32.dp))
                     is Fase.Falla -> Column(Modifier.align(Alignment.Center).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(f.mensaje, color = Color.White, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                        TextButton(onClick = { s.saltear.clear(); s.intento++ }) { Text("Reintentar") }
+                        TextButton(onClick = { s.saltear.clear(); s.intento++ }) { Text(tr("Reintentar")) }
                     }
                     Fase.Viendo -> {}
                 }
@@ -1326,10 +1327,10 @@ private fun VentanaChica(s: SesionReproductor, ventanaApp: java.awt.Window?) {
                         ) {
                             Text("${s.p.tituloAnime} · Ep ${s.episodio.numero}", color = Color.White, fontSize = 12.sp, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            BotonChica(Icons.Filled.Opacity, "Transparencia") { cambiandoOpacidad = !cambiandoOpacidad }
-                            if (VentanaAtravesable.sePuede) BotonChica(Icons.Filled.TouchApp, "Tocar a través de la ventana") { encima = false; s.atravesar = true }
-                            BotonChica(Icons.Filled.OpenInFull, "Volver a la ventana grande") { s.agrandar() }
-                            BotonChica(Icons.Filled.Close, "Cerrar") { s.salir() }
+                            BotonChica(Icons.Filled.Opacity, tr("Transparencia")) { cambiandoOpacidad = !cambiandoOpacidad }
+                            if (VentanaAtravesable.sePuede) BotonChica(Icons.Filled.TouchApp, tr("Tocar a través de la ventana")) { encima = false; s.atravesar = true }
+                            BotonChica(Icons.Filled.OpenInFull, tr("Volver a la ventana grande")) { s.agrandar() }
+                            BotonChica(Icons.Filled.Close, tr("Cerrar")) { s.salir() }
                         }
                         if (cambiandoOpacidad) Row(
                             Modifier.align(Alignment.TopCenter).padding(top = 38.dp, start = 12.dp, end = 12.dp).widthIn(max = 300.dp)
@@ -1345,11 +1346,11 @@ private fun VentanaChica(s: SesionReproductor, ventanaApp: java.awt.Window?) {
                         }
                         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD000000))))) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                                BotonVideo(Icons.Filled.SkipPrevious, "Anterior", s.indice > 0) { s.anterior() }
+                                BotonVideo(Icons.Filled.SkipPrevious, tr("Anterior"), s.indice > 0) { s.anterior() }
                                 BotonVideo(Icons.Filled.Replay10, "-10 s") { s.saltar(-10_000) }
-                                BotonVideo(if (s.reproduciendo) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Pausa") { s.alternarPausa() }
+                                BotonVideo(if (s.reproduciendo) Icons.Filled.Pause else Icons.Filled.PlayArrow, tr("Pausa")) { s.alternarPausa() }
                                 BotonVideo(Icons.Filled.Forward10, "+10 s") { s.saltar(10_000) }
-                                BotonVideo(Icons.Filled.SkipNext, "Siguiente", s.haySiguiente) { s.siguiente() }
+                                BotonVideo(Icons.Filled.SkipNext, tr("Siguiente"), s.haySiguiente) { s.siguiente() }
                             }
                             // Barra fina: un click salta a ese minuto
                             Box(Modifier.fillMaxWidth().height(14.dp).pointerInput(Unit) {
@@ -1365,7 +1366,7 @@ private fun VentanaChica(s: SesionReproductor, ventanaApp: java.awt.Window?) {
                     var ayuda by remember { mutableStateOf(true) }
                     LaunchedEffect(Unit) { delay(5_000); ayuda = false }
                     if (ayuda) Text(
-                        "Los clicks pasan de largo. Para volver, tocá el candado", color = Color.White, fontSize = 12.sp,
+                        tr("Los clicks pasan de largo. Para volver, tocá el candado"), color = Color.White, fontSize = 12.sp,
                         modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(Color(0xDD20242D)).padding(horizontal = 10.dp, vertical = 6.dp)
                     )
@@ -1373,7 +1374,7 @@ private fun VentanaChica(s: SesionReproductor, ventanaApp: java.awt.Window?) {
                 // Saltar opening/ending y la cuenta para el siguiente
                 if (s.fase is Fase.Viendo && !s.atravesar) Column(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), horizontalAlignment = Alignment.End) {
                     val cuenta = s.asistente.cuenta
-                    if (cuenta != null) FilledTonalButton(onClick = { s.asistente.cancelarCuenta() }) { Text("Siguiente en $cuenta… Cancelar", fontSize = 12.sp) }
+                    if (cuenta != null) FilledTonalButton(onClick = { s.asistente.cancelarCuenta() }) { Text(tr("Siguiente en {0}… Cancelar", cuenta), fontSize = 12.sp) }
                     else s.asistente.salto?.let { x -> Button(onClick = { s.asistente.saltar() }) { Text(x.texto, fontSize = 12.sp) } }
                 }
             }

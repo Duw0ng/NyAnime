@@ -11,8 +11,8 @@
         android:id="@+id/playerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:resize_mode="fill"
-        android:background="?attr/nySuperficie"
+        app:resize_mode="fit"
+        android:background="#000"
         app:controller_layout_id="@layout/custom_ui_exoplayer"
         app:use_controller="true"
         />

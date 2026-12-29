@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,12 +40,12 @@ object Actualizaciones {
     /** Instala las extensiones nuevas. Devuelve un mensaje para mostrar. Usa la red. */
     fun actualizarExtensiones(): String {
         val lista = extensiones
-        if (lista.isEmpty()) return "Las extensiones están al día"
+        if (lista.isEmpty()) return tr("Las extensiones están al día")
         val fallos = ActualizadorExtensiones.instalar(lista)
         extensiones = lista.filter { it in fallos }
         lista.filter { it !in fallos }.forEach { n -> Extensiones.instaladas.firstOrNull { it.paquete == n.paquete }?.fuentes?.forEach { EstadoWebs.olvidar(it.id) } }
-        return if (fallos.isEmpty()) (if (lista.size == 1) "${lista[0].nombre} actualizada" else "${lista.size} extensiones actualizadas")
-            else "No se pudo actualizar ${fallos.keys.joinToString { it.nombre }}: ${fallos.values.first()}"
+        return if (fallos.isEmpty()) (if (lista.size == 1) tr("{0} actualizada", lista[0].nombre) else tr("{0} extensiones actualizadas", lista.size))
+            else tr("No se pudo actualizar {0}: {1}", fallos.keys.joinToString { it.nombre }, fallos.values.first())
     }
 
     val versionActual: String? get() = System.getProperty("nyanime.version")
@@ -58,7 +59,7 @@ object Actualizaciones {
 
     /** Devuelve la versión nueva, o null si está al día. Usa la red: llamarla en segundo plano. */
     fun buscar(): Nueva? {
-        val actual = versionActual ?: throw IllegalStateException("no se sabe qué versión es esta")
+        val actual = versionActual ?: throw IllegalStateException(tr("no se sabe qué versión es esta"))
         val con = (URI(BASE + "index.json").toURL().openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 15_000
@@ -66,8 +67,8 @@ object Actualizaciones {
         }
         val texto = try {
             val codigo = con.responseCode
-            if (codigo == 404) throw IllegalStateException("todavía no hay ninguna versión publicada en GitHub")
-            if (codigo !in 200..299) throw IllegalStateException("GitHub respondió $codigo")
+            if (codigo == 404) throw IllegalStateException(tr("todavía no hay ninguna versión publicada en GitHub"))
+            if (codigo !in 200..299) throw IllegalStateException(tr("GitHub respondió {0}", codigo))
             con.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
         } finally {
             con.disconnect()

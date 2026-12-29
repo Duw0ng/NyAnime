@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Adaptadores.Recyclers
 
+import com.duwongsoftware.nyanime.idioma.trFrase
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import android.app.Activity
 import android.content.Context
@@ -39,7 +40,7 @@ class RecyclerView_Programacion(var context : Context, var list : List<Animes_Pr
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
 
         holder.Titulo.text = list[position].Titulo
-        holder.Episodio.text = list[position].Episodio
+        holder.Episodio.text = trFrase(list[position].Episodio)
         // Algunas webs no lo dicen: sin texto quedaba una pastilla vacía
         holder.Episodio.visibility = if (list[position].Episodio.isBlank()) View.GONE else View.VISIBLE
         holder.Fecha.text = list[position].Estreno

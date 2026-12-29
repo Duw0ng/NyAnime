@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Adaptadores.Recyclers
 
+import com.duwongsoftware.nyanime.idioma.trFrase
 import com.duwongsoftware.NyAnime.Utiles.Diseno
 import android.app.Activity
 import android.content.Context
@@ -45,8 +46,8 @@ class RecyclerView_Agregados(var context : Context, var list : List<Animes_Agreg
 
 
         holder.Titulo.text = list[position].Titulo
-        holder.Estado.text = list[position].Estado
-        holder.Tipo.text = list[position].Tipo
+        holder.Estado.text = trFrase(list[position].Estado)
+        holder.Tipo.text = trFrase(list[position].Tipo)
         if (list[position].Imagen!="") Picasso.get().load(list[position].Imagen).into(holder.img)
         holder.itemView.setOnClickListener {
 

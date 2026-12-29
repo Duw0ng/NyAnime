@@ -2,6 +2,7 @@
 <resources>
 
     <style name="Theme.JKAJKAnimeApp" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="viewInflaterClass">com.duwongsoftware.NyAnime.Utiles.InfladorTraducido</item>
         <!-- Primary brand color. -->
         <item name="colorSecondary">#35a9e2</item>
         <item name="colorSecondaryVariant">#3181A8</item>

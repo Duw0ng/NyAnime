@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -42,7 +43,7 @@ object HorarioAnime {
     private const val TAG = "HorarioAnime"
     private const val SEMANA_MS = 7L * 24 * 60 * 60 * 1000
     private val locale = Locale("es", "AR")
-    private val DIAS = arrayOf("Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado")
+    private val DIAS = arrayOf(tr("Domingo"), tr("Lunes"), tr("Martes"), tr("Miércoles"), tr("Jueves"), tr("Viernes"), tr("Sábado"))
 
     /**
      * Devuelve los estrenos desde hoy hasta [semanas] semanas adelante, ordenados por fecha.
@@ -121,7 +122,7 @@ object HorarioAnime {
 
                 resultado += crearItem(
                     titulo = titulo,
-                    episodio = "Episodio ${item.optInt("episode")}",
+                    episodio = tr("Episodio {0}", item.optInt("episode")),
                     momentoMs = item.getLong("airingAt") * 1000,
                     imagen = media.optJSONObject("coverImage")?.optStringOrNull("large") ?: "",
                     linkInfo = media.optString("siteUrl"),
@@ -192,7 +193,7 @@ object HorarioAnime {
                     while (emision < hasta) {
                         resultado += crearItem(
                             titulo = titulo,
-                            episodio = "Próximo episodio",
+                            episodio = tr("Próximo episodio"),
                             momentoMs = emision,
                             imagen = imagen,
                             linkInfo = anime.optString("url"),

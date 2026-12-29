@@ -2,6 +2,7 @@
 <resources>
     <!-- Android 15: mantiene el diseño actual (sin edge-to-edge forzado) -->
     <style name="Theme.JKAJKAnimeApp" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="viewInflaterClass">com.duwongsoftware.NyAnime.Utiles.InfladorTraducido</item>
         <item name="colorSecondary">#35a9e2</item>
         <item name="colorSecondaryVariant">#3181A8</item>
         <item name="colorOnSecondary">@color/black</item>

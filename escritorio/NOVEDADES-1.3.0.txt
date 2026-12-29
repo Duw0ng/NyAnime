@@ -1,6 +1,11 @@
-NyAnime 1.2.0 para Windows
-La primera versión de NyAnime para PC.
+NyAnime 1.3.0 para Windows
 
+LO NUEVO
+- La app también está en inglés. Se elige sola según tu equipo, o la cambiás en Ajustes.
+- Podés agregar listas de extensiones de otras personas. No se usan hasta que las marques como confiables.
+
+
+TODO LO QUE TIENE
 Buscá, mirá, descargá y seguí tus animes desde la computadora, sin anuncios. No hace falta instalar nada más: el reproductor y las extensiones ya vienen adentro.
 
 
@@ -52,7 +57,7 @@ VER CON OTRAS PERSONAS
 EN LA TELE
 - Mandá el episodio a un Chromecast, un LG o una tele compatible con DLNA. Si la tele no acepta el video, NyAnime lo convierte.
 
-CON EL CELULAR (con NyAnime 1.2.0 para Android)
+CON EL CELULAR (con NyAnime para Android)
 - Sincronización: lo que mirás en un equipo sigue en el otro. Viaja cifrada.
 - El celular como control remoto de la PC.
 - Salas compartidas entre PC y Android.

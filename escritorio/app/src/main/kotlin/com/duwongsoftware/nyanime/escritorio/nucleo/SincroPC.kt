@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import com.duwongsoftware.nyanime.salas.SERVIDOR_EN_LINEA
 import com.duwongsoftware.nyanime.sincro.Almacen
@@ -88,7 +89,7 @@ object SincroPC {
             actualizar()
         } catch (e: Exception) {
             Log.w(TAG, "No se pudo sincronizar: ${e.message}")
-            actualizar(if (e is ErrorSincro) e.message else "Algo falló al sincronizar. El detalle está en el registro")
+            actualizar(if (e is ErrorSincro) e.message else tr("Algo falló al sincronizar. El detalle está en el registro"))
         }
     }
 

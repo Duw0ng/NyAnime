@@ -1,5 +1,6 @@
 package com.duwongsoftware.NyAnime.Utiles
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -88,7 +89,7 @@ object SincroAndroid {
                 actualizar()
             } catch (e: Exception) {
                 Log.w(TAG, "No se pudo sincronizar", e)
-                actualizar(if (e is ErrorSincro) e.message else "Algo falló al sincronizar")
+                actualizar(if (e is ErrorSincro) e.message else tr("Algo falló al sincronizar"))
             }
         }
     }

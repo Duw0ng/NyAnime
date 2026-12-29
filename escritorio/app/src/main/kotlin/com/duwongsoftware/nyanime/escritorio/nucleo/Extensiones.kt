@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import com.duwongsoftware.nyanime.api.ApiFuentes
 import com.duwongsoftware.nyanime.api.FabricaFuentes
@@ -133,7 +134,7 @@ object Extensiones {
 
     private fun leer(archivo: File, incluida: Boolean, usadas: MutableSet<String>, paquetes: MutableSet<String>): ExtensionInstalada? {
         val atributos = JarFile(archivo).use { it.manifest?.mainAttributes }
-            ?: error("El .jar no tiene manifiesto: no es una extensión de NyAnime")
+            ?: error(tr("El .jar no tiene manifiesto: no es una extensión de NyAnime"))
         val paquete = atributos.getValue("NyAnime-Paquete").orEmpty().ifBlank { archivo.nameWithoutExtension }
         if (!paquetes.add(paquete)) return null // ya está la versión del usuario
         val nombre = atributos.getValue("NyAnime-Nombre").orEmpty().ifBlank { archivo.nameWithoutExtension }
@@ -146,8 +147,8 @@ object Extensiones {
 
         if (!confiable) return base
         if (versionApi != ApiFuentes.VERSION)
-            return base.copy(error = "Hecha para la API $versionApi; esta versión de NyAnime usa la API ${ApiFuentes.VERSION}")
-        if (clases.isEmpty()) return base.copy(error = "Falta NyAnime-Clase en el manifiesto")
+            return base.copy(error = tr("Hecha para la API {0}; esta versión de NyAnime usa la API {1}", versionApi, ApiFuentes.VERSION))
+        if (clases.isEmpty()) return base.copy(error = tr("Falta NyAnime-Clase en el manifiesto"))
 
         // El cargador usa la app como padre: Fuente, Jsoup, org.json y Kotlin salen de NyAnime
         val cargador = URLClassLoader(arrayOf(archivo.toURI().toURL()), Extensiones::class.java.classLoader)
@@ -156,12 +157,12 @@ object Extensiones {
             when (val obj = instanciar(Class.forName(nombreClase, true, cargador))) {
                 is Fuente -> listOf(obj)
                 is FabricaFuentes -> obj.crear()
-                else -> throw IllegalStateException("$nombreClase no implementa Fuente ni FabricaFuentes")
+                else -> throw IllegalStateException(tr("{0} no implementa Fuente ni FabricaFuentes", nombreClase))
             }
         }.filter { f ->
             usadas.add(f.id).also { if (!it) Log.w(TAG, "Fuente ${f.id} de $paquete ignorada: ese id ya existe") }
         }
-        if (fuentes.isEmpty()) return base.copy(error = "No trajo fuentes nuevas (¿id repetido?)")
+        if (fuentes.isEmpty()) return base.copy(error = tr("No trajo fuentes nuevas (¿id repetido?)"))
         return base.copy(fuentes = fuentes)
     }
 

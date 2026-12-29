@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.nucleo
 
+import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
 import com.duwongsoftware.nyanime.api.Fuente
 import com.duwongsoftware.nyanime.sincro.Listas
@@ -37,12 +38,12 @@ object Sugerencias {
     fun nuevas(f: Fuente): List<Propuesta> {
         val r = Recomendaciones.calcular(f)
         val todas = (r.paraVos + r.loMejorDe?.second.orEmpty() + r.porqueViste?.second.orEmpty()).distinctBy { clave(it.anime.urlAnime) }
-        return propuestas(todas) { x -> if (x.motivo.isBlank() || x.motivo == "Relacionado") "Recomendado para vos" else "Recomendado: ${x.motivo}" }
+        return propuestas(todas) { x -> if (x.motivo.isBlank() || x.motivo == "Relacionado") tr("Recomendado para vos") else tr("Recomendado: {0}", x.motivo) }
     }
 
     /** Los populares de un género en la web elegida. Usa la red. */
     fun deGenero(f: Fuente, genero: String): List<Propuesta> =
-        propuestas(Recomendaciones.popularesDe(f, genero), listOf(genero)) { "Popular en $genero" }
+        propuestas(Recomendaciones.popularesDe(f, genero), listOf(genero)) { tr("Popular en {0}", genero) }
 
     private fun propuestas(l: List<Recomendado>, mas: List<String> = emptyList(), motivo: (Recomendado) -> String): List<Propuesta> {
         // Lo que ya está en Para ver, Pausados o Abandonados no es nuevo

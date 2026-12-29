@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -65,22 +66,22 @@ fun PantallaInicio() {
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 32.dp, vertical = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Inicio", fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                    Text("Lo último de ${f.nombre}", color = Colores.textoSuave)
+                    Text(tr("Inicio"), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Lo último de {0}", f.nombre), color = Colores.textoSuave)
                 }
                 OutlinedButton(onClick = { nav.ir(Pantalla.Estrenos) }) {
                     Icon(Icons.Filled.CalendarMonth, null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Estrenos")
+                    Text(tr("Estrenos"))
                 }
                 Spacer(Modifier.width(8.dp))
                 Button(onClick = { nav.ir(Pantalla.QueMiro) }) {
                     Icon(Icons.Filled.Casino, null)
                     Spacer(Modifier.width(6.dp))
-                    Text("¿Qué miro?")
+                    Text(tr("¿Qué miro?"))
                 }
                 Spacer(Modifier.width(8.dp))
-                IconButton(onClick = { recarga++ }) { Icon(Icons.Filled.Refresh, "Recargar") }
+                IconButton(onClick = { recarga++ }) { Icon(Icons.Filled.Refresh, tr("Recargar")) }
                 Spacer(Modifier.width(8.dp))
                 SelectorFuente(f) { fuente = it; Fuentes.elegirPrincipal(it) }
             }
@@ -88,29 +89,29 @@ fun PantallaInicio() {
 
             if (EstadoWebs.problema(f.id) != null) AvisoWeb(f, Modifier.padding(bottom = 24.dp)) { recarga++ }
             else if (deAntes != null) MensajeError(
-                "${f.nombre} no responde. Algunas secciones son de ${CopiaInicio.hace(System.currentTimeMillis() - deAntes).let { if (it == "recién") "hace un momento" else it }}.",
+                tr("{0} no responde. Algunas secciones son de {1}.", f.nombre, CopiaInicio.hace(System.currentTimeMillis() - deAntes).let { if (it == tr("recién")) tr("hace un momento") else it }),
                 Modifier.padding(bottom = 24.dp)
             ) { recarga++ }
             FilaEpisodiosNuevos()
             if (seguir.isNotEmpty()) {
-                FilaAnimes("Seguir viendo", Carga.Listo(seguir), clave = { it.urlAnime }) { h ->
+                FilaAnimes(tr("Seguir viendo"), Carga.Listo(seguir), clave = { it.urlAnime }) { h ->
                     TarjetaAnime(h.titulo, h.imagen, etiqueta = "Ep ${h.numero}", progreso = h.progreso) {
                         nav.ir(Pantalla.Ficha(h.urlAnime, h.titulo, h.imagen))
                     }
                 }
             }
             FilasRecomendadas(f, recarga)
-            FilaAnimes("Recién agregados", recientes, clave = { it.urlAnime }, reintentar = { recarga++ }) { a ->
+            FilaAnimes(tr("Recién agregados"), recientes, clave = { it.urlAnime }, reintentar = { recarga++ }) { a ->
                 TarjetaAnime(a.titulo, a.imagen, etiqueta = a.tipo.ifBlank { null }, subtitulo = a.estado) {
                     nav.ir(Pantalla.Ficha(a.urlAnime, a.titulo, a.imagen))
                 }
             }
-            FilaAnimes("Destacados", destacados, clave = { it.urlAnime }, reintentar = { recarga++ }) { a ->
+            FilaAnimes(tr("Destacados"), destacados, clave = { it.urlAnime }, reintentar = { recarga++ }) { a ->
                 TarjetaAnime(a.titulo, a.imagen, etiqueta = a.tipo.ifBlank { null }) {
                     nav.ir(Pantalla.Ficha(a.urlAnime, a.titulo, a.imagen))
                 }
             }
-            FilaAnimes("Populares", populares, clave = { it.urlAnime }, reintentar = { recarga++ }) { a ->
+            FilaAnimes(tr("Populares"), populares, clave = { it.urlAnime }, reintentar = { recarga++ }) { a ->
                 TarjetaAnime(a.titulo, a.imagen, etiqueta = a.tipo.ifBlank { null }) {
                     nav.ir(Pantalla.Ficha(a.urlAnime, a.titulo, a.imagen))
                 }
@@ -126,10 +127,10 @@ fun PantallaInicio() {
 @Composable
 private fun Horario(lista: List<EmisionProgramada>) {
     val nav = LocalNav.current
-    val grupos = remember(lista) { lista.groupBy { it.cuando.ifBlank { "Próximamente" } } }
+    val grupos = remember(lista) { lista.groupBy { it.cuando.ifBlank { tr("Próximamente") } } }
     var elegido by remember(lista) { mutableStateOf(grupos.keys.first()) }
     Column(Modifier.fillMaxWidth().padding(bottom = 28.dp)) {
-        TituloSeccion("Horario de emisión")
+        TituloSeccion(tr("Horario de emisión"))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             grupos.keys.forEach { dia ->
                 FilterChip(selected = dia == elegido, onClick = { elegido = dia }, label = { Text(dia) })

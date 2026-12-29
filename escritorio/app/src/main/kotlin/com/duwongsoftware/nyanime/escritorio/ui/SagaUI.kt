@@ -1,5 +1,6 @@
 package com.duwongsoftware.nyanime.escritorio.ui
 
+import com.duwongsoftware.nyanime.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -76,11 +77,11 @@ fun OrdenSaga(fuente: Fuente, url: String, titulo: String, relacionados: List<Re
         alcance.launch {
             try {
                 val r = withContext(Dispatchers.IO) { Estrenos.buscar(fuente, o.titulo, o.otroTitulo) }
-                if (r != null) nav.ir(Pantalla.Ficha(r.urlAnime, r.titulo, r.imagen)) else aviso = "${o.titulo} no está en ${fuente.nombre}"
+                if (r != null) nav.ir(Pantalla.Ficha(r.urlAnime, r.titulo, r.imagen)) else aviso = tr("{0} no está en {1}", o.titulo, fuente.nombre)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                aviso = "No se pudo buscar en ${fuente.nombre}"
+                aviso = tr("No se pudo buscar en {0}", fuente.nombre)
             } finally {
                 buscando = null
             }
@@ -88,8 +89,8 @@ fun OrdenSaga(fuente: Fuente, url: String, titulo: String, relacionados: List<Re
     }
 
     Column(Modifier.fillMaxWidth().padding(top = 32.dp)) {
-        TituloSeccion("Orden para ver")
-        Text("Por fecha de estreno." + (if (hayExtras) " Lo que dice \"opcional\" se puede saltear sin perderse la historia." else ""), color = Colores.textoSuave, fontSize = 13.sp)
+        TituloSeccion(tr("Orden para ver"))
+        Text(tr("Por fecha de estreno.") + (if (hayExtras) tr(" Lo que dice \"opcional\" se puede saltear sin perderse la historia.") else ""), color = Colores.textoSuave, fontSize = 13.sp)
         aviso?.let { Text(it, color = Colores.naranja, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp)) }
         Spacer(Modifier.height(12.dp))
         val lista = if (todas) obras else obras.filter { it.principal || it.actual }
@@ -103,8 +104,8 @@ fun OrdenSaga(fuente: Fuente, url: String, titulo: String, relacionados: List<Re
                         .clickable(enabled = !o.actual && !o.sinEstrenar) { abrir(o) }.padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(Modifier.size(28.dp).clip(CircleShape).background(if (avance == "Vista") Colores.verde else Colores.superficie2), contentAlignment = Alignment.Center) {
-                        if (avance == "Vista") Icon(Icons.Filled.Check, "Vista", tint = Color.Black, modifier = Modifier.size(18.dp))
+                    Box(Modifier.size(28.dp).clip(CircleShape).background(if (avance == tr("Vista")) Colores.verde else Colores.superficie2), contentAlignment = Alignment.Center) {
+                        if (avance == tr("Vista")) Icon(Icons.Filled.Check, tr("Vista"), tint = Color.Black, modifier = Modifier.size(18.dp))
                         else Text("${i + 1}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.width(10.dp))
@@ -112,11 +113,11 @@ fun OrdenSaga(fuente: Fuente, url: String, titulo: String, relacionados: List<Re
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(o.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                        Text(o.detalle + if (o.principal) "" else " · opcional", color = Colores.textoSuave, fontSize = 12.sp)
+                        Text(o.detalle + if (o.principal) "" else tr(" · opcional"), color = Colores.textoSuave, fontSize = 12.sp)
                         val nota = when {
-                            buscando == o.id -> "Buscando…"
-                            o.actual -> listOfNotNull("Estás acá", avance).joinToString(" · ")
-                            o.id == sigue?.id -> listOfNotNull("Te toca esta", avance).joinToString(" · ")
+                            buscando == o.id -> tr("Buscando…")
+                            o.actual -> listOfNotNull(tr("Estás acá"), avance).joinToString(" · ")
+                            o.id == sigue?.id -> listOfNotNull(tr("Te toca esta"), avance).joinToString(" · ")
                             else -> avance
                         }
                         if (nota != null) Text(nota, color = Colores.naranja, fontSize = 12.sp)
@@ -125,7 +126,7 @@ fun OrdenSaga(fuente: Fuente, url: String, titulo: String, relacionados: List<Re
             }
         }
         if (hayExtras && obras.size > 12) TextButton(onClick = { todas = !todas }) {
-            Text(if (todas) "Mostrar solo la historia principal" else "Mostrar también ${obras.count { !it.principal && !it.actual }} opcionales")
+            Text(if (todas) tr("Mostrar solo la historia principal") else tr("Mostrar también {0} opcionales", obras.count { !it.principal && !it.actual }))
         }
     }
 }
