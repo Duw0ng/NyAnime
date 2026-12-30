@@ -25,7 +25,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Probar las webs
-        run: herramientas/vigia/probar.sh resultado.json
+        run: bash herramientas/vigia/probar.sh resultado.json
       - name: Avisar
         run: python3 herramientas/vigia/avisar.py resultado.json
         env:
