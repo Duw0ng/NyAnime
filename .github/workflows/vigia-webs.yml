@@ -1,0 +1,32 @@
+# Prueba todos los días si las extensiones siguen entendiendo sus webs. Si una cambió, abre un issue y te llega el aviso.
+name: Vigía de webs
+
+on:
+  schedule:
+    - cron: '17 12 * * *' # 9:17 de Argentina
+  workflow_dispatch: # botón "Run workflow"
+  push:
+    branches: [main]
+    paths: ['extension-*/**', 'fuente-api/**', 'herramientas/vigia/**', '.github/workflows/vigia-webs.yml']
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: vigia-webs
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Probar las webs
+        run: herramientas/vigia/probar.sh resultado.json
+      - name: Avisar
+        run: python3 herramientas/vigia/avisar.py resultado.json
+        env:
+          GH_TOKEN: ${{ github.token }}
