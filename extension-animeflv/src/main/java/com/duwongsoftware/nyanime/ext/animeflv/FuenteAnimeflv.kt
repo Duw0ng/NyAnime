@@ -13,8 +13,8 @@ import java.net.URLEncoder
 /**
  * Fuente: AnimeFLV (animeflv.or.at) — WordPress, todo viene en el HTML (sin JavaScript).
  *
- * Estructura de la web (revisada el 30/11/2026):
- *  - Búsqueda:  /?s=texto  -> #recent-content .search-series-card (a.thumbnail-link, h2.entry-title, img.anime-image)
+ * Estructura de la web (revisada el 30/12/2026):
+ *  - Búsqueda:  /?s=texto  -> #recent-content .search-series-card (a.thumbnail-link, .entry-title, img.anime-image)
  *  - Portada:   .listCatsHome .ht_grid_1_5 (mismas clases que la búsqueda)
  *  - Anime:     /anime/slug/ -> h1.anime-title, .anime-synopsis, .genre-tag, img.poster-image
  *               episodios en <script type="application/json" class="animeflv-episodes-data">
@@ -41,7 +41,7 @@ object FuenteAnimeflv : Fuente {
         doc.select(selector).mapNotNull { card ->
             val a = card.selectFirst("a.thumbnail-link") ?: return@mapNotNull null
             val link = a.absUrl("href")
-            val titulo = card.selectFirst("h2.entry-title")?.text().orEmpty()
+            val titulo = card.selectFirst(".entry-title")?.text().orEmpty()
             if (titulo.isBlank() || !link.contains("/anime/")) return@mapNotNull null
             ResultadoBusqueda(
                 titulo = titulo,

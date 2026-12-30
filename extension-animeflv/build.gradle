@@ -5,5 +5,5 @@ plugins {
 
 // Extensión de NyAnime: AnimeFLV
 // Subí "version" cada vez que cambies algo, así el celular la toma como actualización.
-ext.extension = [paquete: 'com.duwongsoftware.nyanime.ext.animeflv', version: 1]
+ext.extension = [paquete: 'com.duwongsoftware.nyanime.ext.animeflv', version: 2]
 apply from: rootProject.file('extensiones-comun.gradle')

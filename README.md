@@ -155,7 +155,7 @@ La lista completa, con las teclas del reproductor, está en [`NOVEDADES-1.3.1.tx
 |---|:---:|---|
 | [JKAnime](https://jkanime.net) | 5 | ✅ Lista |
 | [AnimeAV1](https://animeav1.com) | 5 | ✅ Lista |
-| [AnimeFLV](https://animeflv.or.at) | 1 | ✅ Lista |
+| [AnimeFLV](https://animeflv.or.at) | 2 | ✅ Lista |
 | [Henaojara](https://ww1.henaojara.net) | 2 | ✅ Lista |
 | [Latanime](https://latanime.org) — latino y castellano | 1 | ✅ Lista |
 | [TioAnime](https://tioanime.com) | 1 | 🚧 En armado |
