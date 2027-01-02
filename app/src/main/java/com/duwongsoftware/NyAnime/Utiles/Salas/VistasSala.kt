@@ -76,6 +76,25 @@ object EstiloSala {
         layoutParams = LinearLayout.LayoutParams(dp(c, tam), dp(c, tam))
     }
 
+    /** El avatar de alguien: su foto si tiene ([foto] es la dirección), y si no el emoji, que queda debajo mientras carga. */
+    fun avatar(c: Context, emoji: String, foto: String?, tam: Int, borde: Int? = null): View {
+        val abajo = avatar(c, emoji, tam, borde)
+        if (foto == null) return abajo
+        val lado = dp(c, tam)
+        return FrameLayout(c).apply {
+            layoutParams = LinearLayout.LayoutParams(lado, lado)
+            addView(abajo, FrameLayout.LayoutParams(lado, lado))
+            addView(ImageView(c).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                outlineProvider = object : android.view.ViewOutlineProvider() {
+                    override fun getOutline(v: View, o: android.graphics.Outline) = o.setOval(0, 0, v.width, v.height)
+                }
+                clipToOutline = true
+                com.squareup.picasso.Picasso.get().load(foto).into(this)
+            }, FrameLayout.LayoutParams(lado, lado).apply { if (borde != null) dp(c, 2).let { setMargins(it, it, it, it); width = lado - 2 * it; height = lado - 2 * it } })
+        }
+    }
+
     fun copiar(c: Context, texto: String) {
         (c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("NyAnime", texto))
         Toast.makeText(c, tr("Copiado"), Toast.LENGTH_SHORT).show()
@@ -129,7 +148,7 @@ fun vistaVotacion(c: Context): View = LinearLayout(c).apply {
  * Panel de la sala en el reproductor: chat, personas, cola y reacciones.
  * Se abre a la derecha de la pantalla, encima del video.
  */
-class PanelSala(private val actividad: Activity, private val siguienteEpisodio: () -> com.duwongsoftware.nyanime.salas.Medio?) : SalaAndroid.Escucha {
+class PanelSala(private val actividad: Activity, private val mostrarEnWeb: (() -> Unit)? = null, private val siguienteEpisodio: () -> com.duwongsoftware.nyanime.salas.Medio?) : SalaAndroid.Escucha {
     private val c: Context = actividad
     private val dialogo = Dialog(actividad)
     private val contenido = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
@@ -233,6 +252,12 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
                 setOnClickListener { dialogo.dismiss() }
             })
         })
+        if (mostrarEnWeb != null && SalaAndroid.cliente?.permiteVideoWeb == true && SalaAndroid.puedoControlar && sala?.medio != null) {
+            cab.addView(EstiloSala.texto(c, tr("Mostrar el video en la web"), 14f, EstiloSala.NARANJA, true).apply {
+                setPadding(0, EstiloSala.dp(c, 10), 0, EstiloSala.dp(c, 4))
+                setOnClickListener { mostrarEnWeb.invoke() }
+            })
+        }
     }
 
     private fun armarChat() {
@@ -271,7 +296,7 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
         val yo = SalaAndroid.cliente?.miId
         return LinearLayout(c).apply {
             setPadding(0, EstiloSala.dp(c, 6), 0, 0)
-            addView(EstiloSala.avatar(c, m.avatar, 28))
+            addView(EstiloSala.avatar(c, m.avatar, SalaAndroid.foto(m.foto), 28))
             addView(LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(EstiloSala.dp(c, 8), 0, 0, 0)
@@ -292,6 +317,11 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
             contenido.addView(interruptor(tr("Esperar a todos (si a alguien se le traba, se pausa)"), sala.esperarATodos) {
                 SalaAndroid.cliente?.ajustes(esperarATodos = it)
             })
+            if (SalaAndroid.cliente?.permiteClave == true) contenido.addView(EstiloSala.texto(c,
+                if (sala.protegida) tr("Cambiar o quitar la contraseña") else tr("Poner contraseña a la sala"), 15f, EstiloSala.NARANJA, true).apply {
+                setPadding(0, EstiloSala.dp(c, 10), 0, 0)
+                setOnClickListener { CuentaVista.claveDeLaSala(c) }
+            })
         }
         contenido.addView(EstiloSala.texto(c, tr("Salir de la sala"), 15f, EstiloSala.ROJO, true).apply {
             setPadding(0, EstiloSala.dp(c, 16), 0, 0)
@@ -309,13 +339,13 @@ class PanelSala(private val actividad: Activity, private val siguienteEpisodio: 
     private fun filaMiembro(m: Miembro, soyYo: Boolean) = LinearLayout(c).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(0, EstiloSala.dp(c, 6), 0, EstiloSala.dp(c, 6))
-        addView(EstiloSala.avatar(c, m.avatar, 34, if (m.anfitrion) EstiloSala.NARANJA else null))
+        addView(EstiloSala.avatar(c, m.avatar, SalaAndroid.foto(m.foto), 34, if (m.anfitrion) EstiloSala.NARANJA else null))
         addView(LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(EstiloSala.dp(c, 10), 0, 0, 0)
             addView(EstiloSala.texto(c, m.nombre + if (soyYo) tr(" (vos)") else "", 15f))
             val detalle = buildString {
-                append(if (m.cliente == "android") "Android" else "PC")
+                append(m.equipo)
                 if (m.anfitrion) append(tr(" · anfitrión")) else if (m.puedeControlar) append(tr(" · puede controlar"))
                 if (m.cargando) append(tr(" · cargando…"))
             }

@@ -13,8 +13,8 @@ android {
         applicationId "com.duwongsoftware.NyAnime"
         minSdk 24
         targetSdk 35
-        versionCode 21
-        versionName "V1.3.1"
+        versionCode 22
+        versionName "V1.4.0"
 
         // Client ID de MyAnimeList: MyAnimeList pide no publicarlo, así que va en local.properties (que no se sube a GitHub)
         // como mal.clientId=... Sin esa línea la app compila igual y cada usuario carga el suyo.

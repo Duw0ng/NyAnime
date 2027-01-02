@@ -4,7 +4,7 @@ package com.duwongsoftware.nyanime.idioma
  * Los textos en inglés de las dos apps: español, tabulador, inglés. {0}, {1}… son los datos y tienen que estar en los dos lados.
  * Un salto de línea se escribe \n. El orden no importa.
  */
-internal val INGLES: List<String> get() = listOf(PARTE_0, PARTE_1, PARTE_2)
+internal val INGLES: List<String> get() = listOf(PARTE_0, PARTE_1, PARTE_2, PARTE_3)
 
 private val PARTE_0 get() = """
 \n\n---\n{0}\n{1}\n\nArrastrá acá el archivo NyAnime-informe que se guardó en Descargas.	\n\n---\n{0}\n{1}\n\nDrag the NyAnime-informe file saved in Downloads here.
@@ -158,6 +158,7 @@ Autorizá en el navegador y, cuando pregunte, aceptá abrir NyAnime…	Authorize
 Autos	Cars
 Aventura	Adventure
 Aventuras	Adventure
+Averiguando qué pasa con {0}…	Checking what's wrong with {0}…
 Avisar cuando haya versión nueva	Tell me when there's a new version
 Avisar cuando salga un episodio nuevo	Notify me when a new episode comes out
 Avisarme	Notify me
@@ -215,6 +216,7 @@ Buscar episodios nuevos	Check for new episodes
 Buscá un anime y elegí el episodio. Después votan todos los de la sala.	Find an anime and choose the episode. Then everyone in the room votes.
 Búho	Night owl
 Búsqueda básica	Basic search
+CAPITULOS	EPISODES
 CONTENIDO ADICIONAL	RELATED CONTENT
 Cada extensión suma una web a NyAnime. Las de NyAnime se instalan desde acá con un toque. 	Each extension adds a site to NyAnime. NyAnime's own install from here with one tap. 
 Calendario de estrenos	Release calendar
@@ -386,6 +388,7 @@ Desinstalar	Uninstall
 Desmarcar todos	Unmark all
 Después	Later
 Destacados	Featured
+Destacados del inicio	Featured on Home
 Desvinculado de {0}	Unlinked from {0}
 Desvincular	Unlink
 Desvincular…	Unlink…
@@ -393,6 +396,7 @@ Detalle	Details
 Detener	Stop
 Dirección de la PC, ej. 192.168.0.5	PC address, e.g. 192.168.0.5
 Director de cine	Film director
+Directorio de Explorar	Explore directory
 Diseño	Layout
 Diseño: {0}	Layout: {0}
 Domingo	Sunday
@@ -650,6 +654,7 @@ Hacer anfitrión	Make host
 Hasta el final	To the very end
 Hay descargas en curso	Downloads in progress
 Hay extensiones sin confirmar	Some extensions aren't confirmed
+Hay que arreglar su extensión: {0}	Its extension needs fixing: {0}
 Hay una versión nueva de NyAnime	There's a new version of NyAnime
 Hay una versión nueva de {0}	There's a new version of {0}
 Hay versiones nuevas: tocá una para instalarla	Updates available: tap one to install it
@@ -660,6 +665,7 @@ Historial	History
 Historial ({0})	History ({0})
 Historico	Historical
 Histórico	Historical
+Horario	Schedule
 Horario de emisión	Airing schedule
 Hoy	Today
 Hoy · {0}	Today · {0}
@@ -737,11 +743,11 @@ La tele no pudo reproducir este video (formato no compatible). Activá "Converti
 La tele no respondió: {0}	The TV didn't respond: {0}
 La tele rechazó {0} (error {1}{2})	The TV rejected {0} (error {1}{2})
 La tele siguió con {0}	The TV moved on to {0}
-La tele y el celular tienen que estar en la misma red Wi‑Fi. Los LG aparecen dos veces (webOS y DLNA): podés usar cualquiera.	The TV and your phone must be on the same Wi‑Fi network. LG TVs appear twice (webOS and DLNA): you can use either.
-La ves en la tele en Configuración → Red → Estado de la red.	You'll find it on the TV under Settings → Network → Network status.
 """
 
 private val PARTE_1 get() = """
+La tele y el celular tienen que estar en la misma red Wi‑Fi. Los LG aparecen dos veces (webOS y DLNA): podés usar cualquiera.	The TV and your phone must be on the same Wi‑Fi network. LG TVs appear twice (webOS and DLNA): you can use either.
+La ves en la tele en Configuración → Red → Estado de la red.	You'll find it on the TV under Settings → Network → Network status.
 La web está limitando los pedidos. Probá de nuevo en un minuto.	The site is limiting requests. Try again in a minute.
 La web no devolvió animes	The site returned no anime
 Las extensiones están al día	Your extensions are up to date
@@ -932,13 +938,14 @@ No se pudo borrar	Couldn't delete it
 No se pudo buscar en {0}	Couldn't search {0}
 No se pudo buscar {0}	Couldn't search for {0}
 No se pudo buscar: {0}	Couldn't check: {0}
-No se pudo cargar el anime. Revisá tu conexión.	Couldn't load the anime. Check your connection.
+No se pudo cargar el anime	Couldn't load the anime
 No se pudo cargar el calendario: {0}	Couldn't load the calendar: {0}
 No se pudo cargar el episodio	Couldn't load the episode
 No se pudo cargar el episodio. Probá con otro servidor.	Couldn't load the episode. Try another server.
 No se pudo cargar el motor de VLC, que hace falta para convertir el video	Couldn't load the VLC engine needed to convert the video
 No se pudo cargar el motor de video de NyAnime. Volvé a instalar la app; si sigue igual, instalá VLC (64 bits) desde videolan.org y abrila de nuevo.	Couldn't load NyAnime's video engine. Reinstall the app; if it still fails, install VLC (64-bit) from videolan.org and open it again.
 No se pudo cargar la programación.\nRevisá tu conexión e intentá de nuevo.	Couldn't load the schedule.\nCheck your connection and try again.
+No se pudo cargar {0}	Couldn't load {0}
 No se pudo cargar {0} de {1}	Couldn't load {0} from {1}
 No se pudo cargar {0}. Averiguando qué pasa…	Couldn't load {0}. Finding out why…
 No se pudo cargar. Revisá tu conexión e intentá de nuevo.	Couldn't load. Check your connection and try again.
@@ -998,6 +1005,7 @@ NyAnime saca los animes de extensiones. Agregá o activá una desde Ajustes.	NyA
 NyAnime se cerró de golpe mientras la usaba	NyAnime crashed while using it
 NyAnime se cerró por un error	NyAnime closed because of an error
 Número de episodio…	Episode number…
+O buscalo en otra web:	Or look for it on another website:
 OK, Recordarmelo	OK, remind me
 OK. No repetir otra vez	OK. Don't show again
 Ocultar los vistos	Hide watched
@@ -1038,6 +1046,7 @@ Para empezar, instalá al menos una.	Install at least one to get started.
 Para eso cada servicio necesita un Client ID (gratis, se crea una sola vez).\n\n	Each service needs a Client ID for that (free, you create it only once).\n\n
 Para instalar	Available
 Para instalar desde acá, Android pide que autorices a NyAnime una sola vez.\n\nActivá "Permitir de esta fuente", volvé y tocá Instalar de nuevo.	To install from here, Android asks you to authorise NyAnime once.\n\nTurn on "Allow from this source", come back and tap Install again.
+Para quien hace extensiones: te avisa si una web cambió y hay que arreglar la suya. Funciona mientras NyAnime esté abierta o en la bandeja.	For extension makers: tells you if a website changed and its extension needs fixing. Works while NyAnime is open or in the tray.
 Para ver	Plan to watch
 Para ver con amigos	Watch with friends
 Para verlo hace falta la extensión de esa web (Ajustes → Extensiones).	You need that site's extension to watch it (Settings → Extensions).
@@ -1099,6 +1108,7 @@ Probando…	Testing…
 Probar	Test
 Probar fuente	Test source
 Probar fuentes	Test sources
+Probar las webs una vez por día	Test the websites once a day
 Progreso de los episodios que se están descargando	Progress of the episodes being downloaded
 Proponer en la sala	Suggest to the room
 Proponer para votar	Suggest for a vote
@@ -1122,6 +1132,7 @@ REDES SOCIALES	SOCIAL MEDIA
 Recargar	Reload
 Rechazado	Rejected
 Recién agregados	Recently added
+Recién agregados del inicio	Recently added on Home
 Recomendaciones precisas en todas las webs (beta)	Precise recommendations on every site (beta)
 Recomendado para vos	Recommended for you
 Recomendado: {0}	Recommended: {0}
@@ -1375,6 +1386,35 @@ Ultimo Minuto Visto ={0}:{1}	Last minute watched ={0}:{1}
 Un mes sin faltar	A month without missing a day
 Un momento…	One moment…
 Un opening suele durar entre 20 s y 3 min. Probá marcarlo de nuevo.	Openings usually last 20 s to 3 min. Try marking it again.
+"""
+
+private val PARTE_2 get() = """
+En la web se ve con {0}	The web is showing {0}
+Ningún servidor de este episodio se puede ver en la web	None of this episode's servers can be watched on the web
+{0} eligió el episodio {1} desde la web	{0} chose episode {1} on the web
+Hacerlo solo en cada episodio	Do it automatically for each episode
+Probar de nuevo	Test again
+no usa https	not https
+no responde	not responding
+solo deja verlo en su página	only plays on its own page
+no dio el video	gave no video
+tiene protección	protected
+no deja verlo en otra web	doesn't allow other websites
+lo rechazó ({0})	refused ({0})
+Mostrar el video en la web	Show the video on the web
+Ver en la web	Watch on the web
+Se prueba cada servidor como lo pediría un navegador. Acá seguís viendo lo mismo.	Each server is tested the way a browser would ask for it. What you're watching here doesn't change.
+probando	testing
+se ve en la web	showing on the web
+Buscando los servidores…	Looking for servers…
+Ninguno de estos servidores se puede ver en una página web. En NyAnime se sigue viendo normal.	None of these servers can be watched on a web page. It still plays normally in NyAnime.
+Probar los demás	Test the rest
+No se encontraron servidores	No servers found
+La sala ya no está en este episodio	The room is no longer on this episode
+El que estás viendo	The one you're watching
+Poné solo la dirección, así: https://salas.ejemplo.com	Enter only the address, like this: https://rooms.example.com
+Servidor guardado	Server saved
+Usar el de NyAnime	Use NyAnime's
 Un opening suele durar entre 20 segundos y 3 minutos. Probá marcarlo de nuevo	Openings usually last 20 seconds to 3 minutes. Try marking it again
 Una extensión puede ejecutar código dentro de la app: agregá solo listas de gente en la que confíes.	An extension can run code inside the app: only add lists from people you trust.
 Una o dos horas	An hour or two
@@ -1388,9 +1428,6 @@ Usar como principal	Set as main
 Usar el navegador	Use the browser
 Usar este	Use this one
 Usar la placa de video (GPU)	Use the graphics card (GPU)
-"""
-
-private val PARTE_2 get() = """
 Usar las teclas multimedia	Use media keys
 Usar mi Client ID	Use my own Client ID
 Uva	Grape
@@ -1467,6 +1504,7 @@ Ya hay una lista con ese nombre	There's already a list with that name
 Ya la agregaste	You've already added it
 Ya no estás en la sala	You're no longer in the room
 Ya se está guardando un clip	A clip is already being saved
+Ya se puede usar normalmente	You can use it normally again
 Ya tengo un código	I have a code
 Ya tenés {0} con otra firma. Desinstalala y probá de nuevo	You already have {0} with a different signature. Uninstall it and try again
 Ya tenés {0} logros por lo que viste. Están en Biblioteca → Logros	You already have {0} achievements for what you've watched. Find them in Library → Achievements
@@ -1580,10 +1618,13 @@ ya salió	already out
 {0} - {1} episodios	{0} - {1} episodes
 {0} actualizada	{0} updated
 {0} ahora es el anfitrión	{0} is now the host
+{0} anda a medias	{0} is only partly working
+{0} anda bien, pero esta página no se pudo leer. Puede que la hayan sacado o cambiado.	{0} is working, but this page couldn't be read. It may have been removed or changed.
 {0} anda bien.	{0} is working.
 {0} animes con aviso	{0} anime with notifications
 {0} animes con episodio nuevo	{0} anime with new episodes
 {0} avisos de episodios y {1} grupos de ajustes/progreso	{0} episode alerts and {1} groups of settings/progress
+{0} cambió su página	{0} changed its page
 {0} cambió su página y la extensión ya no la entiende. Hace falta una versión nueva de la extensión; mientras tanto podés usar otra web.	{0} changed its site and the extension no longer understands it. The extension needs an update; in the meantime you can use another site.
 {0} cambió su página, y ya hay una versión de la extensión que lo arregla.	{0} changed its site, and there's already an extension update that fixes it.
 {0} conectado{1}. Los episodios que veas se van a anotar solos.	{0} connected{1}. The episodes you watch will be saved automatically.
@@ -1625,6 +1666,7 @@ ya salió	already out
 {0} tiene {1} episodios y viste el {2}: revisá el vínculo en la ficha	{0} has {1} episodes and you watched number {2}: check the link on its page
 {0} todavía no está en {1}	{0} isn't on {1} yet
 {0} vistos	{0} watched
+{0} volvió a andar	{0} is working again
 {0} votó {1}	{0} voted for {1}
 {0} ya estaban	{0} already downloaded
 {0} ya está descargado	{0} is already downloaded
@@ -1697,4 +1739,55 @@ ya salió	already out
 👥  Salas	👥  Rooms
 👥 Proponer en la sala	👥 Suggest to the room
 🖥  Control remoto de la PC	🖥  PC remote control
+"""
+
+private val PARTE_3 get() = """
+No se pudo abrir esa imagen	That image couldn't be opened
+No se pudo abrir esa imagen. Probá con un JPG o un PNG.	That image couldn't be opened. Try a JPG or a PNG.
+La imagen es demasiado pesada	The image is too large
+Este servidor de salas todavía no tiene cuentas para la app	This room server doesn't have accounts for the app yet
+Tu sesión venció: ingresá de nuevo	Your session expired: sign in again
+Las cuentas necesitan un servidor con https	Accounts need an https server
+No se pudo completar	It couldn't be completed
+Crear cuenta	Create account
+Ingresar	Sign in
+Usuario	Username
+Nombre visible	Display name
+Contraseña	Password
+Es la misma cuenta que en la web de las salas. La contraseña lleva 12 caracteres o más y todavía no se puede recuperar: guardala bien.	It's the same account as on the rooms website. The password needs 12 characters or more and can't be recovered yet: keep it safe.
+Con la cuenta que usás en la web de las salas.	With the account you use on the rooms website.
+Contraseña nueva	New password
+Contraseña de la sala	Room password
+12 caracteres o más. Se pide a quien entre desde ahora; quienes ya están, siguen. No va en la invitación: pasala aparte.	12 characters or more. Anyone joining from now on will be asked for it; people already inside stay. It isn't in the invitation: share it separately.
+Cambiar contraseña	Change password
+Poner contraseña	Set password
+Quitar contraseña	Remove password
+Poné 12 caracteres o más	Use 12 characters or more
+Cambiar o quitar la contraseña	Change or remove the password
+Poner contraseña a la sala	Set a room password
+La sala {0} tiene contraseña	Room {0} has a password
+Esa no es la contraseña. Probá de nuevo.	That's not the password. Try again.
+Pedísela a quien te invitó.	Ask the person who invited you.
+La sala pide la contraseña de nuevo	The room is asking for the password again
+Entrar	Join
+Con una cuenta podés tener una foto en vez del dibujo, y entrar a tus salas permanentes. Es opcional.	With an account you can use a photo instead of the emoji and join your permanent rooms. It's optional.
+Cuenta: @{0}	Account: @{0}
+Salí de la sala y volvé a entrar para usar tu cuenta.	Leave the room and join again to use your account.
+Poner una foto	Add a photo
+Cambiar foto	Change photo
+Quitar foto	Remove photo
+Cerrar sesión	Sign out
+Subiendo la foto…	Uploading the photo…
+No hay una app para elegir fotos	There's no app to pick photos
+Elegí una foto	Choose a photo
+Usuario o contraseña incorrectos.	Wrong username or password.
+Ese usuario ya existe.	That username already exists.
+Usuario: 3 a 24 letras, números o guion bajo.	Username: 3 to 24 letters, numbers or underscores.
+Nombre visible: 1 a 32 caracteres.	Display name: 1 to 32 characters.
+Contraseña: al menos 12 caracteres y hasta 256 bytes.	Password: at least 12 characters and up to 256 bytes.
+Demasiados intentos. Prueba en un momento.	Too many attempts. Try again in a moment.
+La sala está cerrada a nuevos participantes.	The room is closed to new people.
+Solo el anfitrión puede cambiar la contraseña de sala.	Only the host can change the room password.
+Esa versión de NyAnime no puede administrar la contraseña de la sala.	That version of NyAnime can't manage the room password.
+El anfitrión silenció tu chat.	The host muted your chat.
 """

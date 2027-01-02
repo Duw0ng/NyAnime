@@ -64,9 +64,89 @@ object SalaAndroid {
         prefs.edit().putString("nombre", nombre.trim().take(24)).putString("avatar", avatar).apply()
     }
 
+    // ---------------------------------------------------------------- cuenta de las salas (opcional)
+
+    // Fuera de las copias de seguridad de Android: la sesión vale como una contraseña
+    private val archivoCuenta get() = java.io.File(app.noBackupFilesDir, "cuenta-sala.json")
+    var cuenta: CuentaSala? = null
+        private set
+    private var cuentaLeida = false
+
+    private fun ponerCuenta(c: CuentaSala?) {
+        cuenta = c
+        runCatching { CuentaSala.guardar(archivoCuenta, c) }.onFailure { Log.w(TAG, "No se pudo guardar la cuenta", it) }
+        avisarCambio()
+    }
+
+    /** La primera vez la lee de este equipo; después mira en el servidor si cambió algo desde la web. */
+    fun cargarCuenta() {
+        if (!cuentaLeida) { cuentaLeida = true; cuenta = CuentaSala.leer(archivoCuenta) }
+        val c = cuenta ?: return
+        thread(isDaemon = true, name = "sala-cuenta") {
+            val r = runCatching { c.actualizada() }
+            enPrincipal {
+                if (cuenta !== c) return@enPrincipal
+                r.onSuccess { if (it != c) ponerCuenta(it) }
+                    .onFailure { if ((it as? ErrorCuenta)?.vencida == true) { ponerCuenta(null); aviso(it.message.orEmpty()) } }
+            }
+        }
+    }
+
+    /** Hace algo con la cuenta en otro hilo y guarda cómo quedó. [alTerminar] recibe null, o el error para mostrar. */
+    fun conCuenta(trabajo: () -> CuentaSala?, alTerminar: (String?) -> Unit = { it?.let { e -> aviso(e) } }) {
+        val antes = cuenta
+        thread(isDaemon = true, name = "sala-cuenta") {
+            val r = runCatching(trabajo)
+            enPrincipal {
+                if (cuenta?.sesion != antes?.sesion) { alTerminar(null); return@enPrincipal } // la cerró mientras tanto
+                r.onSuccess { ponerCuenta(it); alTerminar(null) }.onFailure {
+                    if ((it as? ErrorCuenta)?.vencida == true) ponerCuenta(null)
+                    alTerminar((it as? ErrorCuenta)?.message ?: tr("No se pudo completar"))
+                }
+            }
+        }
+    }
+
+    fun cerrarCuenta() {
+        val c = cuenta ?: return
+        ponerCuenta(null)
+        thread(isDaemon = true, name = "sala-cuenta") { c.cerrar() }
+    }
+
+    /** La dirección de la foto de alguien de la sala, o null si no tiene. */
+    fun foto(ruta: String): String? = cliente?.let { CuentaSala.urlDeFoto(it.servidor, ruta) }
+
     var servidorEnLinea: String
         get() = prefs.getString("servidor", null)?.ifBlank { null } ?: SERVIDOR_EN_LINEA
         set(v) = prefs.edit().putString("servidor", v.trim().trimEnd('/')).apply()
+
+    // ---------------------------------------------------------------- la página web de la sala (SyncRoom)
+
+    /** Mostrar solo cada episodio en la página web. */
+    var webAutomatica: Boolean
+        get() = prefs.getBoolean("web_automatica", false)
+        set(v) = prefs.edit().putBoolean("web_automatica", v).apply()
+
+    /** La pantalla que muestra la búsqueda de servidores, si está abierta. */
+    var alCambiarVideoWeb: (() -> Unit)? = null
+    val videoWeb = VideoDeLaSala({ enPrincipal { alCambiarVideoWeb?.invoke() } }) { f ->
+        enPrincipal {
+            // Con la lista a la vista ya se ve el resultado
+            if (alCambiarVideoWeb == null) aviso(if (f != null) tr("En la web se ve con {0}", f.nombre) else tr("Ningún servidor de este episodio se puede ver en la web"))
+        }
+    }
+
+    private fun numeroDe(e: Anime_Episodes) = Regex("\\d+").findAll(e.Cap).lastOrNull()?.value?.toIntOrNull()
+
+    /** Los episodios del anime de la sala. Aparte de EpisodiosActuales, que cambia si se mira la ficha de otro. */
+    private var episodiosSala: Pair<String, List<Anime_Episodes>> = "" to emptyList()
+
+    /** Le da a la página web la lista para elegir, si este celular tiene la del anime de la sala. */
+    private fun ofrecerEpisodios() {
+        val anime = medio?.urlAnime ?: return
+        if (EpisodiosActuales.urlAnime == anime && EpisodiosActuales.lista.isNotEmpty()) episodiosSala = anime to EpisodiosActuales.lista
+        if (episodiosSala.first == anime) cliente?.ofrecerEpisodios(anime, episodiosSala.second.mapNotNull { numeroDe(it) })
+    }
 
     // ---------------------------------------------------------------- estado
 
@@ -100,6 +180,11 @@ object SalaAndroid {
 
     /** Invitación abierta desde un link, esperando que el usuario acepte (servidor, código). */
     var invitacion: Pair<String, String>? = null
+
+    /** Una sala que pide contraseña, esperando que la escriban. [equivocada]: ya se probó una y no es. */
+    class PedidoClave(val servidor: String, val codigo: String, val local: Boolean, val equivocada: Boolean)
+    var pedidoClave: PedidoClave? = null
+    private var conClave = false
 
     /** Entiende un código suelto, un link https://.../s/CODIGO o nyanime://sala/CODIGO?servidor=... */
     fun interpretar(texto: String): Pair<String, String>? {
@@ -147,8 +232,8 @@ object SalaAndroid {
 
     fun crearEnLinea(nombreSala: String) = entrar(servidorEnLinea, null, true, nombreSala, false)
 
-    fun unirse(servidor: String, codigo: String, local: Boolean = servidor.startsWith("http://")) =
-        entrar(servidor, codigo.uppercase().trim(), false, "", local)
+    fun unirse(servidor: String, codigo: String, local: Boolean = servidor.startsWith("http://"), clave: String = "") =
+        entrar(servidor, codigo.uppercase().trim(), false, "", local, clave = clave)
 
     fun crearLocal(nombreSala: String) {
         salir()
@@ -168,16 +253,18 @@ object SalaAndroid {
         }
     }
 
-    private fun entrar(servidor: String, codigo: String?, crear: Boolean, nombreSala: String, local: Boolean, salirAntes: Boolean = true) {
+    private fun entrar(servidor: String, codigo: String?, crear: Boolean, nombreSala: String, local: Boolean, salirAntes: Boolean = true, clave: String = "") {
         if (salirAntes) salir()
         ultimoError = null
+        pedidoClave = null
+        conClave = clave.isNotEmpty()
         conectando = true
         esLocal = local
         avisarCambio()
         thread(isDaemon = true, name = "sala-entrar") {
             try {
                 val cod = codigo ?: pedirCodigoNuevo(servidor)
-                val c = ClienteSala(servidor, cod, perfil(), crear, nombreSala, Oyente())
+                val c = ClienteSala(servidor, cod, perfil(), crear, nombreSala, Oyente(), clave, cuenta)
                 enPrincipal { cliente = c; avisarCambio() }
                 c.conectar()
             } catch (e: Throwable) {
@@ -218,6 +305,7 @@ object SalaAndroid {
         chat.clear()
         mensajesNuevos = 0
         ultimoMedio = null
+        videoWeb.limpiar()
         cerrarServidorLocal()
         avisarCambio()
     }
@@ -299,6 +387,7 @@ object SalaAndroid {
             }
             enPrincipal {
                 if (medio?.urlEpisodio != pedido) return@enPrincipal // cambió mientras tanto
+                ofrecerEpisodios()
                 reproductor?.get()?.finishAndRemoveTask()
                 reproductor = null
                 linkReproductor = pedido
@@ -330,6 +419,7 @@ object SalaAndroid {
                 ultimoMedio = url
                 irAlMedio()
             }
+            ofrecerEpisodios()
             avisarCambio()
         }
 
@@ -358,6 +448,14 @@ object SalaAndroid {
         override fun alAviso(texto: String) = enPrincipal { aviso(texto) }
         override fun alError(texto: String) = enPrincipal { aviso(texto) }
 
+        override fun alElegirEpisodio(urlAnime: String, numero: Int, por: String) = enPrincipal {
+            val m = medio ?: return@enPrincipal
+            if (!puedoControlar || m.urlAnime != urlAnime || episodiosSala.first != urlAnime) return@enPrincipal
+            val e = episodiosSala.second.firstOrNull { numeroDe(it) == numero } ?: return@enPrincipal
+            aviso(tr("{0} eligió el episodio {1} desde la web", por, numero))
+            cliente?.ponerMedio(m.copy(urlEpisodio = e.Link, numero = numero, tituloEpisodio = "Episodio $numero"), 0)
+        }
+
         override fun alFin(urlEpisodio: String) = enPrincipal {
             // Sin cola: el anfitrión pasa solo al episodio siguiente
             if (!soyAnfitrion) return@enPrincipal
@@ -373,6 +471,15 @@ object SalaAndroid {
             conectando = false
             ultimoMedio = null
             cerrarServidorLocal()
+            avisarCambio()
+        }
+
+        override fun alPedirClave(motivo: String) = enPrincipal {
+            val c = cliente ?: return@enPrincipal
+            val pedido = PedidoClave(c.servidor, c.codigo, esLocal, conClave)
+            if (sala != null) aviso(tr("La sala pide la contraseña de nuevo")) // estaba adentro y se cortó
+            salir()
+            pedidoClave = pedido
             avisarCambio()
         }
 

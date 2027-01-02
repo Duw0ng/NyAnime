@@ -123,6 +123,9 @@ Sin apps de terceros:
 
 - **Mirá el mismo episodio en simultáneo** entre celulares y PC, con chat, reacciones, cola de episodios y votaciones.
 - **En línea**, con un código o un link, o **en tu wifi**, sin internet de por medio. No hace falta crear una cuenta.
+- **Desde el navegador**: a las salas en línea se puede entrar sin instalar NyAnime. Si el servidor del episodio lo permite, el video también se ve ahí.
+- **Con contraseña**, si no querés que entre cualquiera con el link.
+- **Cuenta opcional** con tu foto de perfil, la misma en la app y en la web.
 
 ### 🔄 Celular y PC
 
@@ -147,7 +150,7 @@ Además de lo de arriba, la versión de PC tiene:
 - **Ventana chica** siempre a la vista, con transparencia y un modo para tocar lo que está atrás.
 - **Estado en Discord**, con un botón para unirse a tu sala.
 
-La lista completa, con las teclas del reproductor, está en [`NOVEDADES-1.3.1.txt`](escritorio/NOVEDADES-1.3.1.txt).
+La lista completa, con las teclas del reproductor, está en [`NOVEDADES-1.4.0.txt`](escritorio/NOVEDADES-1.4.0.txt).
 
 ## 🔌 Extensiones
 

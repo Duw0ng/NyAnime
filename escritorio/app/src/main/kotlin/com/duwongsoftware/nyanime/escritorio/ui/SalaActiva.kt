@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.duwongsoftware.nyanime.api.EpisodioFuente
 import com.duwongsoftware.nyanime.api.Fuente
 import com.duwongsoftware.nyanime.escritorio.nucleo.Ajustes
+import com.duwongsoftware.nyanime.escritorio.nucleo.Datos
 import com.duwongsoftware.nyanime.salas.*
 import java.util.UUID
 import javax.swing.SwingUtilities
@@ -44,7 +45,71 @@ object SalaActiva {
         Ajustes.poner("sala_avatar", avatar)
     }
 
-    /** Servidor de salas en línea (Cloudflare). Se puede cambiar en Ajustes. */
+    // ---------------------------------------------------------------- cuenta de las salas (opcional)
+
+    // Aparte de los ajustes: la sesión vale como una contraseña
+    private val archivoCuenta get() = Datos.archivo("cuenta-sala.json")
+    var cuenta by mutableStateOf<CuentaSala?>(null)
+        private set
+    var cuentaOcupada by mutableStateOf(false)
+        private set
+    var errorCuenta by mutableStateOf<String?>(null)
+    private var cuentaLeida = false
+
+    private fun ponerCuenta(c: CuentaSala?) {
+        cuenta = c
+        runCatching { CuentaSala.guardar(archivoCuenta, c) }.onFailure { Log.w(TAG, "No se pudo guardar la cuenta", it) }
+    }
+
+    /** La primera vez la lee de este equipo; después mira en el servidor si cambió algo desde la web. */
+    fun cargarCuenta() {
+        if (!cuentaLeida) { cuentaLeida = true; cuenta = CuentaSala.leer(archivoCuenta) }
+        val c = cuenta ?: return
+        enOtroHilo {
+            val r = runCatching { c.actualizada() }
+            enUi {
+                if (cuenta === c) r.onSuccess { if (it != c) ponerCuenta(it) }
+                    .onFailure { if ((it as? ErrorCuenta)?.vencida == true) { ponerCuenta(null); errorCuenta = it.message } }
+            }
+        }
+    }
+
+    /** Hace algo con la cuenta en otro hilo y guarda cómo quedó. */
+    fun conCuenta(trabajo: () -> CuentaSala?) {
+        if (cuentaOcupada) return
+        val antes = cuenta
+        cuentaOcupada = true
+        errorCuenta = null
+        enOtroHilo {
+            val r = runCatching(trabajo)
+            enUi {
+                cuentaOcupada = false
+                if (cuenta?.sesion != antes?.sesion) return@enUi // la cerró mientras tanto
+                r.onSuccess { ponerCuenta(it) }.onFailure {
+                    if ((it as? ErrorCuenta)?.vencida == true) ponerCuenta(null)
+                    errorCuenta = (it as? ErrorCuenta)?.message ?: tr("No se pudo completar")
+                }
+            }
+        }
+    }
+
+    fun cerrarCuenta() {
+        val c = cuenta ?: return
+        ponerCuenta(null)
+        enOtroHilo { c.cerrar() }
+    }
+
+    private fun enOtroHilo(bloque: () -> Unit) = Thread(bloque, "sala-cuenta").apply { isDaemon = true }.start()
+
+    /** La dirección de la foto de alguien de la sala, o null si no tiene. */
+    fun foto(ruta: String): String? = cliente?.let { CuentaSala.urlDeFoto(it.servidor, ruta) }
+
+    /** Una sala que pide contraseña, esperando que la escriban. [equivocada]: ya se probó una y no es. */
+    class PedidoClave(val servidor: String, val codigo: String, val local: Boolean, val equivocada: Boolean)
+    var pedidoClave by mutableStateOf<PedidoClave?>(null)
+    private var conClave = false
+
+    /** Servidor de salas en línea. Se puede cambiar en Ajustes. */
     var servidorEnLinea: String
         get() = Ajustes.texto("sala_servidor")?.ifBlank { null } ?: SERVIDOR_EN_LINEA
         set(v) = Ajustes.poner("sala_servidor", v.trim().trimEnd('/'))
@@ -139,8 +204,8 @@ object SalaActiva {
         entrar(servidorEnLinea, null, crear = true, nombreSala = nombreSala, local = false)
     }
 
-    fun unirse(servidor: String, codigo: String, local: Boolean = servidor.startsWith("http://")) {
-        entrar(servidor, codigo.uppercase().trim(), crear = false, nombreSala = "", local = local)
+    fun unirse(servidor: String, codigo: String, local: Boolean = servidor.startsWith("http://"), clave: String = "") {
+        entrar(servidor, codigo.uppercase().trim(), crear = false, nombreSala = "", local = local, clave = clave)
     }
 
     /** Crea una sala en la red de la casa: este equipo hace de servidor. */
@@ -159,15 +224,18 @@ object SalaActiva {
         }
     }
 
-    private fun entrar(servidor: String, codigo: String?, crear: Boolean, nombreSala: String, local: Boolean, salirAntes: Boolean = true) {
+    private fun entrar(servidor: String, codigo: String?, crear: Boolean, nombreSala: String, local: Boolean, salirAntes: Boolean = true, clave: String = "") {
         if (salirAntes) salir()
         ultimoError = null
+        pedidoClave = null
+        conClave = clave.isNotEmpty()
+        val cuenta = cuenta
         conectando = true
         esLocal = local
         Thread {
             try {
                 val cod = codigo ?: pedirCodigoNuevo(servidor)
-                val c = ClienteSala(servidor, cod, perfil(), crear, nombreSala, Oyente())
+                val c = ClienteSala(servidor, cod, perfil(), crear, nombreSala, Oyente(), clave, cuenta)
                 enUi { cliente = c }
                 c.conectar()
             } catch (e: Throwable) {
@@ -203,7 +271,29 @@ object SalaActiva {
         servidorLocal?.detener()
         servidorLocal = null
         servidorEnRed = null
+        videoWeb.limpiar()
+        pedidoDeLaWeb = null
     }
+
+    // ---------------------------------------------------------------- la página web de la sala (SyncRoom)
+
+    /** Mostrar solo cada episodio en la página web. */
+    var webAutomatica by mutableStateOf(Ajustes.booleano("sala_web_auto", false))
+        private set
+    fun ponerWebAutomatica(si: Boolean) { webAutomatica = si; Ajustes.poner("sala_web_auto", si) }
+
+    /** Sube cuando cambia [videoWeb], que avisa desde otro hilo. */
+    var cambiosWeb by mutableStateOf(0)
+        private set
+    val videoWeb = VideoDeLaSala({ enUi { cambiosWeb++ } }) { f ->
+        enUi {
+            if (f != null) avisar(tr("En la web se ve con {0}", f.nombre))
+            else avisar(tr("Ningún servidor de este episodio se puede ver en la web"), true)
+        }
+    }
+
+    /** Episodio pedido desde la página web (anime, número); lo pone el reproductor, que tiene la lista. */
+    var pedidoDeLaWeb by mutableStateOf<Pair<String, Int>?>(null)
 
     // ---------------------------------------------------------------- acciones de la interfaz
 
@@ -283,6 +373,11 @@ object SalaActiva {
         override fun alAviso(texto: String) = enUi { avisar(texto) }
         override fun alError(texto: String) = enUi { avisar(texto, true) }
 
+        override fun alElegirEpisodio(urlAnime: String, numero: Int, por: String) = enUi {
+            pedidoDeLaWeb = urlAnime to numero
+            avisar(tr("{0} eligió el episodio {1} desde la web", por, numero))
+        }
+
         override fun alFin(urlEpisodio: String) = enUi {
             // Sin cola: el anfitrión pasa solo al episodio siguiente (lo resuelve el reproductor)
             finSinCola = urlEpisodio
@@ -297,6 +392,16 @@ object SalaActiva {
             conectando = false
             local?.detener()
             servidorLocal = null
+        }
+
+        override fun alPedirClave(motivo: String) = enUi {
+            val c = cliente ?: return@enUi
+            val pedido = PedidoClave(c.servidor, c.codigo, esLocal, conClave)
+            val estabaAdentro = sala != null
+            salir()
+            pedidoClave = pedido
+            if (estabaAdentro) avisar(tr("La sala pide la contraseña de nuevo"), true) // se cortó
+            pedirPantalla++
         }
 
         override fun alReconectar(intento: Int) = enUi { reconectando = intento }

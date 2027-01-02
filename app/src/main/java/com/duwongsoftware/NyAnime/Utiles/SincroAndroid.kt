@@ -13,7 +13,7 @@ import com.duwongsoftware.NyAnime.Clases.Persistencia.Notificaciones.AnimeNewEpi
 import com.duwongsoftware.NyAnime.Clases.Persistencia.Notificaciones.AnimeNewEpisodeEntity
 import com.duwongsoftware.NyAnime.Clases.Persistencia.Notificaciones.AnimeNotifyDelete
 import com.duwongsoftware.NyAnime.inicio.RoomInicio
-import com.duwongsoftware.nyanime.salas.SERVIDOR_EN_LINEA
+import com.duwongsoftware.nyanime.salas.SERVIDOR_SINCRO
 import com.duwongsoftware.nyanime.sincro.Almacen
 import com.duwongsoftware.nyanime.sincro.ErrorSincro
 import com.duwongsoftware.nyanime.sincro.Estadisticas
@@ -58,7 +58,7 @@ object SincroAndroid {
     fun iniciar(app: Application) {
         estadisticas = Estadisticas(File(app.filesDir, "estadisticas.json"))
         listas = Listas(File(app.filesDir, "listas.json")) { _cambiosListas.value++ }
-        motor = Motor(File(app.filesDir, "sincro.json"), { SERVIDOR_EN_LINEA }, AlmacenAndroid(app))
+        motor = Motor(File(app.filesDir, "sincro.json"), { SERVIDOR_SINCRO }, AlmacenAndroid(app))
         actualizar()
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             private var visibles = 0

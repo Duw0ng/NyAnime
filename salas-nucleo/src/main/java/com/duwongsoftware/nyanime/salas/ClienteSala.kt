@@ -7,6 +7,7 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
@@ -25,7 +26,11 @@ class ClienteSala(
     private val perfil: Perfil,
     private val crear: Boolean = false,
     private val nombreSala: String = "",
-    private val oyente: Oyente
+    private val oyente: Oyente,
+    /** La contraseña de la sala, si tiene. */
+    private val clave: String = "",
+    /** La cuenta de SyncRoom. Solo se usa si es de este mismo servidor. */
+    cuenta: CuentaSala? = null
 ) : SalaSincronizable {
     interface Oyente {
         fun alConectar() {}
@@ -40,6 +45,10 @@ class ClienteSala(
         fun alFin(urlEpisodio: String) {}
         /** Se cerró la conexión para siempre ([motivo] para mostrar), por ejemplo si te sacaron o la sala no existe. */
         fun alDesconectar(motivo: String) {}
+        /** La sala tiene contraseña y no se escribió, o no es esa ([motivo] para mostrar). La conexión queda cerrada. */
+        fun alPedirClave(motivo: String) = alDesconectar(motivo)
+        /** Desde la página web pidieron el episodio [numero] de ese anime: la app lo pone con [ponerMedio]. */
+        fun alElegirEpisodio(urlAnime: String, numero: Int, por: String) {}
         /** Se cortó y se está reconectando ([intento] 1, 2, 3...). */
         fun alReconectar(intento: Int) {}
     }
@@ -53,6 +62,22 @@ class ClienteSala(
     /** Diferencia entre la hora del servidor y la de este equipo (ms). */
     @Volatile var desfaseReloj = 0L
         private set
+    /** El servidor tiene página web con reproductor (SyncRoom). En las salas del wifi y en Cloudflare, no. */
+    @Volatile var permiteVideoWeb = false
+        private set
+    /** La página web deja elegir episodios, si alguna app le manda la lista. */
+    @Volatile var permiteEpisodios = false
+        private set
+    /** El servidor deja poner contraseña a la sala. */
+    @Volatile var permiteClave = false
+        private set
+    /** Cualquiera puede armar una sala en su propio servidor e invitar: la sesión no se le manda a otro que al que la dio. */
+    private val sesion = cuenta?.takeIf { it.servidor == servidor.trimEnd('/') }?.sesion
+    /** El servidor reconoció la cuenta. */
+    @Volatile var conCuenta = false
+        private set
+    /** Lo da el servidor al entrar: con él se vuelve a la misma sala si se corta, aunque la hayan cerrado. */
+    @Volatile private var pase = ""
     private var mejorIdaYVuelta = Long.MAX_VALUE
 
     val miId get() = perfil.id
@@ -92,7 +117,13 @@ class ClienteSala(
             webSocket.send(
                 JSONObject().put("t", "hola").put("id", perfil.id).put("nombre", perfil.nombre)
                     .put("avatar", perfil.avatar).put("cliente", perfil.cliente)
-                    .put("version", VERSION_PROTOCOLO).put("nombreSala", nombreSala).toString()
+                    .put("version", VERSION_PROTOCOLO).put("nombreSala", nombreSala)
+                    .put("capacidades", JSONArray().put("clave"))
+                    .apply {
+                        if (clave.isNotEmpty()) put("clave", clave)
+                        if (sesion != null) put("cuenta", sesion)
+                        if (pase.isNotEmpty()) put("pase", pase)
+                    }.toString()
             )
         }
 
@@ -115,6 +146,13 @@ class ClienteSala(
     private fun recibir(m: JSONObject) {
         when (m.optString("t")) {
             "bienvenida" -> {
+                val sabe = m.optJSONArray("capabilities")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+                permiteVideoWeb = "web_media" in sabe
+                permiteEpisodios = "episodes" in sabe
+                permiteClave = "room_password" in sabe
+                conCuenta = !m.isNull("cuenta") && m.optString("cuenta").isNotBlank()
+                pase = m.optString("pase")
+                episodiosMandados = 0
                 conectado = true
                 entroAlgunaVez = true
                 intentos = 0
@@ -140,6 +178,7 @@ class ClienteSala(
                 while (chat.size > 200) chat.removeAt(0)
                 oyente.alChat(it)
             }
+            "elegir_episodio" -> oyente.alElegirEpisodio(m.optString("urlAnime"), m.optInt("numero", -1), m.optString("por"))
             "reaccion" -> oyente.alReaccion(m.optString("id"), m.optString("nombre"), m.optString("emoji"))
             "aviso" -> oyente.alAviso(trFrase(m.optString("texto")))
             "fin" -> oyente.alFin(m.optString("urlEpisodio"))
@@ -148,7 +187,7 @@ class ClienteSala(
                 val texto = trFrase(m.optString("texto"))
                 if (m.optBoolean("fatal")) {
                     cerrado = true
-                    oyente.alDesconectar(texto)
+                    if (m.optString("codigo") == "clave") oyente.alPedirClave(texto) else oyente.alDesconectar(texto)
                 } else oyente.alError(texto)
             }
         }
@@ -202,6 +241,39 @@ class ClienteSala(
 
     fun enviarChat(texto: String) = mandar(accion("chat").put("texto", texto))
     fun reaccionar(emoji: String) = mandar(accion("reaccion").put("emoji", emoji))
+    /** El origen de la página web de la sala: "https://salas.ejemplo.com". */
+    val origenWeb: String get() = servidor.trimEnd('/')
+    /** Le da a la página web un enlace para ver [urlEpisodio]. No cambia el episodio ni el minuto de la sala. */
+    fun mostrarEnWeb(urlEpisodio: String, enlace: VideoEnWeb.Enlace): Boolean {
+        val m = sala?.medio ?: return false
+        if (!conectado || !permiteVideoWeb || !puedoControlar || !VideoEnWeb.seguro(enlace.url) ||
+            m.urlEpisodio.trimEnd('/') != urlEpisodio.trimEnd('/')) return false
+        return mandar(accion("web_media").put("episode", m.urlEpisodio).put("source", m.fuenteId)
+            .put("url", enlace.url).put("format", if (enlace.esHls) "hls" else "file"))
+    }
+    @Volatile private var episodiosMandados = 0L
+    /**
+     * Le da a la página web los números de los episodios de [urlAnime], para elegir desde ahí. Se puede llamar en cada
+     * cambio de la sala: solo los manda si hacen falta. Los enlaces no salen de la app.
+     */
+    fun ofrecerEpisodios(urlAnime: String, numeros: List<Int>) {
+        val s = sala ?: return
+        val m = s.medio ?: return
+        if (!conectado || !permiteEpisodios || s.catalogo || !puedoControlar || urlAnime.isBlank() || m.urlAnime != urlAnime) return
+        val tramos = tramos(numeros)
+        val ahora = System.currentTimeMillis()
+        if (tramos.isEmpty() || ahora - episodiosMandados < 5_000) return
+        episodiosMandados = ahora
+        mandarTramos(m, tramos)
+    }
+    /** Ya no se pueden elegir desde la web (se cerró el reproductor que tenía la lista). */
+    fun retirarEpisodios() {
+        if (conectado && permiteEpisodios) { episodiosMandados = 0; mandarTramos(null, emptyList()) }
+    }
+    private fun mandarTramos(m: Medio?, tramos: List<IntRange>) = mandar(
+        accion("catalogo").put("urlAnime", m?.urlAnime.orEmpty()).put("fuenteId", m?.fuenteId.orEmpty())
+            .put("episodios", JSONArray().apply { tramos.forEach { put(JSONArray().put(it.first).put(it.last)) } }))
+
     fun ponerMedio(medio: Medio, pos: Long = 0) = mandar(accion("medio").put("medio", medio.json()).put("pos", pos))
     override fun play(pos: Long): Boolean = mandar(accion("control").put("accion", "play").put("pos", pos))
     override fun pausa(pos: Long): Boolean = mandar(accion("control").put("accion", "pausa").put("pos", pos))
@@ -228,6 +300,9 @@ class ClienteSala(
     fun pasarAnfitrion(idUsuario: String) = mandar(accion("anfitrion").put("id", idUsuario))
     fun expulsar(idUsuario: String) = mandar(accion("expulsar").put("id", idUsuario))
 
+    /** Pone o cambia la contraseña de la sala (vacía la quita). Solo el anfitrión. Quienes ya están, siguen. */
+    fun ponerClave(nueva: String) = mandar(accion("clave_sala").put("clave", nueva))
+
     /** Sale de la sala. */
     fun salir() {
         cerrado = true
@@ -238,4 +313,14 @@ class ClienteSala(
         reloj.shutdown()
         http.dispatcher.executorService.shutdown()
     }
+}
+
+/** 1,2,3,5 → 1..3, 5..5. Hasta 500 tramos y 5000 episodios, que es lo que acepta el servidor. */
+internal fun tramos(numeros: List<Int>): List<IntRange> {
+    val r = ArrayList<IntRange>()
+    for (n in numeros.filter { it in 0..99_999 }.distinct().sorted().take(5000)) {
+        val u = r.lastOrNull()
+        if (u != null && u.last + 1 == n) r[r.size - 1] = u.first..n else r.add(n..n)
+    }
+    return r.take(500)
 }

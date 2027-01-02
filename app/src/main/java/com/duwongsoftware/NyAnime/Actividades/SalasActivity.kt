@@ -10,7 +10,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.Extensiones
+import com.duwongsoftware.NyAnime.Utiles.Salas.CuentaVista
 import com.duwongsoftware.NyAnime.Utiles.Salas.EstiloSala
 import com.duwongsoftware.NyAnime.Utiles.Salas.EstiloSala.dp
 import com.duwongsoftware.NyAnime.Utiles.Salas.SalaAndroid
@@ -27,6 +29,13 @@ class SalasActivity : AppCompatActivity(), SalaAndroid.Escucha {
     private var descubridor: DescubridorSalas? = null
     private var enRed: List<SalaEnRed> = emptyList()
     private var listaRed: LinearLayout? = null
+    private val elegirFoto = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val cuenta = SalaAndroid.cuenta
+        if (uri != null && cuenta != null) {
+            SalaAndroid.aviso(tr("Subiendo la foto…"))
+            SalaAndroid.conCuenta({ cuenta.conFoto(CuentaVista.prepararFoto(applicationContext, uri)) })
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +72,7 @@ class SalasActivity : AppCompatActivity(), SalaAndroid.Escucha {
     override fun onResume() {
         super.onResume()
         SalaAndroid.escuchar(this)
+        SalaAndroid.cargarCuenta()
         armar()
     }
 
@@ -99,7 +109,7 @@ class SalasActivity : AppCompatActivity(), SalaAndroid.Escucha {
         tarjeta().apply {
             addView(LinearLayout(context).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                addView(EstiloSala.avatar(context, perfil.avatar, 44))
+                addView(EstiloSala.avatar(context, perfil.avatar, SalaAndroid.cuenta?.urlFoto, 44))
                 addView(LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(context, 12), 0, 0, 0)
@@ -110,6 +120,7 @@ class SalasActivity : AppCompatActivity(), SalaAndroid.Escucha {
                     setOnClickListener { editarPerfil = true; armar() }
                 })
             })
+            armarCuenta(this)
         }
 
         SalaAndroid.invitacion?.let { inv ->
@@ -125,6 +136,27 @@ class SalasActivity : AppCompatActivity(), SalaAndroid.Escucha {
             }
         }
 
+        SalaAndroid.pedidoClave?.let { p ->
+            tarjeta().apply {
+                addView(EstiloSala.texto(context, tr("La sala {0} tiene contraseña", p.codigo), 18f, negrita = true))
+                addView(EstiloSala.texto(context, if (p.equivocada) tr("Esa no es la contraseña. Probá de nuevo.") else tr("Pedísela a quien te invitó."), 14f,
+                    if (p.equivocada) EstiloSala.ROJO else EstiloSala.SUAVE))
+                addView(espacio())
+                val clave = EstiloSala.campo(context, tr("Contraseña de la sala")).apply {
+                    inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                }
+                addView(clave)
+                addView(espacio(12))
+                addView(LinearLayout(context).apply {
+                    addView(EstiloSala.boton(context, tr("Entrar")) {
+                        if (clave.text.isNotEmpty()) SalaAndroid.unirse(p.servidor, p.codigo, p.local, clave.text.toString())
+                    })
+                    addView(View(context), LinearLayout.LayoutParams(dp(context, 10), 1))
+                    addView(EstiloSala.boton(context, tr("Cancelar"), lleno = false) { SalaAndroid.pedidoClave = null; armar() })
+                })
+            }
+        }
+
         SalaAndroid.ultimoError?.let { contenido.addView(EstiloSala.texto(this, it, 14f, EstiloSala.ROJO).apply { setPadding(0, 0, 0, dp(context, 12)) }) }
 
         when {
@@ -135,6 +167,34 @@ class SalasActivity : AppCompatActivity(), SalaAndroid.Escucha {
             }
             SalaAndroid.activa && SalaAndroid.sala != null -> { armarSalaActual(); dejarDeBuscar() }
             else -> { armarCrearOUnirse(); buscar() }
+        }
+    }
+
+    /** La cuenta de las salas, debajo del perfil: es opcional y sirve para tener una foto. */
+    private fun armarCuenta(donde: LinearLayout) = donde.run {
+        val cuenta = SalaAndroid.cuenta
+        fun accion(texto: String, alTocar: () -> Unit) = EstiloSala.texto(context, texto, 14f, EstiloSala.NARANJA, true).apply {
+            setPadding(0, dp(context, 10), dp(context, 18), 0)
+            setOnClickListener { alTocar() }
+        }
+        addView(espacio())
+        if (cuenta == null) {
+            addView(EstiloSala.texto(context, tr("Con una cuenta podés tener una foto en vez del dibujo, y entrar a tus salas permanentes. Es opcional."), 13f, EstiloSala.SUAVE))
+            addView(LinearLayout(context).apply {
+                addView(accion(tr("Ingresar")) { CuentaVista.ingresar(this@SalasActivity, crear = false) })
+                addView(accion(tr("Crear cuenta")) { CuentaVista.ingresar(this@SalasActivity, crear = true) })
+            })
+        } else {
+            addView(EstiloSala.texto(context, tr("Cuenta: @{0}", cuenta.usuario), 13f, EstiloSala.SUAVE))
+            if (SalaAndroid.activa && SalaAndroid.cliente?.conCuenta == false && !SalaAndroid.esLocal)
+                addView(EstiloSala.texto(context, tr("Salí de la sala y volvé a entrar para usar tu cuenta."), 13f, EstiloSala.SUAVE))
+            addView(LinearLayout(context).apply {
+                addView(accion(if (cuenta.foto.isBlank()) tr("Poner una foto") else tr("Cambiar foto")) {
+                    runCatching { elegirFoto.launch("image/*") }.onFailure { SalaAndroid.aviso(tr("No hay una app para elegir fotos")) }
+                })
+                if (cuenta.foto.isNotBlank()) addView(accion(tr("Quitar foto")) { SalaAndroid.conCuenta({ cuenta.sinFoto() }) })
+                addView(accion(tr("Cerrar sesión")) { SalaAndroid.cerrarCuenta() })
+            })
         }
     }
 
@@ -203,6 +263,33 @@ class SalasActivity : AppCompatActivity(), SalaAndroid.Escucha {
             addView(EstiloSala.boton(context, tr("Unirme")) {
                 val inv = SalaAndroid.interpretar(codigo.text.toString())
                 if (inv == null) codigo.error = tr("Código no válido") else SalaAndroid.unirse(inv.first, inv.second)
+            })
+        }
+        tarjeta().apply {
+            addView(EstiloSala.texto(context, tr("Servidor de salas en línea"), 18f, negrita = true))
+            addView(espacio())
+            val campo = EstiloSala.campo(context, "https://").apply {
+                setText(SalaAndroid.servidorEnLinea)
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+            }
+            addView(campo)
+            addView(espacio(12))
+            addView(LinearLayout(context).apply {
+                addView(EstiloSala.boton(context, tr("Guardar")) {
+                    val u = runCatching { java.net.URI(campo.text.toString().trim().trimEnd('/')) }.getOrNull()
+                    if (u == null || u.scheme != "https" || u.host.isNullOrBlank() || u.userInfo != null || !u.path.isNullOrEmpty() || u.query != null)
+                        campo.error = tr("Poné solo la dirección, así: https://salas.ejemplo.com")
+                    else {
+                        SalaAndroid.servidorEnLinea = u.toString()
+                        SalaAndroid.aviso(tr("Servidor guardado"))
+                    }
+                })
+                addView(View(context), LinearLayout.LayoutParams(dp(context, 10), 1))
+                addView(EstiloSala.boton(context, tr("Usar el de NyAnime"), lleno = false) {
+                    SalaAndroid.servidorEnLinea = ""
+                    campo.setText(SalaAndroid.servidorEnLinea)
+                    campo.error = null
+                })
             })
         }
         tarjeta().apply {
@@ -281,9 +368,9 @@ class SalasActivity : AppCompatActivity(), SalaAndroid.Escucha {
                 addView(LinearLayout(context).apply {
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(0, dp(context, 8), 0, 0)
-                    addView(EstiloSala.avatar(context, m.avatar, 34, if (m.anfitrion) EstiloSala.NARANJA else null))
+                    addView(EstiloSala.avatar(context, m.avatar, SalaAndroid.foto(m.foto), 34, if (m.anfitrion) EstiloSala.NARANJA else null))
                     addView(EstiloSala.texto(context, "  " + m.nombre + (if (m.id == yo) tr(" (vos)") else "") +
-                        " · " + (if (m.cliente == "android") "Android" else "PC") + (if (m.anfitrion) tr(" · anfitrión") else ""), 14f))
+                        " · " + m.equipo + (if (m.anfitrion) tr(" · anfitrión") else ""), 14f))
                 })
             }
             if (SalaAndroid.soyAnfitrion) {
@@ -304,6 +391,12 @@ class SalasActivity : AppCompatActivity(), SalaAndroid.Escucha {
                         setOnCheckedChangeListener { _, v -> SalaAndroid.cliente?.ajustes(esperarATodos = v) }
                     })
                 })
+                if (SalaAndroid.cliente?.permiteClave == true) {
+                    addView(espacio())
+                    addView(EstiloSala.boton(context, if (sala.protegida) tr("Cambiar o quitar la contraseña") else tr("Poner contraseña a la sala"), lleno = false) {
+                        CuentaVista.claveDeLaSala(this@SalasActivity)
+                    })
+                }
             }
         }
     }

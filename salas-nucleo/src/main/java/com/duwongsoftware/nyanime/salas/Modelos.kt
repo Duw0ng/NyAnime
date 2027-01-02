@@ -7,8 +7,11 @@ import org.json.JSONObject
 /** Versión del protocolo de salas (ServidorRaveV2/nyanime-salas/PROTOCOLO.md). */
 const val VERSION_PROTOCOLO = 1
 
-/** Servidor de las salas en línea y de la sincronización (Cloudflare). */
-const val SERVIDOR_EN_LINEA = "https://nyanime-salas.duwong-oficial.workers.dev"
+/** Servidor de las salas en línea (SyncRoom). También tiene página web, para entrar sin la app. */
+const val SERVIDOR_EN_LINEA = "https://rooms.damemitraduccion.com"
+
+/** Servidor de la sincronización entre los equipos de cada uno (Cloudflare). No es el de las salas. */
+const val SERVIDOR_SINCRO = "https://nyanime-salas.duwong-oficial.workers.dev"
 
 /** Letras de los códigos de sala (sin 0/O/1/I para que no se confundan). */
 const val LETRAS_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -76,24 +79,29 @@ data class Miembro(
     val cliente: String,
     val cargando: Boolean,
     val anfitrion: Boolean,
-    val puedeControlar: Boolean
+    val puedeControlar: Boolean,
+    /** Ruta de su foto en el servidor, o vacío (ver [CuentaSala.urlDeFoto]). */
+    val foto: String = ""
 ) {
+    /** Dónde está: los de la página web entran con cliente "web". */
+    val equipo get() = when (cliente) { "android" -> "Android"; "web" -> "Web"; else -> "PC" }
+
     companion object {
         fun de(o: JSONObject) = Miembro(
             o.optString("id"), o.optString("nombre"), o.optString("avatar"), o.optString("cliente"),
-            o.optBoolean("cargando"), o.optBoolean("anfitrion"), o.optBoolean("puedeControlar")
+            o.optBoolean("cargando"), o.optBoolean("anfitrion"), o.optBoolean("puedeControlar"), o.optString("foto")
         )
     }
 }
 
-data class MensajeChat(val id: String, val de: String, val nombre: String, val avatar: String, val texto: String, val hora: Long) {
+data class MensajeChat(val id: String, val de: String, val nombre: String, val avatar: String, val texto: String, val hora: Long, val foto: String = "") {
     fun json(): JSONObject = JSONObject().put("id", id).put("de", de).put("nombre", nombre)
         .put("avatar", avatar).put("texto", texto).put("hora", hora)
 
     companion object {
         fun de(o: JSONObject) = MensajeChat(
             o.optString("id"), o.optString("de"), o.optString("nombre"), o.optString("avatar"),
-            o.optString("texto"), o.optLong("hora")
+            o.optString("texto"), o.optLong("hora"), o.optString("foto")
         )
     }
 }
@@ -124,18 +132,28 @@ data class EstadoSala(
     val cola: List<Medio>,
     val esperando: String?,
     /** Votación abierta (vacía = no hay). */
-    val opciones: List<Opcion> = emptyList()
+    val opciones: List<Opcion> = emptyList(),
+    /** La página web ya tiene la lista de episodios (solo SyncRoom). */
+    val catalogo: Boolean = false,
+    /** La página web ya tiene un video para mostrar (solo SyncRoom). */
+    val enWeb: Boolean = false,
+    /** Para entrar hay que escribir una contraseña (solo SyncRoom). */
+    val protegida: Boolean = false
 ) {
     companion object {
+        /** SyncRoom abre las salas nuevas con un video de muestra para la web. En la app es una sala vacía: todavía nadie eligió qué ver. */
+        private fun esMuestra(m: Medio) = m.fuenteId == "syncroom" && m.urlEpisodio.substringBefore('#').endsWith("/orbitas.webm")
+
         fun de(o: JSONObject): EstadoSala = EstadoSala(
             o.optString("codigo"), o.optString("nombre"), o.optString("anfitrion"),
             o.optBoolean("controlLibre"), o.optBoolean("esperarATodos", true),
             lista(o.optJSONArray("miembros")) { Miembro.de(it) },
-            Medio.de(o.optJSONObject("medio")),
+            Medio.de(o.optJSONObject("medio"))?.takeUnless { esMuestra(it) },
             Reproduccion.de(o.optJSONObject("rep")),
             lista(o.optJSONArray("cola")) { Medio.de(it) },
             o.optString("esperando").ifBlank { null }?.takeIf { !o.isNull("esperando") },
-            lista(o.optJSONArray("opciones")) { Opcion.de(it) }
+            lista(o.optJSONArray("opciones")) { Opcion.de(it) },
+            o.optBoolean("catalogo"), o.optBoolean("web"), o.optBoolean("protegida")
         )
     }
 }

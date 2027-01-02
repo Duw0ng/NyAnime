@@ -3,6 +3,8 @@ package com.duwongsoftware.nyanime.escritorio.nucleo
 import android.util.Log
 import com.duwongsoftware.nyanime.api.Fuente
 import com.duwongsoftware.nyanime.api.Servidor
+import com.duwongsoftware.nyanime.salas.PruebaWeb
+import com.duwongsoftware.nyanime.salas.VideoEnWeb
 
 /**
  * Consigue el video de un episodio probando todo lo que hay, en orden:
@@ -85,6 +87,22 @@ object ResolverEpisodio {
         }
         for (servidor in resto) probar(servidor)?.let { return it }
         return null
+    }
+
+    /**
+     * Los servidores para probar en la página web de la sala: primero el que se está viendo ([actual]), después el de
+     * la extensión y los demás. No cambia lo que se está viendo ni el servidor preferido.
+     */
+    fun servidoresParaWeb(fuente: Fuente, urlEpisodio: String, actual: VideoExtraido?): List<PruebaWeb.Servidor> {
+        fun enlace(v: VideoExtraido?) = v?.let { VideoEnWeb.Enlace(it.url, it.esHls) }
+        val deLaExtension = claveDeLaExtension(fuente)
+        val lista = ArrayList<PruebaWeb.Servidor>()
+        if (actual != null && actual.url.startsWith("http")) lista += PruebaWeb.Servidor(nombreLindo(actual.servidor)) { enlace(actual) }
+        if (actual?.clave != deLaExtension) lista += PruebaWeb.Servidor(fuente.nombre) { enlace(conLaExtension(fuente, urlEpisodio)) }
+        servidoresExtraibles(fuente, urlEpisodio).filter { it.url != actual?.clave }.forEach { s ->
+            lista += PruebaWeb.Servidor(nombreLindo(s.nombre)) { enlace(Extractores.extraer(s.url, nombreLindo(s.nombre), urlEpisodio)) }
+        }
+        return lista
     }
 
     /** "streamwishopción 6" (Henaojara) -> "Streamwish". */

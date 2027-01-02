@@ -1,14 +1,14 @@
-NyAnime 1.3.1 para Windows
+NyAnime 1.4.0 para Windows
 
-ARREGLADO EN LA 1.3.1
-- JKAnime cambió su página y los animes no abrían. Ya abren de nuevo.
-- Conectar AniList o MyAnimeList: al autorizar, el navegador ahora vuelve a NyAnime.
-- Los links de invitación a una sala abren NyAnime.
-- Para conectar AniList ya no aparece el Client ID: alcanza con iniciar sesión.
+LO NUEVO DE LA 1.4
+- Las salas en línea ahora también se abren desde el navegador, sin instalar NyAnime.
+- El video puede verse en la web, si el servidor del episodio lo permite. Desde ahí también se eligen episodios.
+- Salas con contraseña: el anfitrión la pone, la cambia o la quita desde la sala.
+- Cuenta opcional, la misma que en la web, con foto de perfil.
+- Si se corta la conexión, volvés solo a la sala, aunque tenga contraseña.
+- AnimeFLV: volvieron los animes del inicio.
 
-LO NUEVO DE LA 1.3
-- La app también está en inglés. Se elige sola según tu equipo, o la cambiás en Ajustes.
-- Podés agregar listas de extensiones de otras personas. No se usan hasta que las marques como confiables.
+IMPORTANTE: las salas en línea cambiaron de servidor. Para verse en la misma sala, todos tienen que tener la 1.4.0.
 
 
 TODO LO QUE TIENE
@@ -57,6 +57,8 @@ TU BIBLIOTECA
 
 VER CON OTRAS PERSONAS
 - Salas para mirar lo mismo al mismo tiempo, en línea o en tu wifi, sin crear una cuenta.
+- A las salas en línea también se entra desde el navegador.
+- Contraseña para la sala, y cuenta opcional con tu foto.
 - Chat, reacciones, cola de episodios y votaciones para elegir qué ver.
 - Tu estado en Discord, con un botón para unirse a tu sala.
 
@@ -66,7 +68,7 @@ EN LA TELE
 CON EL CELULAR (con NyAnime para Android)
 - Sincronización: lo que mirás en un equipo sigue en el otro. Viaja cifrada.
 - El celular como control remoto de la PC.
-- Salas compartidas entre PC y Android.
+- Salas compartidas entre PC, Android y el navegador.
 
 A TU GUSTO
 - Temas: 8 colores y 5 fondos, o los tuyos.

@@ -9,13 +9,16 @@ import com.duwongsoftware.NyAnime.Utiles.AsistenteReproductor
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.Fuentes
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.SeguirEnOtraWeb
 import com.duwongsoftware.NyAnime.Utiles.Extractores.ResolverEpisodio
+import com.duwongsoftware.NyAnime.Utiles.Extractores.VideoExtraido
 import com.duwongsoftware.NyAnime.Utiles.Fuentes.EpisodiosActuales
 import com.duwongsoftware.NyAnime.Utiles.Transmision.DialogoTransmitir
 import com.duwongsoftware.NyAnime.Utiles.Transmision.VideoParaTV
+import com.duwongsoftware.NyAnime.Utiles.Salas.DialogoVideoWeb
 import com.duwongsoftware.NyAnime.Utiles.Salas.PanelSala
 import com.duwongsoftware.NyAnime.Utiles.Salas.ReaccionesFlotantes
 import com.duwongsoftware.NyAnime.Utiles.Salas.SalaAndroid
 import com.duwongsoftware.nyanime.salas.MensajeChat
+import com.duwongsoftware.nyanime.salas.PruebaWeb
 import com.duwongsoftware.nyanime.salas.Sincronizador
 import androidx.media3.common.ForwardingPlayer
 import android.annotation.SuppressLint
@@ -170,6 +173,7 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
         override fun run() {
             runCatching { contarTiempo() }
             runCatching { sincro?.revisar() }
+            runCatching { webAutomatica() }
             relojSala.postDelayed(this, 500)
         }
     }
@@ -241,9 +245,30 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
         override fun seekBack() = irAUsuario(currentPosition - seekBackIncrement)
     }
 
+    /** Busca un servidor que se pueda ver en la página web de la sala. Acá se sigue viendo lo mismo. */
+    private fun mostrarEnWeb() {
+        DialogoVideoWeb(this, link, servidoresParaWeb() ?: return).mostrar()
+    }
+
+    /** Si está activado, muestra cada episodio en la web apenas empieza a verse acá. */
+    private fun webAutomatica() {
+        val c = SalaAndroid.cliente ?: return
+        if (!SalaAndroid.webAutomatica || mPlayer?.playbackState != Player.STATE_READY) return
+        SalaAndroid.videoWeb.revisar(c, link, servidoresParaWeb() ?: return)
+    }
+
+    private fun servidoresParaWeb(): (() -> List<PruebaWeb.Servidor>)? {
+        val episodio = link
+        val fuente = Fuentes.porUrl(episodio) ?: return null
+        // Un video descargado o que pasa por el celular no se ve desde afuera
+        val url = mPlayer?.currentMediaItem?.localConfiguration?.uri?.toString()?.takeIf { it.startsWith("https://") }
+        val actual = url?.let { VideoExtraido(it, emptyMap(), tr("El que estás viendo"), claveActual, hlsForzado || it.contains("m3u8", true)) }
+        return { ResolverEpisodio.servidoresParaWeb(fuente, episodio, actual) }
+    }
+
     private fun abrirSala() {
         if (SalaAndroid.activa) {
-            PanelSala(this) {
+            PanelSala(this, mostrarEnWeb = { mostrarEnWeb() }) {
                 EpisodiosActuales.siguiente(link)?.let { SalaAndroid.medioDe(it.Link, it.Titulo_Anime) }
             }.mostrar()
         } else {
@@ -290,7 +315,17 @@ class ExoPlayerActivity : AppCompatActivity(), Player.Listener {
         controles = com.duwongsoftware.NyAnime.Utiles.ControlesReproductor(this,
             sePuede = { mPlayer != null && playerView.isVisible && !Selector_caps.isShown && !(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) },
             cancelarToque = { super.dispatchTouchEvent(it) },
-            alBloquear = { bloqueada -> if (bloqueada) playerView.hideController(); playerView.useController = !bloqueada })
+            alBloquear = { bloqueada -> if (bloqueada) playerView.hideController(); playerView.useController = !bloqueada },
+            saltar = { ms ->
+                val p = mPlayer
+                // El primer toque mostró los controles: no hacen falta para saltar
+                playerView.hideController()
+                if (p == null) false else {
+                    val destino = (p.currentPosition + ms).coerceAtLeast(0)
+                    irAUsuario(if (p.duration > 0) destino.coerceAtMost((p.duration - 1000).coerceAtLeast(0)) else destino)
+                    true
+                }
+            })
         findViewById<AppCompatButton>(R.id.Boton_Candado).setOnClickListener { controles?.bloquear() }
         findViewById<AppCompatButton>(R.id.Boton_Velocidad).setOnClickListener { elegirVelocidad() }
         mostrarVelocidad()

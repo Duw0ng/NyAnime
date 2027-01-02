@@ -57,6 +57,7 @@ import com.duwongsoftware.nyanime.remoto.Aparato
 import com.duwongsoftware.nyanime.remoto.Ordenes
 import com.duwongsoftware.nyanime.salas.ClienteSala
 import com.duwongsoftware.nyanime.salas.Medio
+import com.duwongsoftware.nyanime.salas.PruebaWeb
 import com.duwongsoftware.nyanime.salas.Sincronizador
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
@@ -264,6 +265,27 @@ private class SesionReproductor(
         val sala = SalaActiva.sala ?: return
         if (sala.medio?.urlEpisodio == episodio.urlEpisodio) return
         if (SalaActiva.puedoControlar) SalaActiva.ponerEpisodio(medioDe(indice))
+    }
+
+    /** Los servidores de este episodio, para probarlos en la página web de la sala. */
+    fun servidoresParaWeb(): () -> List<PruebaWeb.Servidor> {
+        val f = fuente; val url = episodio.urlEpisodio; val v = video
+        return { ResolverEpisodio.servidoresParaWeb(f, url, v) }
+    }
+
+    /** Deja la página web al día: la lista para elegir y, si está activado, el video de este episodio. */
+    fun atenderWeb() {
+        val c = SalaActiva.cliente ?: return
+        if (salaEnOtraCosa) return
+        c.ofrecerEpisodios(p.urlAnime, p.episodios.map { it.numero })
+        if (SalaActiva.webAutomatica && video != null) SalaActiva.videoWeb.revisar(c, episodio.urlEpisodio, servidoresParaWeb())
+    }
+
+    /** Desde la web eligieron un episodio. */
+    fun elegidoDesdeLaWeb(urlAnime: String, numero: Int) {
+        if (urlAnime != p.urlAnime || !SalaActiva.puedoControlar) return
+        val i = p.episodios.indexOfFirst { it.numero == numero }
+        if (i >= 0 && i != indice) SalaActiva.ponerEpisodio(medioDe(i))
     }
 
     private fun sinPermiso() = SalaActiva.avisar(tr("Solo el anfitrión (o quien tenga permiso) puede controlar el video"), true)
@@ -702,6 +724,11 @@ fun PantallaReproductor(p: Pantalla.Reproducir) {
     LaunchedEffect(clienteSala) { s.conectarSala(clienteSala); if (clienteSala != null) s.panelSala = true }
     LaunchedEffect(SalaActiva.medio?.urlEpisodio) { s.seguirSala() }
     LaunchedEffect(s.indice, hayEstadoSala) { if (hayEstadoSala) s.proponerALaSala() }
+    LaunchedEffect(SalaActiva.sala, s.video, s.indice, SalaActiva.webAutomatica) { s.atenderWeb() }
+    LaunchedEffect(SalaActiva.pedidoDeLaWeb) {
+        SalaActiva.pedidoDeLaWeb?.let { (anime, numero) -> SalaActiva.pedidoDeLaWeb = null; s.elegidoDesdeLaWeb(anime, numero) }
+    }
+    DisposableEffect(s) { onDispose { SalaActiva.cliente?.retirarEpisodios() } }
     val finSinCola = SalaActiva.finSinCola
     LaunchedEffect(finSinCola) {
         if (finSinCola != null && finSinCola == s.episodio.urlEpisodio) {
@@ -921,7 +948,9 @@ private fun VistaReproductor(s: SesionReproductor) {
     }
     if (SalaActiva.activa && s.panelSala) {
         val sig = if (s.haySiguiente) s.medioDe(s.indice + 1) else null
-        PanelSala(Modifier.width(340.dp).fillMaxHeight(), sig) { s.panelSala = false }
+        PanelSala(Modifier.width(340.dp).fillMaxHeight(), sig,
+            servidoresWeb = if (s.salaEnOtraCosa) null else s.servidoresParaWeb()
+        ) { s.panelSala = false }
     }
     }
 }

@@ -2,7 +2,7 @@ package com.duwongsoftware.nyanime.escritorio.nucleo
 
 import com.duwongsoftware.nyanime.idioma.tr
 import android.util.Log
-import com.duwongsoftware.nyanime.salas.SERVIDOR_EN_LINEA
+import com.duwongsoftware.nyanime.salas.SERVIDOR_SINCRO
 import com.duwongsoftware.nyanime.sincro.Almacen
 import com.duwongsoftware.nyanime.sincro.ErrorSincro
 import com.duwongsoftware.nyanime.sincro.Estadisticas
@@ -41,7 +41,7 @@ object SincroPC {
     private const val TAG = "Sincro"
     private const val CADA_MS = 3 * 60_000L
 
-    val motor by lazy { Motor(Datos.archivo("sincro.json"), { SERVIDOR_EN_LINEA }, AlmacenPC) }
+    val motor by lazy { Motor(Datos.archivo("sincro.json"), { SERVIDOR_SINCRO }, AlmacenPC) }
     private val _estado by lazy { MutableStateFlow(Estado(motor.vinculado, ultima = motor.ultimaVez)) }
     val estado: StateFlow<Estado> get() = _estado
 

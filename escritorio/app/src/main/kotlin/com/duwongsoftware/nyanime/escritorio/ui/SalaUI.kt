@@ -32,16 +32,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.duwongsoftware.nyanime.api.EpisodioFuente
+import com.duwongsoftware.nyanime.escritorio.nucleo.FotoPerfil
 import com.duwongsoftware.nyanime.escritorio.nucleo.Fuentes
+import com.duwongsoftware.nyanime.salas.CuentaSala
 import com.duwongsoftware.nyanime.salas.DescubridorSalas
 import com.duwongsoftware.nyanime.salas.Medio
 import com.duwongsoftware.nyanime.salas.Miembro
+import com.duwongsoftware.nyanime.salas.PruebaWeb
 import com.duwongsoftware.nyanime.salas.SalaEnRed
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -94,6 +98,7 @@ fun SeguirSala(nav: Navegacion) {
 fun PantallaSalas() {
     val scroll = rememberScrollState()
     var editarPerfil by remember { mutableStateOf(!SalaActiva.perfilListo) }
+    LaunchedEffect(Unit) { SalaActiva.cargarCuenta() }
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(32.dp).widthIn(max = 980.dp)) {
         Text(tr("Salas"), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Colores.texto)
         Text(
@@ -111,7 +116,7 @@ fun PantallaSalas() {
             Modifier.clip(RoundedCornerShape(14.dp)).background(Colores.superficie).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Avatar(perfil.avatar, 44)
+            Avatar(perfil.avatar, 44, foto = SalaActiva.cuenta?.urlFoto)
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(perfil.nombre, fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 17.sp)
@@ -120,7 +125,13 @@ fun PantallaSalas() {
             Spacer(Modifier.width(18.dp))
             TextButton(onClick = { editarPerfil = true }) { Text(tr("Cambiar")) }
         }
+        CuentaDeSalas()
         Spacer(Modifier.height(20.dp))
+
+        SalaActiva.pedidoClave?.let { p ->
+            PedirClave(p)
+            Spacer(Modifier.height(16.dp))
+        }
 
         SalaActiva.invitacion?.let { inv ->
             Tarjeta {
@@ -166,12 +177,138 @@ private fun Tarjeta(contenido: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-fun Avatar(emoji: String, tam: Int, borde: Color? = null) {
+fun Avatar(emoji: String, tam: Int, borde: Color? = null, foto: String? = null) {
     Box(
         Modifier.size(tam.dp).clip(CircleShape).background(Colores.superficie2)
             .then(if (borde != null) Modifier.border(2.dp, borde, CircleShape) else Modifier),
         contentAlignment = Alignment.Center
-    ) { Text(emoji, fontSize = (tam * 0.55f).sp) }
+    ) {
+        Text(emoji, fontSize = (tam * 0.55f).sp)
+        if (foto != null) ImagenRemota(foto, Modifier.fillMaxSize().padding(if (borde != null) 2.dp else 0.dp).clip(CircleShape), esperar = false)
+    }
+}
+
+// ===================================================================== cuenta y contraseñas
+
+/** Un campo que no muestra lo que se escribe. En el panel del reproductor evita que las letras sean atajos. */
+@Composable
+private fun CampoClave(valor: String, alCambiar: (String) -> Unit, titulo: String, modifier: Modifier = Modifier, alAceptar: () -> Unit) {
+    DisposableEffect(Unit) { onDispose { AtajosTeclado.escribiendo = false } }
+    OutlinedTextField(
+        valor, { alCambiar(it.take(128)) }, label = { Text(titulo) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
+        modifier = modifier.onFocusChanged { AtajosTeclado.escribiendo = it.isFocused }.onPreviewKeyEvent { e ->
+            if (e.type == KeyEventType.KeyDown && e.key == Key.Enter) { alAceptar(); true } else false
+        }
+    )
+}
+
+@Composable
+private fun PedirClave(p: SalaActiva.PedidoClave) {
+    var clave by remember(p) { mutableStateOf("") }
+    fun entrar() { if (clave.isNotEmpty()) SalaActiva.unirse(p.servidor, p.codigo, p.local, clave) }
+    Tarjeta {
+        Text(tr("La sala {0} tiene contraseña", p.codigo), fontWeight = FontWeight.SemiBold, color = Colores.texto, fontSize = 18.sp)
+        Text(
+            if (p.equivocada) tr("Esa no es la contraseña. Probá de nuevo.") else tr("Pedísela a quien te invitó."),
+            color = if (p.equivocada) Colores.rojo else Colores.textoSuave
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CampoClave(clave, { clave = it }, tr("Contraseña de la sala"), Modifier.width(320.dp)) { entrar() }
+            Spacer(Modifier.width(10.dp))
+            Button(onClick = { entrar() }, enabled = clave.isNotEmpty()) { Text(tr("Entrar")) }
+            Spacer(Modifier.width(6.dp))
+            TextButton(onClick = { SalaActiva.pedidoClave = null }) { Text(tr("Cancelar")) }
+        }
+    }
+}
+
+private fun elegirFoto(): java.io.File? {
+    val dialogo = java.awt.FileDialog(null as java.awt.Frame?, tr("Elegí una foto"), java.awt.FileDialog.LOAD)
+    dialogo.file = "*.jpg;*.jpeg;*.png"
+    dialogo.isVisible = true
+    return dialogo.file?.let { java.io.File(dialogo.directory, it) }
+}
+
+/** La cuenta de las salas, debajo del perfil: es opcional y sirve para tener una foto. */
+@Composable
+private fun CuentaDeSalas() {
+    val cuenta = SalaActiva.cuenta
+    val ocupada = SalaActiva.cuentaOcupada
+    var crear by remember { mutableStateOf<Boolean?>(null) } // null = cerrado
+    LaunchedEffect(cuenta != null) { if (cuenta != null) crear = null }
+    Column(Modifier.padding(top = 8.dp)) {
+        if (cuenta != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Cuenta: @{0}", cuenta.usuario), color = Colores.textoSuave, fontSize = 14.sp)
+                Spacer(Modifier.width(8.dp))
+                TextButton(enabled = !ocupada, onClick = { elegirFoto()?.let { f -> SalaActiva.conCuenta { cuenta.conFoto(FotoPerfil.preparar(f)) } } }) {
+                    Text(if (cuenta.foto.isBlank()) tr("Poner una foto") else tr("Cambiar foto"))
+                }
+                if (cuenta.foto.isNotBlank()) TextButton(enabled = !ocupada, onClick = { SalaActiva.conCuenta { cuenta.sinFoto() } }) { Text(tr("Quitar foto")) }
+                TextButton(enabled = !ocupada, onClick = { SalaActiva.cerrarCuenta() }) { Text(tr("Cerrar sesión")) }
+            }
+            if (SalaActiva.sala != null && SalaActiva.cliente?.conCuenta == false && !SalaActiva.esLocal)
+                Text(tr("Salí de la sala y volvé a entrar para usar tu cuenta."), color = Colores.textoSuave, fontSize = 13.sp)
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { crear = if (crear == false) null else false; SalaActiva.errorCuenta = null }) { Text(tr("Ingresar")) }
+                TextButton(onClick = { crear = if (crear == true) null else true; SalaActiva.errorCuenta = null }) { Text(tr("Crear cuenta")) }
+                Text(tr("Con una cuenta podés tener una foto en vez del dibujo, y entrar a tus salas permanentes. Es opcional."), color = Colores.textoSuave, fontSize = 13.sp)
+            }
+            crear?.let { FormularioCuenta(it) }
+        }
+        if (ocupada) LinearProgressIndicator(Modifier.width(260.dp).padding(top = 8.dp))
+        SalaActiva.errorCuenta?.let { Text(it, color = Colores.rojo, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)) }
+    }
+}
+
+@Composable
+private fun FormularioCuenta(crear: Boolean) {
+    var usuario by remember { mutableStateOf("") }
+    var nombre by remember { mutableStateOf(SalaActiva.perfil().nombre) }
+    var clave by remember { mutableStateOf("") }
+    fun enviar() {
+        val (u, n, c) = Triple(usuario, nombre, clave)
+        val servidor = SalaActiva.servidorEnLinea
+        if (u.isNotBlank() && c.isNotEmpty()) SalaActiva.conCuenta { if (crear) CuentaSala.crear(servidor, u, n, c) else CuentaSala.ingresar(servidor, u, c) }
+    }
+    Tarjeta {
+        Text(
+            if (crear) tr("Es la misma cuenta que en la web de las salas. La contraseña lleva 12 caracteres o más y todavía no se puede recuperar: guardala bien.")
+            else tr("Con la cuenta que usás en la web de las salas."),
+            color = Colores.textoSuave, fontSize = 13.sp
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(usuario, { usuario = it.take(24) }, label = { Text(tr("Usuario")) }, singleLine = true, modifier = Modifier.width(320.dp))
+        if (crear) OutlinedTextField(nombre, { nombre = it.take(32) }, label = { Text(tr("Nombre visible")) }, singleLine = true, modifier = Modifier.width(320.dp))
+        CampoClave(clave, { clave = it }, tr("Contraseña"), Modifier.width(320.dp)) { enviar() }
+        Spacer(Modifier.height(10.dp))
+        Button(onClick = { enviar() }, enabled = !SalaActiva.cuentaOcupada && usuario.isNotBlank() && clave.isNotEmpty()) {
+            Text(if (crear) tr("Crear cuenta") else tr("Ingresar"))
+        }
+    }
+}
+
+/** El anfitrión pone, cambia o quita la contraseña de la sala. */
+@Composable
+private fun ClaveDeLaSala() {
+    val sala = SalaActiva.sala ?: return
+    var abierto by remember { mutableStateOf(false) }
+    var clave by remember { mutableStateOf("") }
+    fun guardar() { if (clave.length >= CuentaSala.CLAVE_MINIMA) { SalaActiva.cliente?.ponerClave(clave); clave = ""; abierto = false } }
+    TextButton(onClick = { abierto = !abierto; clave = "" }) {
+        Text(if (sala.protegida) tr("Cambiar o quitar la contraseña") else tr("Poner contraseña a la sala"))
+    }
+    if (abierto) Column {
+        Text(tr("12 caracteres o más. Se pide a quien entre desde ahora; quienes ya están, siguen. No va en la invitación: pasala aparte."),
+            color = Colores.textoSuave, fontSize = 13.sp)
+        CampoClave(clave, { clave = it }, tr("Contraseña nueva"), Modifier.fillMaxWidth().widthIn(max = 320.dp)) { guardar() }
+        Row(Modifier.padding(top = 6.dp)) {
+            Button(onClick = { guardar() }, enabled = clave.length >= CuentaSala.CLAVE_MINIMA) { Text(tr("Guardar")) }
+            if (sala.protegida) TextButton(onClick = { SalaActiva.cliente?.ponerClave(""); abierto = false }) { Text(tr("Quitar contraseña")) }
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -386,13 +523,13 @@ private fun ListaMiembros() {
 private fun FilaMiembro(m: Miembro, soyYo: Boolean) {
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Avatar(m.avatar, 34, if (m.anfitrion) Colores.naranja else null)
+        Avatar(m.avatar, 34, if (m.anfitrion) Colores.naranja else null, SalaActiva.foto(m.foto))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(m.nombre + if (soyYo) tr(" (vos)") else "", color = Colores.texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 buildString {
-                    append(if (m.cliente == "android") "Android" else "PC")
+                    append(m.equipo)
                     if (m.anfitrion) append(tr(" · anfitrión")) else if (m.puedeControlar) append(tr(" · puede controlar"))
                     if (m.cargando) append(tr(" · cargando…"))
                 },
@@ -421,6 +558,7 @@ private fun AjustesAnfitrion() {
     Interruptor(tr("Esperar a todos (si a alguien se le traba, se pausa hasta que cargue)"), sala.esperarATodos) {
         SalaActiva.cliente?.ajustes(esperarATodos = it)
     }
+    if (SalaActiva.cliente?.permiteClave == true) ClaveDeLaSala()
 }
 
 @Composable
@@ -432,13 +570,65 @@ private fun Interruptor(texto: String, valor: Boolean, alCambiar: (Boolean) -> U
     }
 }
 
+// ===================================================================== el video en la página web de la sala
+
+/** Prueba los servidores del episodio y muestra en la web el primero que sirve. En la PC se sigue viendo lo mismo. */
+@Composable
+private fun VideoEnLaWeb(urlEpisodio: String, servidores: () -> List<PruebaWeb.Servidor>) {
+    val cambios = SalaActiva.cambiosWeb // VideoDeLaSala avisa desde otro hilo
+    val p = remember(cambios, urlEpisodio) { SalaActiva.videoWeb.prueba?.takeIf { it.urlEpisodio == urlEpisodio } }
+    fun usar(p: PruebaWeb, f: PruebaWeb.Fila) {
+        val c = SalaActiva.cliente ?: return
+        if (!SalaActiva.videoWeb.usar(c, p, f)) SalaActiva.avisar(tr("La sala ya no está en este episodio"), true)
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
+        if (p == null) {
+            OutlinedButton(onClick = {
+                SalaActiva.cliente?.let { SalaActiva.videoWeb.buscar(it, urlEpisodio, servidores) }
+            }, modifier = Modifier.fillMaxWidth()) { Text(tr("Mostrar el video en la web")) }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Ver en la web"), Modifier.weight(1f), color = Colores.texto, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                TextButton(onClick = { SalaActiva.videoWeb.buscar(SalaActiva.cliente ?: return@TextButton, urlEpisodio, servidores) }, enabled = !p.trabajando) { Text(tr("Probar de nuevo")) }
+            }
+            Column(Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                p.filas.forEach { f ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val elegida = f === p.elegida
+                        val (signo, detalle) = when (f.estado) {
+                            PruebaWeb.Estado.ESPERA -> "·" to ""
+                            PruebaWeb.Estado.PROBANDO -> "…" to tr("probando")
+                            PruebaWeb.Estado.SIRVE -> "✓" to if (elegida) tr("se ve en la web") else ""
+                            PruebaWeb.Estado.NO -> "✕" to f.motivo
+                        }
+                        Text("$signo  ${f.nombre}" + if (detalle.isBlank()) "" else "  ($detalle)", Modifier.weight(1f).padding(vertical = 4.dp),
+                            color = if (elegida) Colores.naranja else if (f.estado == PruebaWeb.Estado.SIRVE) Colores.texto else Colores.textoSuave, fontSize = 13.sp)
+                        if (f.estado == PruebaWeb.Estado.SIRVE && !elegida) TextButton(onClick = { usar(p, f) }) { Text(tr("Usar")) }
+                    }
+                }
+            }
+            when {
+                p.trabajando -> if (p.filas.isEmpty()) Text(tr("Buscando los servidores…"), color = Colores.textoSuave, fontSize = 12.sp)
+                p.filas.isEmpty() -> Text(tr("No se encontraron servidores"), color = Colores.textoSuave, fontSize = 12.sp)
+                !p.terminada -> TextButton(onClick = { p.probar(todos = true) }) { Text(tr("Probar los demás")) }
+                p.filas.none { it.estado == PruebaWeb.Estado.SIRVE } ->
+                    Text(tr("Ninguno de estos servidores se puede ver en una página web. En NyAnime se sigue viendo normal."), color = Colores.textoSuave, fontSize = 12.sp)
+            }
+        }
+        Row(Modifier.clickable { SalaActiva.ponerWebAutomatica(!SalaActiva.webAutomatica) }, verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(SalaActiva.webAutomatica, { SalaActiva.ponerWebAutomatica(it) })
+            Text(tr("Hacerlo solo en cada episodio"), color = Colores.textoSuave, fontSize = 13.sp)
+        }
+    }
+}
+
 // ===================================================================== panel de la sala en el reproductor
 
 private enum class Pestana { Chat, Personas, Votar, Cola }
 
 /** Panel lateral del reproductor: chat, personas y cola. [siguienteEpisodio]: para el botón "agregar el próximo". */
 @Composable
-fun PanelSala(modifier: Modifier, siguienteEpisodio: Medio?, alCerrar: () -> Unit) {
+fun PanelSala(modifier: Modifier, siguienteEpisodio: Medio?, servidoresWeb: (() -> List<PruebaWeb.Servidor>)? = null, alCerrar: () -> Unit) {
     val sala = SalaActiva.sala
     var pestana by remember { mutableStateOf(Pestana.Chat) }
     LaunchedEffect(pestana, SalaActiva.mensajesNuevos) { if (pestana == Pestana.Chat) SalaActiva.mensajesNuevos = 0 }
@@ -460,6 +650,9 @@ fun PanelSala(modifier: Modifier, siguienteEpisodio: Medio?, alCerrar: () -> Uni
             }
             IconButton(onClick = alCerrar) { Icon(Icons.Filled.Close, tr("Cerrar panel"), tint = Colores.textoSuave) }
         }
+        val viendo = sala?.medio
+        if (servidoresWeb != null && viendo != null && SalaActiva.cliente?.permiteVideoWeb == true && SalaActiva.puedoControlar)
+            key(viendo.urlEpisodio) { VideoEnLaWeb(viendo.urlEpisodio, servidoresWeb) }
         // Reacciones
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             REACCIONES.forEach { r ->
@@ -517,7 +710,7 @@ private fun Chat() {
                     Text(m.texto, color = Colores.textoSuave, fontSize = 12.sp, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
                 } else Row(Modifier.fillMaxWidth().padding(top = if (seguido) 2.dp else 8.dp)) {
-                    if (!seguido) Avatar(m.avatar, 28) else Spacer(Modifier.width(28.dp))
+                    if (!seguido) Avatar(m.avatar, 28, foto = SalaActiva.foto(m.foto)) else Spacer(Modifier.width(28.dp))
                     Spacer(Modifier.width(8.dp))
                     Column {
                         if (!seguido) Text(m.nombre, color = if (m.de == yo) Colores.naranja else Colores.texto, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)

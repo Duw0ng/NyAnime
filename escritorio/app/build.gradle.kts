@@ -19,7 +19,7 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
-val versionApp = "1.3.1"
+val versionApp = "1.4.0"
 
 // Client ID de MyAnimeList: está en el local.properties de Android, que no se sube a GitHub (ver app/build.gradle)
 val clienteMal = Properties().apply {

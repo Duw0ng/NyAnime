@@ -246,10 +246,10 @@ object Imagenes {
 }
 
 @Composable
-fun ImagenRemota(url: String, modifier: Modifier = Modifier, escala: ContentScale = ContentScale.Crop) {
+fun ImagenRemota(url: String, modifier: Modifier = Modifier, escala: ContentScale = ContentScale.Crop, esperar: Boolean = true) {
     var imagen by remember(url) { mutableStateOf(Imagenes.enMemoria(url)) }
     LaunchedEffect(url) { if (imagen == null) imagen = Imagenes.cargar(url) }
     val img = imagen
     if (img != null) Image(img, null, modifier, contentScale = escala)
-    else Box(modifier.background(Colores.superficie2))
+    else if (esperar) Box(modifier.background(Colores.superficie2)) // si no, se sigue viendo lo que hay detrás
 }
